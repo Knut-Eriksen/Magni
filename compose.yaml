@@ -5,10 +5,11 @@ services:
     restart: unless-stopped
     init: true          # so a deploy stops it at once
     ports:
-      # Magni has no login. Only this machine by default. On the Pi, set MAGNI_HOST in ./.env to its Tailscale address (100.x.y.z).
+      # Magni has no login. Always on this machine (the Cloudflare tunnel uses that). On the Pi, set MAGNI_HOST in ./.env to its Tailscale address (100.x.y.z).
+      - "127.0.0.1:4747:4747"
       - "${MAGNI_HOST:-127.0.0.1}:4747:4747"
     environment:
-      MAGNI_NAMES: "${MAGNI_HOST:-},raspberrypi"   # the addresses Magni answers to
+      MAGNI_NAMES: "${MAGNI_HOST:-},raspberrypi,${MAGNI_DOMAIN:-}"   # the addresses Magni answers to. Set MAGNI_DOMAIN only behind a login, such as Cloudflare Access
       TZ: Europe/Oslo
     volumes:
       - ./data:/data

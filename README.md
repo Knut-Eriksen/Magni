@@ -29,7 +29,7 @@ Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What M
 ## Where things go
 
 - Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
-- Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only its Tailscale address. Never open port 4747 to the internet. Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
+- Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
 - Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight is never sent, and nothing goes to Claude otherwise.
 - Nothing is written to Hevy until you press "Save to Hevy". Garmin is read-only.
 
@@ -63,6 +63,13 @@ git push origin development:production
 ```
 
 Open `http://<tailscale-ip>:4747` or `http://raspberrypi:4747` with Tailscale on. From then on, use the Pi's Magni: the Mac's copy has its own history and they don't sync. Back up `~/Magni/data`.
+
+### Cloudflare (optional)
+
+1. In Cloudflare Zero Trust, add a self-hosted Access application for the whole hostname, with one Allow policy for your own email.
+2. Point the tunnel's published application at `http://localhost:4747`.
+3. Open the address in a private window. Continue only if Cloudflare asks you to log in.
+4. On the Pi, add `MAGNI_DOMAIN=<hostname>` to `~/Magni/.env` and run `docker compose up -d`. Until then Magni refuses the address.
 
 ## Files
 
