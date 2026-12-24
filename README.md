@@ -37,10 +37,10 @@ Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What M
 
 Work on `development`. Pushing `production` deploys to the Pi through [pi-deploy](https://github.com/Knut-Eriksen/pi-deploy). Set it up once.
 
-**1. On the Pi:**
+**1. On the Pi**, get the code and allow only Tailscale:
 
 ```sh
-~/pi-deploy/add-runner.sh Magni
+gh auth setup-git && gh repo clone Knut-Eriksen/Magni ~/Magni
 echo "MAGNI_HOST=$(tailscale ip -4)" > ~/Magni/.env
 ```
 
@@ -50,7 +50,13 @@ echo "MAGNI_HOST=$(tailscale ip -4)" > ~/Magni/.env
 scp data/magni.db settings.env pi@<pi>:Magni/data/
 ```
 
-**3. Deploy**, now and every time after:
+**3. On the Pi**, add the runner last, so the first deploy finds everything in place:
+
+```sh
+~/pi-deploy/add-runner.sh Magni
+```
+
+**Every deploy after that**, from the Mac:
 
 ```sh
 git push origin development:production
