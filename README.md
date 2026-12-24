@@ -1,0 +1,67 @@
+# Magni
+
+A private training dashboard for one person. It runs on your Mac or your Raspberry Pi, pulls data from Garmin and Hevy, and has a coach called Mimir that uses Claude.
+
+## Start
+
+Double-click `Magni.command`. It opens http://127.0.0.1:4747 and shows a demo until you add a key. Keep the window open while you use it.
+
+## Connect your data
+
+Starting Magni creates `settings.env`. Paste each key after its `=` sign, save, and reload the page.
+
+| Setting | Where to get it |
+| --- | --- |
+| `GARMIN_KEY` | https://connect.garmin.com/app/settings/personalApiToken (expires, so you'll need a new one now and then) |
+| `HEVY_KEY` | https://developers.hevy.com/api-key (Hevy Pro only; see below) |
+| `ANTHROPIC_API_KEY` | https://platform.claude.com/settings/keys (billed per question) |
+
+Each one is optional. The first Garmin update fetches all your workouts and a year of daily numbers, and can take a minute.
+
+### Hevy without Pro
+
+In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies. Sessions from Mimir can be copied, but not saved to Hevy.
+
+## Pages
+
+Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What Mimir knows. Readiness, training load, race times and estimated maxes are Magni's own estimates.
+
+## Where things go
+
+- Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
+- Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only its Tailscale address. Never open port 4747 to the internet. Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
+- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight is never sent, and nothing goes to Claude otherwise.
+- Nothing is written to Hevy until you press "Save to Hevy". Garmin is read-only.
+
+## Deploy to the Pi
+
+Work on `development`. Pushing `production` deploys to the Pi through [pi-deploy](https://github.com/Knut-Eriksen/pi-deploy). Set it up once.
+
+**1. On the Pi:**
+
+```sh
+~/pi-deploy/add-runner.sh Magni
+echo "MAGNI_HOST=$(tailscale ip -4)" > ~/Magni/.env
+```
+
+**2. On the Mac**, stop Magni first, then copy your history and keys:
+
+```sh
+scp data/magni.db settings.env pi@<pi>:Magni/data/
+```
+
+**3. Deploy**, now and every time after:
+
+```sh
+git push origin development:production
+```
+
+Open `http://<tailscale-ip>:4747` or `http://raspberrypi:4747` with Tailscale on. From then on, use the Pi's Magni: the Mac's copy has its own history and they don't sync. Back up `~/Magni/data`.
+
+## Files
+
+`magni.py` is the server, sync, maths and coach. `index.html` is the page. `demo.py` makes the demo data. `mockup.html` is the original design.
+
+Check everything with `.venv/bin/python test_magni.py`. It uses fake services and never touches your accounts.
+
+Photo: [Winter in Tatry Mountains](https://commons.wikimedia.org/wiki/File:Winter_in_Tatry_Mountains_-_Poland.jpg) by Radek Kucharski, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0).

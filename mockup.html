@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magni</title>
+<!-- ponytail: one static file with made-up data. Split it up when the real Garmin/Hevy sync exists. -->
+<style>
+:root {
+  --ink: #fff; --ink-2: rgba(255, 255, 255, .94); --ink-3: rgba(255, 255, 255, .9);
+  --card: rgba(12, 24, 48, .42); --line: rgba(255, 255, 255, .24); --fill: rgba(255, 255, 255, .15);
+  --run: #62a8ff; --lift: #fff; --good: #8ff0b4; --warn: #ffd166; --dark: #101a2e;
+  --surface: #4a566c;
+}
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: dark; background: #0c1528; }
+body { font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: var(--ink); min-height: 100dvh; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.shade { position: fixed; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(12, 24, 48, .5), rgba(12, 24, 48, 0) 75%), rgba(12, 24, 48, .2); }
+img.scene { width: 128%; height: 128%; max-width: none; top: -7%; object-fit: cover; object-position: 50% 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.nav { position: fixed; left: 16px; top: 16px; bottom: 16px; width: 84px; padding: 16px 8px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+.glass { background: var(--card); border: 1px solid var(--line); border-radius: 22px; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+.logo { width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 13px; background: #fff; color: var(--dark); display: grid; place-items: center; }
+.nav a { display: grid; justify-items: center; gap: 3px; padding: 9px 0; border-radius: 13px; color: var(--ink-2); text-decoration: none; font-size: 12px; font-weight: 500; }
+.nav a:hover { background: var(--fill); }
+.nav a[aria-current] { background: #fff; color: var(--dark); }
+svg.i { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+main { margin-left: 116px; padding: 26px 28px 40px 12px; max-width: 1380px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--ink-2); }
+.demo { font-size: 13px; padding: 3px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
+.btn { padding: 9px 17px; border-radius: 12px; font-weight: 600; background: #fff; color: var(--dark); transition: transform .14s ease-out, background .14s; }
+.btn:hover { background: #e6ebf3; } .btn:active { transform: scale(.97); }
+.btn.quiet { background: var(--fill); border: 1px solid var(--line); color: #fff; } .btn.quiet:hover { background: rgba(255, 255, 255, .26); }
+.btn:disabled { background: var(--fill); color: var(--good); cursor: default; }
+h1 { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.12; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; }
+h1 span { color: var(--ink-2); }
+.sub { color: var(--ink-2); max-width: 66ch; margin: 8px 0 24px; }
+h2 { font-size: 16px; font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.card { padding: 20px; min-width: 0; }
+.c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.note { color: var(--ink-3); font-size: 13px; }
+h1, .sub, .date { text-shadow: 0 1px 14px rgba(8, 16, 34, .65), 0 0 3px rgba(8, 16, 34, .45); }
+.credit { margin-top: 18px; padding: 3px 11px; border-radius: 12px; background: rgba(12, 24, 48, .6); width: fit-content; } .credit a { color: inherit; }
+.big { font-size: 62px; line-height: 1; font-weight: 500; letter-spacing: -.04em; }
+.num { font-variant-numeric: tabular-nums; }
+.rows > * { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rows > :first-child { border-top: 0; }
+.rows small { display: block; color: var(--ink-3); font-size: 13px; }
+.right { text-align: right; }
+.bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; background: #fff; }
+.state { font-size: 13px; font-weight: 600; white-space: nowrap; } .ok { color: var(--good); } .behind { color: var(--warn); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: var(--fill); }
+.seg button { padding: 5px 13px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.seg button[aria-pressed=true] { background: var(--ink); color: #14203b; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--ink-3); font-size: 12px; }
+.tip { position: absolute; pointer-events: none; padding: 7px 10px; border-radius: 9px; background: #f3f6fc; color: #14203b; font-size: 13px; line-height: 1.35; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
+details { margin-top: 10px; font-size: 13px; color: var(--ink-2); } summary { cursor: pointer; width: fit-content; }
+table { border-collapse: collapse; margin-top: 8px; width: 100%; } td, th { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.session { width: 100%; text-align: left; display: grid; grid-template-columns: 10px 1fr auto; gap: 13px; align-items: center; padding: 11px 10px; border-radius: 12px; }
+.session:hover { background: var(--fill); } .session[aria-pressed=true] { background: rgba(255, 255, 255, .24); }
+.session i { width: 10px; height: 10px; border-radius: 3px; } .session small { display: block; color: var(--ink-3); font-size: 13px; }
+.list { max-height: 560px; overflow: auto; margin: 0 -10px; }
+.actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
+
+.coach { position: fixed; right: 16px; top: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); padding: 20px; display: flex; flex-direction: column; gap: 14px; z-index: 10; background: rgba(14, 22, 38, .62); -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); transform: translateX(calc(100% + 24px)); visibility: hidden; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s .26s; }
+.coach.open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+.log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.msg { padding: 10px 14px; border-radius: 15px; background: var(--fill); max-width: 92%; } .msg.me { align-self: end; background: #fff; color: var(--dark); }
+.asks { display: flex; flex-wrap: wrap; gap: 7px; } .asks button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); text-align: left; } .asks button:hover { background: var(--fill); }
+.coach form { display: flex; gap: 8px; } .coach input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); } .coach input::placeholder { color: var(--ink-3); }
+
+@media (max-width: 980px) { .c3, .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+@media (max-width: 640px) {
+  .shade { background: linear-gradient(rgba(12, 24, 48, .58), rgba(12, 24, 48, .3) 60%); }
+  .nav { top: auto; right: 10px; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; flex-direction: row; padding: 6px; background: rgba(14, 22, 38, .6); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); } .nav a { flex: 1; } .logo { display: none; }
+  main { margin: 0; padding: 18px 14px 110px; } .card { padding: 16px; } .top .date { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0d1730"/><stop offset=".55" stop-color="#2b4270"/><stop offset="1" stop-color="#7088b3"/></linearGradient>
+    <linearGradient id="fog" x2="0" y2="1"><stop stop-color="#93a8cd" stop-opacity="0"/><stop offset="1" stop-color="#93a8cd" stop-opacity=".38"/></linearGradient>
+    <filter id="soft"><feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="4" seed="8"/><feDisplacementMap in="SourceGraphic" scale="95" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v900H0z"/>
+  <g filter="url(#soft)">
+    <path fill="#40588a" d="M-20 610 130 470l80 55 170-215 95 120 70-50 165 190 130-120 150 95 175-250 120 165 80-60 120 130v380H-20z"/>
+    <path fill="url(#fog)" d="M0 400h1440v300H0z"/>
+    <path fill="#263a66" d="M-20 730 160 590l130 90 180-160 160 150 140-70 190 140 200-190 160 130 180-100 160 130v220H-20z"/>
+    <path fill="url(#fog)" d="M0 560h1440v270H0z"/>
+    <path fill="#121f3d" d="M-20 830 200 730l210 80 230-110 240 110 220-90 380 110v100H-20z"/>
+  </g>
+</svg>
+<img class="scene" src="mountains.jpg" alt="" onerror="this.remove()">
+<div class="shade"></div>
+
+<nav class="nav glass" aria-label="Pages">
+  <div class="logo" aria-label="Magni"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V5l8 8 8-8v15"/></svg></div>
+  <a href="#today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/></svg>Today</a>
+  <a href="#strength"><svg class="i" viewBox="0 0 24 24"><path d="M7 6v12M4 9v6m13-9v12m3-9v6M7 12h10"/></svg>Strength</a>
+  <a href="#workouts"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Workouts</a>
+  <a href="#goals"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg>Goals</a>
+</nav>
+
+<main>
+  <div class="top"><span class="date">Wednesday 23 December</span><span class="demo">Mockup with made-up data</span><button class="btn" id="openCoach">Ask Mimir</button></div>
+  <div id="page" tabindex="-1" style="outline:0"></div>
+  <p class="note credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Winter_in_Tatry_Mountains_-_Poland.jpg">Winter in Tatry Mountains</a> by Radek Kucharski, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>, darkened</p>
+</main>
+
+<aside class="coach glass" id="coach" role="dialog" aria-label="Mimir, your coach">
+  <div class="head" style="margin:0"><h2>Mimir</h2><button class="btn quiet" id="closeCoach">Close</button></div>
+  <div class="log" id="log" aria-live="polite"><div class="msg">Morning. You slept well and your HRV is a little above normal, so today is a good day for heavy bench. What do you want to know?</div></div>
+  <div class="asks" id="asks"></div>
+  <form id="askForm"><label class="sr" for="q">Ask Mimir</label><input id="q" placeholder="Ask about your training" autocomplete="off"><button class="btn">Ask</button></form>
+</aside>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s), DAY = 864e5, NOW = new Date(2026, 11, 23);
+const COLOR = { run: 'var(--run)', lift: 'var(--lift)' };
+const day = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const short = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- made-up data ---------- */
+const LIFTS = {
+  Bench: [84, 84, 85, 86, 86, 87, 87, 88, 89, 89, 90, 91],
+  Squat: [112, 113, 115, 115, 117, 118, 118, 120, 121, 123, 123, 125],
+  Deadlift: [138, 140, 140, 142, 143, 145, 145, 146, 148, 148, 150, 150],
+  Overhead: [54, 54, 55, 55, 55, 56, 56, 56, 57, 57, 57, 57]
+};
+const weekStart = i => addDays(new Date(2026, 11, 21), (i - 11) * 7);      // 12 Mondays, oldest first
+const topSet = (est, reps) => Math.round(est / (1 + reps / 30) / 2.5) * 2.5; // Epley, to the nearest 2.5 kg
+const sessions = [];
+for (let w = 0; w < 12; w++) {
+  const wave = [0, 4, -5, 7, 2, -3, 6, 1, -4, 5, 3, 0][w], set = (n, l, r) => [n, `${topSet(LIFTS[l][w], r)} kg × ${r}`];
+  const plan = [
+    [0, 'lift', 'Lower body', 58 + wave, { vol: 8200 + wave * 90, sets: [set('Squat', 'Squat', 5), ['Leg press', '160 kg × 10'], ['Leg curl', '45 kg × 12']] }],
+    [1, 'run', 'Easy run', 37 + wave, { km: 6.2 + wave / 10, hr: 138 }],
+    [2, 'lift', 'Upper body', 62 + wave, { vol: 6400 + wave * 80, sets: [set('Bench press', 'Bench', 4), set('Overhead press', 'Overhead', 5), ['Barbell row', '70 kg × 8']] }],
+    [4, 'lift', 'Pull day', 55 + wave, { vol: 7300 + wave * 70, sets: [set('Deadlift', 'Deadlift', 4), ['Pull-up', '8 reps'], ['Dumbbell curl', '16 kg × 10']] }],
+    [5, 'run', 'Long run', 63 + wave, { km: 10.4 + wave / 8, hr: 146 }]
+  ];
+  for (const [d, type, name, min, x] of plan) {
+    const date = addDays(weekStart(w), d);
+    if (date >= NOW || (w % 3 === 2 && d === 4) || (w === 6 && d === 1)) continue;
+    sessions.push({ date, type, name, min, w, ...x });
+  }
+}
+sessions.reverse();
+const HRV = [52, 55, 54, 49, 51, 56, 57, 53, 50, 54, 55, 57, 56, 58], SLEEP = [6.8, 7.1, 6.2, 7.6, 7.9, 6.9, 7.4];
+const MUSCLES = [['Back', 14], ['Quads', 12], ['Chest', 10], ['Hamstrings', 9], ['Shoulders', 8], ['Arms', 7], ['Core', 3]];
+const recent = sessions.filter(s => s.w >= 7 && s.w <= 10).length / 4;     // last 4 full weeks
+const GOALS = [
+  { name: 'Bench 100 kg', by: new Date(2027, 5, 1), from: 84, now: 91, to: 100, fmt: v => `${Math.round(v)} kg`, what: 'Estimated one-rep max', tip: 'Keep one heavy bench day a week and add reps before weight.' },
+  { name: '10K under 50 minutes', by: new Date(2027, 1, 28), from: 3220, now: 3110, to: 2999, fmt: mmss, what: 'Estimated 10K time', tip: 'You only run easy right now. Swap one easy run for intervals each week.' },
+];
+/* Straight-line forecast from the last 12 weeks: where will I be on the goal date? */
+function forecast(g) {
+  const at = g.now + (g.now - g.from) / 11 * ((g.by - NOW) / DAY / 7);
+  return { at, ok: g.to > g.from ? at >= g.to : at <= g.to, pct: Math.max(0, Math.min(1, (g.now - g.from) / (g.to - g.from))) };
+}
+console.assert(forecast(GOALS[0]).ok && !forecast(GOALS[1]).ok, 'forecast handles both up and down goals');
+
+/* ---------- charts ---------- */
+const queue = [];
+const chart = (label, draw, head, rows) => {
+  const id = 'c' + queue.length; queue.push({ id, draw });
+  return `<div class="chart" id="${id}" role="img" aria-label="${label}"></div><details><summary>Show as table</summary><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td class="num">${c}</td>`).join('')}</tr>`).join('')}</table></details>`;
+};
+function hover(el, W, H, slots) { // slots: {x, y, html}; nearest one wins, so the target is the whole chart
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  const cur = $('.cursor', el);
+  el.onpointermove = e => {
+    const x = e.clientX - el.getBoundingClientRect().left;
+    const s = slots.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+    tip.hidden = false; tip.innerHTML = s.html; tip.style.top = s.y + 'px';
+    tip.style.left = Math.max(tip.offsetWidth / 2, Math.min(W - tip.offsetWidth / 2, s.x)) + 'px';
+    cur.setAttribute('transform', `translate(${s.x} 0)`); cur.style.opacity = 1;
+  };
+  el.onpointerleave = () => { tip.hidden = true; cur.style.opacity = 0; };
+}
+const line = (vals, labels, unit, H = 190, band) => el => {
+  const W = el.clientWidth, L = 34, R = 46, B = 24, T = 12, lo = Math.floor(Math.min(...vals) / 5) * 5 - 5, hi = Math.ceil(Math.max(...vals) / 5) * 5 + 5;
+  const x = i => L + i * (W - L - R) / (vals.length - 1), y = v => T + (hi - v) / (hi - lo) * (H - T - B), n = vals.length - 1;
+  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">
+    ${band ? `<rect x="${L}" width="${W - L - R}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}" fill="var(--fill)"/>` : ''}
+    ${[lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join('')}
+    <g class="cursor" style="opacity:0"><line y1="${T}" y2="${H - B}" stroke="var(--ink-3)"/></g>
+    <path d="M${vals.map((v, i) => `${x(i)} ${y(v)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(n)}" cy="${y(vals[n])}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="${x(n) + 11}" y="${y(vals[n]) + 5}" style="fill:var(--ink);font-size:15px;font-weight:600">${vals[n]}</text>
+    <text x="${L}" y="${H - 4}">${labels[0]}</text><text x="${x(n)}" y="${H - 4}" text-anchor="end">${labels[n]}</text></svg>`;
+  hover(el, W, H, vals.map((v, i) => ({ x: x(i), y: y(v), html: `<b>${v} ${unit}</b><br>${labels[i]}` })));
+};
+const bars = (rows, labels, fmt, H = 190) => el => { // rows: [[value, colour], ...] stacked from the bottom
+  const W = el.clientWidth, B = 24, T = 26, max = Math.max(...rows.map(r => r.reduce((a, s) => a + s[0], 0))), step = W / rows.length, bw = Math.min(38, step * .62);
+  const slots = [], every = Math.ceil(rows.length / (W / 54));
+  const body = rows.map((r, i) => {
+    let y = H - B; const x = i * step + (step - bw) / 2, seen = r.filter(s => s[0]);
+    const out = seen.map((s, k) => {
+      const h = s[0] / max * (H - T - B), top = y - h, rad = k === seen.length - 1 ? 4 : 0, base = y - (k ? 2 : 0); y = top;
+      return `<path fill="${s[1]}" d="M${x} ${base}V${top + rad}q0 ${-rad} ${rad} ${-rad}H${x + bw - rad}q${rad} 0 ${rad} ${rad}V${base}z"/>`;
+    }).join('');
+    slots.push({ x: x + bw / 2, y, html: `<b>${fmt(r)}</b><br>${labels[i]}` });
+    return out + ((rows.length - 1 - i) % every ? '' : `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${labels[i]}</text>`);
+  }).join('');
+  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><rect x="${-step / 2}" width="${step}" y="${T - 10}" height="${H - B - T + 10}" fill="var(--fill)" rx="6"/></g><line x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>${body}</svg>`;
+  hover(el, W, H, slots);
+};
+const hm = h => `${Math.floor(h)}h ${String(Math.round(h % 1 * 60)).padStart(2, '0')}m`;
+
+/* ---------- pages ---------- */
+let lift = 'Bench', filter = 'all', picked = sessions[0], saved = false;
+const goalRow = g => { const f = forecast(g); return `<div style="display:block"><div class="head" style="margin-bottom:7px"><span>${g.name}</span><span class="state ${f.ok ? 'ok' : 'behind'}">${f.ok ? '✓ On pace' : '! Behind pace'}</span></div><div class="bar"><i style="width:${f.pct * 100}%"></i></div><small style="margin-top:5px">${g.fmt(g.now)} now, ${short(g.by)} deadline</small></div>`; };
+const nextSession = () => `<div class="head"><h2>Today: upper body, heavy bench</h2><span class="note">About 60 min</span></div>
+  <div class="rows"><div><span>Bench press<small>Last time: 80 kg × 4</small></span><span class="num right">4 × 4 at 82.5 kg</span></div><div><span>Overhead press<small>Same weight, one more rep</small></span><span class="num right">3 × 6 at 50 kg</span></div><div><span>Barbell row</span><span class="num right">3 × 8 at 70 kg</span></div></div>
+  <div class="actions"><button class="btn" data-save ${saved ? 'disabled' : ''}>${saved ? '✓ Saved (pretend)' : 'Save to Hevy'}</button><button class="btn quiet" data-ask="Can you make today shorter?">Make it shorter</button></div>`;
+
+const PAGES = {
+  today: () => `<h1>Go heavy today. <span>You're recovered.</span></h1><p class="sub">You slept 7h 24m, and your HRV is a little above your normal range. Yesterday was an easy run, so your upper body is fresh.</p>
+    <div class="grid">
+      <section class="card glass c4"><div class="head"><h2>Readiness</h2><span class="state ok">✓ Good</span></div><div class="big">78</div><p class="note" style="margin:8px 0 12px">Magni's own estimate, out of 100</p>
+        <div class="rows"><div><span>Sleep<small>Goal is 8h</small></span><b class="num">7h 24m</b></div><div><span>HRV<small>Usually 50 to 57</small></span><b class="num">58 ms</b></div><div><span>Resting heart rate<small>Usually 52</small></span><b class="num">51 bpm</b></div><div><span>Body Battery<small>When you woke up</small></span><b class="num">74</b></div></div></section>
+      <section class="card glass c8">${nextSession()}<div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"><h2>Why this session</h2><p style="color:var(--ink-2);max-width:62ch;margin-top:4px">${ANSWERS["Why heavy bench today?"]}</p></div></section>
+      <section class="card glass c5"><div class="head"><h2>HRV, last 14 nights</h2><span class="note">Shaded: normal range, ms</span></div>${(l => chart('HRV over the last 14 nights, latest 58 ms', line(HRV, l, 'ms', 180, [50, 57]), ['Night', 'HRV (ms)'], HRV.map((v, i) => [l[i], v])))(HRV.map((_, i) => short(addDays(NOW, i - 13))))}</section>
+      <section class="card glass c3"><div class="head"><h2>Sleep this week</h2></div>${(l => chart('Hours of sleep over the last 7 nights', bars(SLEEP.map(v => [[v, 'var(--ink)']]), l, r => hm(r[0][0]), 180), ['Night', 'Sleep'], SLEEP.map((v, i) => [l[i], hm(v)])))(SLEEP.map((_, i) => addDays(NOW, i - 6).toLocaleDateString('en-GB', { weekday: 'short' })))}</section>
+      <section class="card glass c4"><div class="head"><h2>Goals</h2><a href="#goals" style="color:var(--ink-2)">See all</a></div><div class="rows">${GOALS.map(goalRow).join('')}</div></section>
+    </div>`,
+
+  strength: () => {
+    const v = LIFTS[lift], labels = v.map((_, i) => short(weekStart(i))), weeks = [...Array(11)].map((_, w) => sessions.filter(s => s.w === w && s.type === 'lift').reduce((a, s) => a + s.vol, 0));
+    return `<h1>${lift} is up ${v[11] - v[0]} kg. <span>In 12 weeks.</span></h1><p class="sub">These are estimates of the most you could lift once, worked out from your best sets in Hevy.</p>
+    <div class="grid">
+      <section class="card glass c8"><div class="head"><h2>Estimated max, kg</h2><div class="seg" role="group" aria-label="Lift">${Object.keys(LIFTS).map(k => `<button data-lift="${k}" aria-pressed="${k === lift}">${k}</button>`).join('')}</div></div>${chart(`${lift} estimated max, from ${v[0]} to ${v[11]} kg`, line(v, labels, 'kg', 250), ['Week of', 'Estimated max (kg)'], v.map((x, i) => [labels[i], x]))}</section>
+      <section class="card glass c4"><div class="head"><h2>All lifts</h2><span class="note">Change in 12 weeks</span></div><div class="rows">${Object.entries(LIFTS).map(([k, a]) => `<div><span>${k}</span><span class="num right"><b>${a[11]} kg</b><small>+${a[11] - a[0]} kg</small></span></div>`).join('')}</div></section>
+      <section class="card glass c6"><div class="head"><h2>Weight lifted per week</h2><span class="note">Full weeks, tonnes</span></div>${chart('Total weight lifted per week in tonnes', bars(weeks.map(x => [[x, 'var(--ink)']]), labels.slice(0, 11), r => (r[0][0] / 1000).toFixed(1) + ' tonnes'), ['Week of', 'Tonnes'], weeks.map((x, i) => [labels[i], (x / 1000).toFixed(1)]))}</section>
+      <section class="card glass c6"><div class="head"><h2>Sets per muscle</h2><span class="note">Last 7 days</span></div>${MUSCLES.map(([m, n]) => `<div style="display:grid;grid-template-columns:96px 1fr 26px;gap:10px;align-items:center;padding:6px 0"><span>${m}</span><div class="bar"><i style="width:${n / 14 * 100}%;background:var(--ink)"></i></div><span class="num right">${n}</span></div>`).join('')}<p class="note" style="margin-top:8px">Core gets the least work. Two sets of planks after each session would fix that.</p></section>
+      <section class="card glass c12">${nextSession()}</section>
+    </div>`;
+  },
+
+  workouts: () => {
+    const weeks = [...Array(12)].map((_, w) => ['run', 'lift'].map(t => [sessions.filter(s => s.w === w && s.type === t).reduce((a, s) => a + s.min, 0) / 60, COLOR[t]])), labels = weeks.map((_, i) => short(weekStart(i)));
+    const shown = sessions.filter(s => filter === 'all' || s.type === filter), p = picked;
+    const stats = p.type === 'run' ? [['Distance', p.km.toFixed(1) + ' km'], ['Time', p.min + ' min'], ['Pace', mmss(p.min * 60 / p.km) + ' /km'], ['Average heart rate', p.hr + ' bpm']] : [...p.sets, ['Time', p.min + ' min'], ['Total lifted', (p.vol / 1000).toFixed(1) + ' tonnes']];
+    return `<h1>${sessions.length} sessions. <span>In 12 weeks.</span></h1><p class="sub">Runs come from Garmin and lifting comes from Hevy. If both record the same gym session, it counts once.</p>
+    <div class="grid">
+      <section class="card glass c5"><div class="head"><h2>Recent</h2><div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['run', 'Runs'], ['lift', 'Lifting']].map(([k, n]) => `<button data-filter="${k}" aria-pressed="${k === filter}">${n}</button>`).join('')}</div></div><div class="list">${shown.map(s => `<button class="session" data-session="${sessions.indexOf(s)}" aria-pressed="${s === p}"><i style="background:${COLOR[s.type]}"></i><span>${s.name}<small>${day(s.date)}, ${s.type === 'run' ? 'Garmin' : 'Hevy'}</small></span><span class="num right">${s.type === 'run' ? s.km.toFixed(1) + ' km' : (s.vol / 1000).toFixed(1) + ' t'}<small>${s.min} min</small></span></button>`).join('')}</div></section>
+      <div class="c7" style="display:grid;gap:14px;align-content:start;min-width:0">
+        <section class="card glass"><div class="head"><h2>Hours per week</h2><div class="legend"><span><b style="background:var(--lift)"></b>Lifting</span><span><b style="background:var(--run)"></b>Running</span></div></div>${chart('Training hours per week, split into running and lifting', bars(weeks, labels, r => `${hm(r[0][0] + r[1][0])}</b><br>Run ${hm(r[0][0])}, lift ${hm(r[1][0])}<b>`, 210), ['Week of', 'Running', 'Lifting'], weeks.map((r, i) => [labels[i], hm(r[0][0]), hm(r[1][0])]))}</section>
+        <section class="card glass" aria-live="polite"><div class="head"><h2>${p.name}</h2><span class="note">${day(p.date)}</span></div><div class="rows">${stats.map(([a, b]) => `<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>${p === sessions[0] ? `<div class="actions"><button class="btn quiet" data-ask="How did my last session go?">Ask Mimir about it</button></div>` : ''}</section>
+      </div>
+    </div>`;
+  },
+
+  goals: () => {
+    const ok = GOALS.filter(g => forecast(g).ok).length + (recent >= 4);
+    return `<h1>${ok} of ${GOALS.length + 1} on pace. <span>Your 10K needs work.</span></h1><p class="sub">These are example goals. The forecast assumes you keep improving at the same rate as the last 12 weeks.</p>
+    <div class="grid">${GOALS.map(g => { const f = forecast(g); return `<section class="card glass c6"><div class="head"><h2>${g.name}</h2><span class="state ${f.ok ? 'ok' : 'behind'}">${f.ok ? '✓ On pace' : '! Behind pace'}</span></div><div class="big num">${g.fmt(g.now)}</div><p class="note" style="margin:8px 0 18px">${g.what} today</p><div class="bar"><i style="width:${f.pct * 100}%"></i></div><div class="head note" style="margin:6px 0 14px"><span>Started at ${g.fmt(g.from)}</span><span>Goal ${g.fmt(g.to)}</span></div><div class="rows"><div><span>Forecast for ${short(g.by)}</span><b class="num">${g.fmt(f.at)}</b></div><div><span>Time left</span><b class="num">${Math.round((g.by - NOW) / DAY / 7)} weeks</b></div></div><p style="margin-top:12px;color:var(--ink-2)">${g.tip}</p></section>`; }).join('')}
+      <section class="card glass c12"><div class="head"><h2>Train 4 times a week</h2><span class="state ${recent >= 4 ? 'ok' : 'behind'}">${recent >= 4 ? '✓ On pace' : '! Behind pace'}</span></div><p style="color:var(--ink-2)">You averaged <b class="num" style="color:var(--ink)">${recent.toFixed(1)}</b> sessions over the last 4 full weeks. This week you have done ${sessions.filter(s => s.w === 11).length}, with today's still to come.</p></section>
+    </div>`;
+  }
+};
+
+function render(focus) {
+  const name = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'today', scroll = $('.list')?.scrollTop;
+  queue.length = 0; $('#page').innerHTML = PAGES[name]();
+  document.title = `${name[0].toUpperCase() + name.slice(1)} · Magni`;
+  document.querySelectorAll('.nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
+  if (focus) { scrollTo(0, 0); $('#page').focus({ preventScroll: true }); }
+}
+const draw = () => queue.forEach(c => c.draw($('#' + c.id)));
+addEventListener('hashchange', () => render(true)); addEventListener('resize', draw);
+
+/* ---------- coach ---------- */
+const ANSWERS = {
+  'Why heavy bench today?': 'Your HRV is 58 against a usual 50 to 57, you slept 7h 24m, and you have not trained upper body since last week. Last time you got 80 kg for 4, so 82.5 kg for 4 is a small step up.',
+  'Can you make today shorter?': 'Yes. Keep the 4 bench sets, do 2 sets of rows, and skip the overhead press. That is about 35 minutes and keeps the part that matters most for your 100 kg goal.',
+  'Will I hit my 10K goal?': `Not at this rate. You are on course for about ${mmss(forecast(GOALS[1]).at)} on 28 February, just short of 50 minutes. One interval session a week in place of an easy run gives you the best chance.`,
+  'How did my last session go?': 'Your easy run stayed easy, with an average heart rate of 138. That is what you want the day before heavy lifting.'
+};
+let opener;
+const toggle = open => { if (open) opener = document.activeElement; $('#coach').classList.toggle('open', open); if (open) $('#q').focus({ preventScroll: true }); else if (opener?.isConnected) opener.focus(); };
+function ask(q) {
+  $('#log').insertAdjacentHTML('beforeend', `<div class="msg me">${esc(q)}</div><div class="msg">${ANSWERS[q] || 'This is only a mockup, so I can answer just the suggested questions for now. The real version will answer this from your own data.'}</div>`);
+  $('#log').scrollTop = 1e9;
+}
+$('#asks').innerHTML = Object.keys(ANSWERS).map(q => `<button data-ask="${q}">${q}</button>`).join('');
+$('#openCoach').onclick = () => toggle(true); $('#closeCoach').onclick = () => toggle(false);
+$('#askForm').onsubmit = e => { e.preventDefault(); const q = $('#q').value.trim(); if (q) ask(q); $('#q').value = ''; };
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#coach').classList.contains('open')) toggle(false); });
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.ask) { if (!$('#coach').classList.contains('open')) toggle(true); return ask(d.ask); }
+  let sel;
+  if (d.lift) { lift = d.lift; sel = `[data-lift="${lift}"]`; }
+  else if (d.filter) { filter = d.filter; sel = `[data-filter="${filter}"]`; if (filter !== 'all' && picked.type !== filter) picked = sessions.find(s => s.type === filter); }
+  else if (d.session) { picked = sessions[d.session]; sel = `[data-session="${d.session}"]`; }
+  else if ('save' in d) saved = true;
+  else return;
+  render(); if (sel) $(sel)?.focus({ preventScroll: true });
+});
+render();
+</script>
+</body>
+</html>

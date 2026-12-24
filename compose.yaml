@@ -1,0 +1,14 @@
+# Your history and keys live in ./data (magni.db and settings.env). Back up that folder.
+services:
+  magni:
+    build: .
+    restart: unless-stopped
+    init: true          # so a deploy stops it at once
+    ports:
+      # Magni has no login. Only this machine by default. On the Pi, set MAGNI_HOST in ./.env to its Tailscale address (100.x.y.z).
+      - "${MAGNI_HOST:-127.0.0.1}:4747:4747"
+    environment:
+      MAGNI_NAMES: "${MAGNI_HOST:-},raspberrypi"   # the addresses Magni answers to
+      TZ: Europe/Oslo
+    volumes:
+      - ./data:/data

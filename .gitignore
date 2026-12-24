@@ -1,0 +1,14 @@
+# Secrets
+settings.env
+.env
+.env.*
+
+# Your data: history, and keys on the Pi
+data/*
+!data/.gitkeep
+*.db
+*.db-*
+
+.venv/
+__pycache__/
+.DS_Store
