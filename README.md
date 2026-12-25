@@ -32,6 +32,10 @@ You don't need Hevy for any of this. If you log the same workout in both, Magni'
 
 About a hundred common gym exercises are ready to pick, with their muscles filled in. Search by name or muscle, or make your own. The list is `LIBRARY` in `magni.py`.
 
+### Workouts for later
+
+On the Log page, start empty, add your exercises and press "Save for later". It waits there until you press Start, and counts for nothing before that. To change it, start it, edit it and save it again before the first set. Next time, it starts with the weights you last lifted.
+
 ### Muscle fatigue
 
 The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `magni.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.

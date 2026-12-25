@@ -327,6 +327,12 @@ def main():
     m.workout({"remove": f"{1:024x}"}); assert prs()["2"][0][1:] == ["Heaviest", 90]
     m.workout(later(4, ["normal", 60, 5, None], name="Edited")); m.workout(later(4, ["failure", 61, 6, None], name="Edited twice"))
     assert [x["name"] for x in magni.build(m.store, TODAY)["log"]][0] == "Edited twice"
+    # workouts saved for later count for nothing until they're done
+    before = magni.build(m.store, TODAY); later_ = {"id": "aa" * 12, "name": "Lift A", "exercises": [{"title": "Pull Up", "sets": [["normal", None, 5, None]] * 3}, {"title": "Sled push", "type": "duration", "muscle": "quadriceps", "sets": [["normal", None, None, None]]}]}
+    m.saved(later_); after_ = magni.build(m.store, TODAY); assert [w["name"] for w in after_["saved"]] == ["Lift A"] and after_["log"] == before["log"] and after_["muscles"] == before["muscles"] and after_["exercises"]["Sled push"]["muscle"] == "quadriceps"
+    m.saved({**later_, "name": "Lift A2"}); m.saved({**later_, "id": "ab" * 12, "name": "Lift B"}); assert [w["name"] for w in m.store.get("saved")] == ["Lift A2", "Lift B"], "saving again replaces it"
+    for bad in ({"id": "x"}, {"name": ""}, {"exercises": []}, {"exercises": [{"title": "Pull Up", "sets": [["normal", -5, 5, None]]}]}): refused(m.saved, {**later_, **bad})
+    m.saved({"remove": "aa" * 12}); m.saved({"remove": "ab" * 12}); assert m.store.get("saved") == []
     lib = magni.LIBRARY; muscles = {x for x, _ in magni.MUSCLES}
     assert len({n.lower() for n in lib}) == len(lib) > 80 and all(t["type"] in magni.KINDS and {t["muscle"], *t["helps"]} <= muscles and t["muscle"] not in t["helps"] for t in lib.values())
     empty = magni.build(magni.Store(":memory:"), TODAY); assert set(empty["exercises"]) == set(lib) and not empty["muscles"] and not any(x["date"] for x in empty["exercises"].values()), "a new Magni has exercises to pick from"

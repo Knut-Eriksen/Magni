@@ -499,8 +499,8 @@ def exercises(store):
     return {**LIBRARY, **{t["title"]: t for t in store.get("templates", {}).values()}, **store.get("exercises", {})}
 
 
-def check_workout(d, known, now):
-    """Returns the workout as it's stored, and the exercises it adds. The phone keeps its copy until this has worked."""
+def check_workout(d, known, now, blank=False):
+    """Returns the workout as it's stored, and the exercises it adds. The phone keeps its copy until this has worked. `blank` allows sets not filled in yet."""
     def number(v, lo, hi, whole=False):
         assert v is None or type(v) in ((int,) if whole else (int, float)) and lo <= v <= hi
         return v
@@ -522,7 +522,7 @@ def check_workout(d, known, now):
             assert isinstance(e["sets"], list) and 1 <= len(e["sets"]) <= 60
             sets = []
             for kind, kg, reps, secs in e["sets"]:
-                assert kind in SETS and (reps or secs)
+                assert kind in SETS and (reps or secs or blank)
                 sets.append([kind, number(kg, 0, 1500), number(reps, 1, 5000, True), number(secs, 1, 86400)])
             done.append({"tid": name, "title": name, "note": text(e.get("note") or "", 500), "sets": sets})
         local = datetime.fromtimestamp(d["start"]).astimezone()
@@ -860,7 +860,7 @@ def extras(store, today, everything):
             "shape": shape_curve(everything, today), "races": race_guess(everything), "records": records(everything), "years": year_review(everything),
             "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"),
             "weights": sorted(weights.items())[-60:], "zones": store.get("zones"),
-            "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", [])}
+            "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", []), "saved": store.get("saved", [])}
 
 
 SPORT_NAMES = ("Run", "Strength", "Bike", "Swim", "Hike", "Walk", "Ski", "Mobility", "Other")
@@ -1314,6 +1314,22 @@ class App:
             if new:
                 self.store.set("exercises", {**self.store.get("exercises", {}), **new})
 
+    def saved(self, d):
+        """Workouts made ready for later. They count for nothing until they're started and finished."""
+        with self.store.tx():
+            saved = self.store.get("saved", [])
+            if d.get("remove"):
+                return self.store.set("saved", [w for w in saved if w["id"] != d["remove"]])
+            now = time.time()
+            item, new = check_workout({**d, "start": now, "end": now}, exercises(self.store), now, blank=True)
+            item = {"at": now, **{k: item[k] for k in ("id", "name", "note", "exercises")}}
+            known = any(w["id"] == item["id"] for w in saved)
+            if not known and len(saved) >= 40:
+                raise Problem("Forty saved workouts is the most Magni keeps. Delete one first.")
+            self.store.set("saved", [item if w["id"] == item["id"] else w for w in saved] + ([] if known else [item]))
+            if new:
+                self.store.set("exercises", {**self.store.get("exercises", {}), **new})
+
     def muscles(self, d):
         """Change which muscles an exercise trains. Workouts already logged are counted the new way too."""
         with self.store.lock:
@@ -1438,10 +1454,10 @@ def handler(app):
                 return
             jobs = {"/api/sync": lambda d: app.sync(), "/api/ask": lambda d: app.ask(d.get("question")),
                     "/api/save": lambda d: app.save(d.get("id")), "/api/goal": app.goal,
-                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/import": lambda d: app.load(d.get("csv"))}
+                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/saved": app.saved, "/api/import": lambda d: app.load(d.get("csv"))}
             try:
                 size = int(self.headers.get("Content-Length") or 0)
-                if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/import": 30_000_000, "/api/workout": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:
+                if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/import": 30_000_000, "/api/workout": 1_000_000, "/api/saved": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:
                     return self.reply(400, b'{"error":"Bad request"}')
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
