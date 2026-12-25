@@ -1,6 +1,6 @@
-"""Run with: python3 test_magni.py   (uses fake Garmin, Hevy and Claude servers; never touches your accounts)"""
+"""Run with: python3 test_magni.py   (uses fake Garmin and Claude servers; never touches your accounts)"""
 import json, os, tempfile, threading, urllib.error, urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -16,8 +16,8 @@ def serve(h):
 
 
 class Fake(BaseHTTPRequestHandler):
-    """Garmin, Hevy and Claude in one, over real HTTP."""
-    data, log, tokens, fail, events, claude = demo.Demo(TODAY), [], 0, {}, [], None
+    """Garmin and Claude in one, over real HTTP."""
+    data, log, tokens, fail, claude = demo.Demo(TODAY), [], 0, {}, None
 
     def log_message(self, *a): pass
 
@@ -29,13 +29,6 @@ class Fake(BaseHTTPRequestHandler):
         path, _, q = self.path.partition("?")
         p = dict(urllib.parse.parse_qsl(q)); Fake.log.append((path, p))
         if path in Fake.fail: return self.send(Fake.fail[path])
-        if path.startswith("/v1/"):
-            if self.headers["api-key"] != "hevy-key": return self.send(401)
-            field = path.split("/")[-1]
-            rows = Fake.events if field == "events" else Fake.data.pages(path, field, 0)
-            size, page = int(p["pageSize"]), int(p["page"])
-            assert size <= (100 if field == "exercise_templates" else 10)
-            return self.send(200, {"page": page, "page_count": -(-len(rows) // size), field: rows[(page - 1) * size:page * size]})
         if self.headers["Authorization"] != f"Bearer token{Fake.tokens}": return self.send(401)
         if "startDate" in p and "dailySleep" in path: assert (date.fromisoformat(p["endDate"]) - date.fromisoformat(p["startDate"])).days <= 30
         p.update({k: int(p[k]) for k in ("start", "limit") if k in p})
@@ -76,9 +69,11 @@ def main():
     # full sync over HTTP
     fake, url = serve(Fake)
     store = magni.Store(":memory:")
-    garmin, hevy = magni.Garmin("garmin-key", url), magni.Hevy("hevy-key", url)
-    now = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
-    magni.sync_garmin(store, garmin, TODAY); magni.sync_hevy(store, hevy, now)
+    garmin = magni.Garmin("garmin-key", url)
+    def imported(store, *workouts):  # history brought in from Hevy before Magni stopped talking to it
+        with store.tx():
+            for x in workouts: store.put("hevy", x)
+    magni.sync_garmin(store, garmin, TODAY); imported(store, *Fake.data.workouts())
     s = magni.build(store, TODAY)
     lifts = [x for x in s["sessions"] if x["type"] == "lift"]
     assert len(lifts) == len(list(Fake.data.workouts())) and all(x["source"] == "Hevy and Garmin" for x in lifts), "gym sessions count once"
@@ -87,17 +82,13 @@ def main():
     assert 83 < bench[0] < 86 and 90 < bench[10] < 92, bench
     n = len(s["sessions"])
 
-    # second sync: short window, no duplicates, expired token renewed, Hevy edits and deletes applied
+    # second sync: short window, no duplicates, expired token renewed, and imported history left alone
     garmin.token = "expired"; Fake.log.clear()
-    first, second = list(Fake.data.workouts())[-2:]
-    Fake.events = [{"type": "deleted", "id": first["id"]}, {"type": "updated", "workout": {**second, "title": "Renamed"}}, {"type": "updated", "workout": first}]
-    magni.sync_garmin(store, garmin, TODAY); magni.sync_hevy(store, hevy, now)
+    magni.sync_garmin(store, garmin, TODAY)
     s2 = magni.build(store, TODAY)
     assert len(calls("/activitylist")) == 2 and len(calls("/sleep-service")) == 1, "one retry with a new token, then a short window"
     assert calls("/activitylist")[0]["startDate"] == "2026-12-16"
-    assert any(x["name"] == "Renamed" for x in s2["sessions"])
-    gone = [x for x in s2["sessions"] if x["date"] == first["start_time"][:10]]
-    assert len(s2["sessions"]) == n and gone[0]["source"] == "Garmin", "deleted in Hevy, still known from the watch"
+    assert s2["sessions"] == s["sessions"] and len(s2["sessions"]) == n
 
     # a brief Garmin outage is retried, a wrong key is not
     real, codes = magni.http, [504, 503]
@@ -113,10 +104,10 @@ def main():
     finally: magni.http = real
 
     # a failed sync keeps history and says why
-    a = magni.App(store, today=lambda: TODAY); a.apis = lambda: (garmin, magni.Hevy("wrong", url))
+    a = magni.App(store, today=lambda: TODAY); a.api = lambda: garmin
     Fake.fail = {"/usersummary-service/v2/dailysummaries": 429}; a.sync()
-    assert "too many" in a.errors["Garmin"] and "didn't accept" in a.errors["Hevy"] and len(magni.build(store, TODAY)["sessions"]) == n
-    Fake.fail = {}; a.apis = lambda: (garmin, hevy); a.sync(); assert not a.errors
+    assert "too many" in a.errors["Garmin"] and len(magni.build(store, TODAY)["sessions"]) == n
+    Fake.fail = {}; a.sync(); assert not a.errors
     assert a.state()["latest"]["garmin"] and magni.Store(":memory:").newest("garmin", "day") is None
 
     # the wider pages
@@ -129,8 +120,8 @@ def main():
     with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
     assert a.track(str(long["gid"])) == t, "recordings saved before the map are fetched again"
     with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
-    a.apis = lambda: (None, None); assert "route" not in a.track(str(long["gid"])), "and still open when Garmin can't be reached"
-    a.apis = lambda: (garmin, hevy); a.track(str(long["gid"]))
+    a.api = lambda: None; assert "route" not in a.track(str(long["gid"])), "and still open when Garmin can't be reached"
+    a.api = lambda: garmin; a.track(str(long["gid"]))
 
     # map squares are fetched once, and blank ones say so
     asked, kept, png = [], magni.DATA, b"\x89PNG" + b"x" * 2000
@@ -186,7 +177,7 @@ def main():
         os.environ["MAGNI_TEST_CLAUDE_URL"] = url
         says({"reply": "Done.", "session": plan}); a.ask("Plan today")
         sent = json.dumps(calls("/v1/messages")[-1])
-        assert "Bench Press (Barbell)" in sent and not any(x in sent for x in ("hevy-key", "garmin-key", "claude-key", "DEMO0000", "demo-2026"))
+        assert "Bench Press (Barbell)" in sent and not any(x in sent for x in ("garmin-key", "claude-key", "demo-2026"))
         assert a.chat[-1]["planned"] and store.get("plan")["session"]["exercises"][0]["last"]
         says({"reply": "No.", "session": {**plan, "exercises": [{**plan["exercises"][0], "weight_kg": 5000}]}}); refused(a.ask, "x")
         says({"reply": "", "session": None}, "refusal"); assert "declined" in refused(a.ask, "x")
@@ -214,7 +205,7 @@ def main():
 
     # runs on the watch
     with tempfile.TemporaryDirectory() as d:
-        w = magni.App(magni.Store(str(Path(d) / "w.db")), today=lambda: TODAY); w.apis = lambda: (garmin, None)
+        w = magni.App(magni.Store(str(Path(d) / "w.db")), today=lambda: TODAY); w.api = lambda: garmin
         steps = {"warm": 5, "run": 2, "walk": 1, "times": 5, "cool": 5}
         add = lambda day, **k: w.planned({"date": day, "sport": "Run", "title": "Easy", "minutes": 99, **k})
         shown = lambda: (lambda s: (s["runs"], s["changed"], len(s["unsure"])))(w.runs()[2])
@@ -241,6 +232,8 @@ def main():
         fake.broken = None; fake.log.clear(); w.send_runs(); assert fake.log[0] == ("delete", half) and shown() == (2, False, 0), "a half-sent run is redone, not doubled"
         add("2026-12-28", steps=steps); fake.broken = "upload"; assert "2026-12-28" in refused(w.send_runs) and shown() == (3, True, 1)
         fake.broken = None; w.send_runs(); assert shown() == (3, False, 0)
+        moved = w.store.since("planned", "2026-12-28")[0]; w.planned({"move": moved["id"], "date": "2026-12-29"}); assert shown() == (3, True, 0), "a moved run is sent again"
+        w.planned({"move": moved["id"], "date": "2026-12-28"}); assert shown() == (3, False, 0)
         w.today = lambda: TODAY + timedelta(4); assert shown() == (2, False, 0), "a run that has passed needs no new press"
         magni.watch = real; magni.WATCH_LOGIN = Path(d) / "none"; assert "Log in" in refused(w.send_runs) and not w.state()["has"]["watch"]
         for bad in ({**steps, "times": 99}, {**steps, "run": 0}, {"run": 5}, "x"): refused(w.planned, {"date": "2026-12-26", "sport": "Run", "title": "x", "steps": bad})
@@ -251,28 +244,29 @@ def main():
 
     for f, bad in ((a.note, {"text": " "}), (a.planned, {"date": "2026-12-26", "sport": "Chess", "title": "x", "minutes": 30})): refused(f, bad)
     state = magni.build(store, TODAY)
-    store.set("plan", {"id": "p", "date": str(TODAY), "status": "new", "session": magni.check_session(plan, list(demo.IDS), state)})
 
-    # saving to Hevy: exactly once, and never silently twice
-    Fake.fail = {"/v1/routines": 500}; assert "may or may not" in refused(a.save, "p") and store.get("plan")["status"] == "unsure"
-    Fake.fail = {"/v1/routines": 403}; assert "4 routines" in refused(a.save, "p") and store.get("plan")["status"] == "new"
-    Fake.fail = {}; Fake.log.clear(); a.save("p"); refused(a.save, "p")
-    (sent,) = calls("/v1/routines")
-    assert sent["routine"]["exercises"][0]["exercise_template_id"] == demo.IDS["Bench Press (Barbell)"] and len(sent["routine"]["exercises"][0]["sets"]) == 3
-    assert store.get("plan")["status"] == "saved"
+    # a planned session can move to another day, and stays the same session
+    m = magni.App(magni.Store(":memory:"), today=lambda: TODAY)
+    with m.store.tx(): m.store.put("planned", {"id": "x", "date": "2026-12-24", "sport": "Run", "title": "Easy", "minutes": 25, "by": "Mimir", "steps": steps})
+    was = m.store.since("planned", "0")[0]; m.planned({"move": "x", "date": "2026-12-30"}); assert m.store.since("planned", "0") == [{**was, "date": "2026-12-30"}]
+    for bad in ({"move": "x", "date": "soon"}, {"move": "x"}, {"move": "x", "date": "2029-01-01"}, {"move": "gone", "date": "2026-12-30"}): refused(m.planned, bad)
+    assert m.store.since("planned", "0")[0]["date"] == "2026-12-30"
 
-    # Hevy's export file, for people without Pro
-    head = '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"\n'
-    row = lambda name, kg, reps, day="18 Dec 2026", kind="normal", secs="": f'"Push, ""heavy""","{day}, 17:30","{day}, 18:30","","{name}",,"",0,"{kind}",{kg},{reps},,{secs},\n'
-    text = "\ufeff" + head + row("Bench Press (Barbell)", 40, 8, kind="warmup") + row("Bench Press (Barbell)", 82.5, 5) + row("Pull Up (Assisted)", 20, 8) + row("Plank", "", "", secs=60) + row("Leg Curl (Machine)", 50, 10, "7 des. 2026")
-    b = magni.App(magni.Store(":memory:"), today=lambda: TODAY); b.apis = lambda: (garmin, None); b.sync(); before = len(magni.build(b.store, TODAY)["sessions"])
-    b.load(text); b.load(text)
+    # history imported from Hevy keeps counting
+    def old(day, *exercises):
+        start = datetime.fromisoformat(f"2026-12-{day:02}T17:30").timestamp()
+        return {"id": f"file:{day}", "date": f"2026-12-{day:02}", "at": "17:30", "type": "lift", "sport": "Strength", "name": 'Push, "heavy"', "start": start, "end": start + 3600, "secs": 3600,
+                "exercises": [{"tid": name, "title": name, "sets": sets} for name, *sets in exercises]}
+    push18 = old(18, ("Bench Press (Barbell)", ["warmup", 40, 8, None], ["normal", 82.5, 5, None]), ("Pull Up (Assisted)", ["normal", 20, 8, None]), ("Plank", ["normal", None, None, 60]))
+    curl, squat = old(7, ("Leg Curl (Machine)", ["normal", 50, 10, None])), old(10, ("Squat (Barbell)", ["normal", 100, 5, None]))
+    names = {n: magni.guess(n) for n in ("Bench Press (Barbell)", "Pull Up (Assisted)", "Plank", "Leg Curl (Machine)", "Squat (Barbell)")}
+    b = magni.App(magni.Store(":memory:"), today=lambda: TODAY); b.api = lambda: garmin; b.sync(); before = len(magni.build(b.store, TODAY)["sessions"])
+    imported(b.store, push18, curl); b.store.set("templates", names); b.sync()
     f = magni.build(b.store, TODAY)
     push = next(x for x in f["sessions"] if x["date"] == "2026-12-18")
-    assert len(f["sessions"]) == before and push["name"] == 'Push, "heavy"' and push["source"] == "Hevy and Garmin", "importing twice, or beside the watch, adds no copies"
+    assert len(f["sessions"]) == before and push["name"] == 'Push, "heavy"' and push["source"] == "Hevy and Garmin", "a sync keeps it, and beside the watch it adds no copies"
     assert f["maxes"] == {"Bench Press (Barbell)": 96.2, "Leg Curl (Machine)": 66.7} and dict(f["muscles"]) == {"lats": 1, "chest": 1, "abdominals": 1, "hamstrings": 1, "triceps": .5, "shoulders": .5, "biceps": .5, "upper_back": .5}
-    b.load(head + row("Squat (Barbell)", 100, 5, "10 Dec 2026"))
-    assert set(magni.build(b.store, TODAY)["maxes"]) == {"Leg Curl (Machine)", "Squat (Barbell)"}, "a new file replaces its own period and keeps older history"
+    b.store.db.execute("DELETE FROM hevy WHERE id='file:18'"); imported(b.store, squat)
     # nothing recent: show the latest period on record, but keep goals and recovery about today
     late = date(2027, 6, 1); o = magni.build(b.store, late); p = o["older"]
     assert not o["sessions"] and not o["lifts"] and o["readiness"]["score"] is None
@@ -283,10 +277,6 @@ def main():
     told = magni.brief(o); assert "2026-12-10" in str(told["older_training_nothing_since"]) and "'id'" not in str(told)
     town = [{**p["workouts"]["sessions"][0], "name": "Oslo - Run", "source": n} for n in ("Garmin", "Hevy and Garmin")]
     assert [x["name"] for x in magni.brief_sessions(town)] == [None, "Oslo - Run"], "Garmin names hold places and must not reach Claude"
-    for wrong in ("", "hello", head, head + row("Squat (Barbell)", "nan", 5), head + row("Squat (Barbell)", 100, 5, "sometime")): refused(b.load, wrong)
-    assert len(b.store.since("hevy", "2000-01-01")) == 2, "a bad file changes nothing"
-    b.apis = lambda: (None, hevy); refused(b.load, text); Fake.events = []; b.sync()
-    assert len(b.store.since("hevy", "2000-01-01")) == len(list(Fake.data.workouts())), "adding a key later replaces the file, without copies"
 
     # readiness: the night sets it, training drains it, rest brings it back
     nights = {str(TODAY - timedelta(i)): {"sleep": 8, "hrv": 60 + i % 3, "rhr": 50 + i % 2} for i in range(15)}
@@ -315,7 +305,7 @@ def main():
         assert set(magni.shares(name, magni.guess(name)["muscle"])) - {magni.guess(name)["muscle"]} == helpers, name
 
     # workouts logged in Magni itself
-    m = magni.App(magni.Store(":memory:"), today=lambda: TODAY); m.apis = lambda: (garmin, None); m.sync(); m.load(text)
+    m = magni.App(magni.Store(":memory:"), today=lambda: TODAY); m.api = lambda: garmin; m.sync(); imported(m.store, push18, curl); m.store.set("templates", names)
     at = datetime(2026, 12, 18, 17, 32).astimezone().timestamp(); count = len(magni.build(m.store, TODAY)["all"])
     bench = lambda *sets: {"title": "Bench Press (Barbell)", "note": "Felt good", "sets": list(sets)}
     logged = lambda **k: {"id": "ab" * 12, "name": "Push", "note": "secret", "start": at, "end": at + 3300, "exercises": [bench(["warmup", 40, 8, None], ["normal", 85, 5, None])], **k}
@@ -323,7 +313,6 @@ def main():
     f = magni.build(m.store, TODAY); push = next(x for x in f["all"] if x["id"] == "ab" * 12)
     assert len(f["all"]) == count and push["source"] == "Magni and Garmin" and push["vol"] == 425, "a retry adds no copy, and Magni's version replaces Hevy's"
     assert push["hr"] and f["last"]["Bench Press (Barbell)"] == "85 kg × 5" and f["exercises"]["Bench Press (Barbell)"]["last"] == [["warmup", 40, 8, None], ["normal", 85, 5, None]]
-    m.load(text); assert len(m.store.since("magni", "0")) == 1, "a Hevy import leaves Magni's workouts alone"
     later = lambda i, *sets, **k: logged(id=f"{i:024x}", start=at + i * 86400, end=at + i * 86400 + 60, exercises=[bench(*sets)], **k)
     m.workout(later(2, ["normal", 90, 5, None])); m.workout(later(3, ["normal", 80, 5, None])); m.workout(later(1, ["normal", 92.5, 1, None]))
     prs = lambda: {x["id"][-1]: x["prs"] for x in magni.build(m.store, TODAY)["all"] if str(x["id"]).startswith("0" * 20)}
@@ -354,7 +343,6 @@ def main():
     assert h["exercises"]["Bench Press (Barbell)"]["helps"] == [] and count(h, "chest") < count(g, "chest") and not count(h, "shoulders") and h["maxes"] == g["maxes"], "logged workouts are counted again"
     for bad in ({"title": "Nope"}, {"muscle": "tail"}, {"helps": ["tail"]}, {"helps": "traps"}, {"helps": [[]]}, {"title": []}): refused(m.muscles, {"title": "Bag carry", "muscle": "chest", "helps": [], **bad})
     m.workout({"remove": "ce" * 12}); m.muscles({"title": "Bench Press (Barbell)", "muscle": "chest"})
-    assert "Dead hang" in refused(lambda: magni.routine({"title": "", "why": "", "exercises": [{"exercise": "Dead hang"}]}, m.store.get("templates")))
     told = json.dumps(magni.brief(f)); assert "Edited twice" in told and "secret" not in told and "Felt good" not in told
     kept = len(m.store.since("magni", "0")); one = ["normal", 80, 5, None]
     for bad in ({"id": "../x"}, {"id": None}, {"name": " "}, {"start": at + 9e4}, {"end": at + 9e5}, {"start": float("nan")}, {"start": "x"}, {"end": 9e11, "start": 9e11 - 5}, {"exercises": []}, {"exercises": "x"}, {"exercises": [bench()]},
@@ -372,7 +360,7 @@ def main():
         try: return urllib.request.urlopen(r).status
         except urllib.error.HTTPError as e: return e.code
     js = {"Content_Type": "application/json"}
-    assert hit("/api/state") == 200 and hit("/api/state", Host="evil.example") == 403 and hit("/settings.env") == 404 and hit("/api/track/1") == 400 and hit("/api/track/1", Host="evil.example") == 403 and hit("/api/track/x") == 404 and hit("/api/map/norway/99/1/1") == 404 and hit("/api/map/norway/3/1/1", Host="evil.example") == 403 and hit("/../settings.env") == 404
+    assert hit("/api/state") == 200 and hit("/api/import", {"csv": "x"}, **js) == 400 == hit("/api/save", {"id": "x"}, **js) and hit("/api/state", Host="evil.example") == 403 and hit("/settings.env") == 404 and hit("/api/track/1") == 400 and hit("/api/track/1", Host="evil.example") == 403 and hit("/api/track/x") == 404 and hit("/api/map/norway/99/1/1") == 404 and hit("/api/map/norway/3/1/1", Host="evil.example") == 403 and hit("/../settings.env") == 404
     assert hit("/api/sync", {"a": 1}, **js) == 200 and hit("/api/sync", {"a": 1}, Origin="https://evil.example", **js) == 403
     port = base.rsplit(":", 1)[1]
     assert hit("/api/sync", {"a": 1}, Origin=base, **js) == 200 and hit("/api/sync", {"a": 1}, Origin="http://127.0.0.1:1", **js) == 403, "not another program on the same machine"
@@ -387,7 +375,7 @@ def main():
     # the settings file is private
     with tempfile.TemporaryDirectory() as d:
         import importlib; importlib.reload(magni); magni.SETTINGS = Path(d) / "settings.env"
-        assert magni.settings()["HEVY_KEY"] == "" and magni.SETTINGS.stat().st_mode & 0o777 == 0o600
+        assert magni.settings()["GARMIN_KEY"] == "" and magni.SETTINGS.stat().st_mode & 0o777 == 0o600
     print("all checks passed")
 
 

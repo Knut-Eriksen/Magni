@@ -1,5 +1,5 @@
 """Magni: a private training dashboard. Runs on this Mac, or on a Pi behind Tailscale. See README.md."""
-import csv, io, json, math, os, re, secrets, sqlite3, sys, threading, time, webbrowser, zipfile
+import io, json, math, os, re, secrets, sqlite3, sys, threading, time, webbrowser, zipfile
 import urllib.error, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 from contextlib import contextmanager
@@ -20,9 +20,6 @@ TEMPLATE = """# Magni's private settings. Paste each key after the = sign, then 
 # https://connect.garmin.com/app/settings/personalApiToken
 GARMIN_KEY=
 
-# https://developers.hevy.com/api-key (Hevy Pro only; without Pro, leave empty and import a file instead)
-HEVY_KEY=
-
 # https://platform.claude.com/settings/keys
 ANTHROPIC_API_KEY=
 """
@@ -42,7 +39,7 @@ def settings():
     return {k.strip(): v.strip().strip("\"'") for k, v in pairs}
 
 
-# ---------- talking to Garmin and Hevy ----------
+# ---------- talking to Garmin ----------
 class HttpFail(Exception):
     def __init__(self, status):
         super().__init__(status)
@@ -104,26 +101,6 @@ class Garmin:
                     time.sleep(self.pause)
 
 
-class Hevy:
-    def __init__(self, key, base="https://api.hevyapp.com"):
-        self.key, self.base = key, base
-
-    def get(self, path, **params):
-        return json.loads(http("GET", f"{self.base}{path}?{urllib.parse.urlencode(params)}", {"api-key": self.key}))
-
-    def post(self, path, body):
-        http("POST", self.base + path, {"api-key": self.key}, body)
-
-    def pages(self, path, field, size, **params):
-        page = 1
-        while True:
-            got = self.get(path, page=page, pageSize=size, **params)
-            yield from got.get(field) or []
-            if page >= (got.get("page_count") or 0):
-                return
-            page += 1
-
-
 # ---------- storage ----------
 class Store:
     def __init__(self, path):
@@ -132,6 +109,7 @@ class Store:
         if path != ":memory:":
             os.chmod(path, 0o600)
         with self.tx():
+            # "hevy" is history from before Magni logged workouts itself. Nothing adds to it any more, but it still counts
             for table in ("garmin", "hevy", "magni", "day", "track", "planned"):
                 self.db.execute(f"CREATE TABLE IF NOT EXISTS {table} (id TEXT PRIMARY KEY, date TEXT, json TEXT)")
             self.db.execute("CREATE TABLE IF NOT EXISTS kv (id TEXT PRIMARY KEY, json TEXT)")
@@ -186,16 +164,6 @@ def garmin_item(a):
             **{k: a.get(v) for k, v in {"max": "maxHR", "kcal": "calories", "up": "elevationGain", "cadence": "averageRunningCadenceInStepsPerMinute", "stride": "avgStrideLength",
                                         "ground": "avgGroundContactTime", "bounce": "avgVerticalRatio", "effect": "aerobicTrainingEffect"}.items()},
             "best": {str(km): a.get(f"fastestSplit_{m}") for km, m in ((1, 1000), (5, 5000), (10, 10000), (21.0975, 21098), (42.195, 42195))}}
-
-
-def hevy_item(w):
-    start, end = when(w["start_time"]), when(w["end_time"])
-    local = start.astimezone()
-    return {"id": w["id"], "date": str(local.date()), "at": local.strftime("%H:%M"), "type": "lift", "sport": "Strength", "name": w.get("title") or "Workout",
-            "start": start.timestamp(), "end": end.timestamp(), "secs": max(0, (end - start).total_seconds()),
-            "exercises": [{"tid": e["exercise_template_id"], "title": e["title"],
-                           "sets": [[s.get("type"), s.get("weight_kg"), s.get("reps"), s.get("duration_seconds")] for s in e.get("sets") or []]}
-                          for e in w.get("exercises") or []]}
 
 
 SHAPE = 3  # raise this when more is saved per day or workout: the next sync then fetches everything again
@@ -255,29 +223,6 @@ def sync_garmin(store, api, today):
             store.set("fitness_age", round(age, 1))
         store.set("garmin_day", str(today))
         store.set("garmin_shape", SHAPE)
-
-
-def sync_hevy(store, api, now):
-    since, templates = store.get("hevy_since"), store.get("templates", {})
-    if since:
-        events = list(api.pages("/v1/workouts/events", "events", 10, since=since))
-    else:
-        events = [{"type": "updated", "workout": w} for w in api.pages("/v1/workouts", "workouts", 10)]
-    items = [(hevy_item(e["workout"]), None) if e["type"] == "updated" else (None, e["id"]) for e in events]
-    used = {e["tid"] for item, _ in items if item for e in item["exercises"]}
-    if not templates or used - templates.keys():
-        templates = {t["id"]: {"title": t["title"], "type": t.get("type"), "muscle": t.get("primary_muscle_group") or "other"}
-                     for t in api.pages("/v1/exercise_templates", "exercise_templates", 100)}
-    with store.tx() as db:
-        if not since:  # the first full fetch replaces anything imported from a file
-            db.execute("DELETE FROM hevy")
-        for item, gone in reversed(items):  # events arrive newest first
-            if item:
-                store.put("hevy", item)
-            else:
-                db.execute("DELETE FROM hevy WHERE id=?", (gone,))
-        store.set("templates", templates)
-        store.set("hevy_since", (now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
 
 # ---------- inside one workout: Garmin's original file, in its FIT format ----------
@@ -363,9 +308,8 @@ def track(rows):
     return {"points": points, "splits": splits, "route": route, "drift": round((worth[0] - worth[1]) / worth[0] * 100, 1) if all(worth) and t >= 1200 else None}
 
 
-# ---------- Hevy without Pro: the file from Profile > Settings > Export & Import Data ----------
-MONTHS = {m: i for i, names in enumerate(("jan", "feb", "mar", "apr", "may mai", "jun", "jul", "aug", "sep", "oct okt", "nov", "dec des"), 1) for m in names.split()}
-# ponytail: the file has no muscle groups, so guess from the English name. First match wins; anything else is "other".
+# ---------- exercises and their muscles ----------
+# ponytail: guess an exercise's muscle from its English name. First match wins; anything else is "other".
 MUSCLES = [("hamstrings", "leg curl|romanian|rdl|good morning|nordic|stiff leg|deadlift"), ("quadriceps", "squat|leg press|leg extension|lunge|step up|step-up"),
            ("lats", "pulldown|pull up|chin up|pullover"), ("calves", "calf"), ("abdominals", "plank|crunch|sit up|leg raise|knee raise|ab wheel|russian twist"),
            ("triceps", "tricep|skullcrusher|pushdown|close grip|dip"), ("glutes", "hip thrust|glute|hip abduction|kickback"), ("shoulders", "shoulder|overhead press|lateral raise|front raise|rear delt|reverse fly|arnold|face pull|military"),
@@ -398,7 +342,7 @@ def chosen(d):
     return {"muscle": d["muscle"], "helps": [m for m in dict.fromkeys(d["helps"]) if m != d["muscle"]]}
 
 
-# Ready to pick from the first day, under Hevy's names so an import lands on the same exercise.
+# Ready to pick from the first day, under Hevy's names so they match the imported history.
 # Main muscle, type, helping muscles, names. Leave names in once they've been logged: their sets are counted by this list.
 LIBRARY = {name: {"title": name, "type": kind, "muscle": main, "helps": helps.split()} for main, kind, helps, names in (
     ("chest", "weight_reps", "triceps shoulders", "Bench Press (Barbell)|Bench Press (Dumbbell)|Incline Bench Press (Barbell)|Incline Bench Press (Dumbbell)|Chest Press (Machine)|Incline Chest Press (Machine)"),
@@ -448,55 +392,14 @@ def guess(name):
             "muscle": next((m for m, words in MUSCLES if any(w in low for w in words.split("|"))), "other")}
 
 
-def file_time(text):
-    try:
-        day, month, year, clock = text.replace(",", " ").replace(".", " ").split()
-        hour, minute = clock.split(":")[:2]
-        d = datetime(int(year), MONTHS[month[:3].lower()], int(day), int(hour), int(minute))
-    except (KeyError, ValueError):
-        d = datetime.fromisoformat(text)
-    return d.astimezone().isoformat()  # the file has no time zone, so it's this Mac's
-
-
-def read_export(text, templates):
-    """Turn Hevy's CSV into the same shape as its API. All or nothing: a half-read file would look like lost training."""
-    def number(v, scale=1):
-        n = float(v) * scale if v else None
-        assert n is None or 0 <= n < 1e6
-        return n
-    bad = Problem("That doesn't look like a Hevy workout file. In Hevy, set the language to English, then choose Export Workouts.")
-    rows = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
-    columns = set(rows.fieldnames or [])
-    if not {"title", "start_time", "end_time", "exercise_title", "set_type", "reps"} <= columns or not columns & {"weight_kg", "weight_lbs"}:
-        raise bad
-    ids, workouts = {t["title"]: i for i, t in templates.items()}, {}
-    templates = dict(templates)
-    try:
-        for r in rows:
-            name = r["exercise_title"].strip()
-            if name not in ids:
-                templates[name] = guess(name)
-                ids[name] = name
-            key = f"file:{r['start_time']}:{r['title']}"
-            w = workouts.setdefault(key, {"id": key, "title": r["title"], "start_time": file_time(r["start_time"]), "end_time": file_time(r["end_time"]), "exercises": {}})
-            reps = number(r["reps"])
-            w["exercises"].setdefault(name, []).append({"type": r["set_type"], "weight_kg": number(r["weight_kg"]) if "weight_kg" in columns else number(r["weight_lbs"], .45359237),
-                                                        "reps": reps and int(reps), "duration_seconds": number(r.get("duration_seconds"))})
-    except (AssertionError, AttributeError, TypeError, ValueError, csv.Error):
-        raise bad from None
-    if not workouts:
-        raise Problem("That file has no workouts in it.")
-    return [hevy_item({**w, "exercises": [{"title": n, "exercise_template_id": ids[n], "sets": s} for n, s in w["exercises"].items()]}) for w in workouts.values()], templates
-
-
 # ---------- workouts logged in Magni ----------
 SETS = ("normal", "warmup", "dropset", "failure")
 KINDS = ("weight_reps", "bodyweight_reps", "bodyweight_assisted_reps", "duration")
 
 
 def exercises(store):
-    """Every exercise Magni knows, by title: Hevy's ids change between its file and its API, titles don't."""
-    # the library beats Hevy: types from a Hevy file are only guesses
+    """Every exercise Magni knows, by title: the imported history has more than one id for some, titles don't change."""
+    # the library beats the imported ones: some of their types are only guesses
     return {**{t["title"]: t for t in store.get("templates", {}).values()}, **LIBRARY, **store.get("exercises", {})}
 
 
@@ -1035,7 +938,7 @@ def brief(state):
             "kg_lifted_by_week": state["volume"], "hours_by_week_run_lift_other": [[round(h, 1) for h in w] for w in state["hours"]],
             "sets_per_muscle_last_28_days": state["muscles"], "muscle_fatigue_now": tired_now(state["fatigue"]), "strength_session_not_logged": state["fatigue"]["blind"],
             "last_12_sessions": brief_sessions(state["sessions"]),
-            "planned_for_today": state["plan"] and {"status": state["plan"]["status"], **state["plan"]["session"]}}
+            "planned_for_today": state["plan"] and state["plan"]["session"]}
 
 
 def check_session(s, titles, state):
@@ -1095,18 +998,6 @@ def claude(key, system, messages, schema, effort):
         raise Problem("Mimir's answer got cut off. Try again.") from None
 
 
-def routine(session, templates):
-    ids = {t["title"]: i for i, t in templates.items()}
-    for e in session["exercises"]:
-        if e["exercise"] not in ids:
-            raise Problem(f"Hevy doesn't have {e['exercise']}, so it can't save this session. Start it in Magni instead.")
-    return {"routine": {"title": session["title"], "folder_id": None, "notes": session["why"], "exercises": [
-        {"exercise_template_id": ids[e["exercise"]], "superset_id": None, "rest_seconds": e["rest_seconds"],
-         "pinned_notes": [{"content": e["note"]}] if e["note"] else [],
-         "sets": [{"type": "normal", "weight_kg": e["weight_kg"], "reps": e["reps"], "duration_seconds": e["seconds"]}] * e["sets"]}
-        for e in session["exercises"]]}}
-
-
 # ---------- the app ----------
 class App:
     def __init__(self, store, demo=None, today=date.today):
@@ -1114,52 +1005,34 @@ class App:
         self.busy, self.asking, self.sending = threading.Lock(), threading.Lock(), threading.Lock()
         self.chat, self.errors, self.garmin = [], {}, None  # ponytail: chat is forgotten on restart; save it if that gets annoying
 
-    def apis(self):
+    def api(self):
         if self.demo:
-            return self.demo, self.demo
-        s = settings()
-        g, h = s.get("GARMIN_KEY"), s.get("HEVY_KEY")
+            return self.demo
+        g = settings().get("GARMIN_KEY")
         if g and (not self.garmin or self.garmin.key != g):
             self.garmin = Garmin(g)  # kept between syncs so its 24-hour token is reused
-        return self.garmin if g else None, Hevy(h) if h else None
+        return self.garmin if g else None
 
     def state(self):
-        garmin, hevy = self.apis()
-        return {**build(self.store, self.today()), "demo": bool(self.demo), "has": {"garmin": bool(garmin), "hevy": bool(hevy),
+        return {**build(self.store, self.today()), "demo": bool(self.demo), "has": {"garmin": bool(self.api()),
                 "claude": not self.demo and bool(settings().get("ANTHROPIC_API_KEY")), "watch": not self.demo and WATCH_LOGIN.exists()},
                 "watch": self.runs()[2],
-                "errors": self.errors, "synced": self.store.get("synced"), "imported": self.store.get("imported"), "chat": self.chat,
+                "errors": self.errors, "synced": self.store.get("synced"), "chat": self.chat,
                 "latest": {"garmin": self.store.newest("garmin", "day"), "lift": self.store.newest("hevy", "magni")}}
 
     def sync(self):
         with self.busy:
-            now, errors, worked = datetime.now(timezone.utc), {}, False
-            garmin, hevy = self.apis()
-            for name, api, job in (("Garmin", garmin, lambda: sync_garmin(self.store, garmin, self.today())),
-                                   ("Hevy", hevy, lambda: sync_hevy(self.store, hevy, now))):
-                if not api:
-                    continue
-                try:
-                    job()
-                    worked = True
-                except Exception as e:  # one service failing must not stop the other
-                    print(f"{name} sync failed: {type(e).__name__} {e if isinstance(e, HttpFail) else ''}", file=sys.stderr)
-                    errors[name] = explain(name, e)
-            self.errors = errors
-            if worked:
-                self.store.set("synced", now.timestamp())
-
-    def load(self, text):
-        if self.apis()[1]:
-            raise Problem("Your Hevy key already keeps this up to date, so there's no need to import.")
-        items, templates = read_export(text, self.store.get("templates", {}))
-        with self.busy, self.store.tx() as db:
-            db.execute("DELETE FROM hevy WHERE date>=?", (min(i["date"] for i in items),))  # also drops workouts deleted in Hevy
-            for i in items:
-                self.store.put("hevy", i)
-            db.execute("DELETE FROM kv WHERE id='hevy_since'")  # a key added later must fetch everything again
-            self.store.set("templates", templates)
-            self.store.set("imported", {"at": datetime.now().timestamp(), "count": len(items)})
+            garmin = self.api()
+            if not garmin:
+                return
+            try:
+                sync_garmin(self.store, garmin, self.today())
+            except Exception as e:  # what's already saved must still show
+                print(f"Garmin sync failed: {type(e).__name__} {e if isinstance(e, HttpFail) else ''}", file=sys.stderr)
+                self.errors = {"Garmin": explain("Garmin", e)}
+            else:
+                self.errors = {}
+                self.store.set("synced", time.time())
 
     @contextmanager
     def mimir(self):
@@ -1189,7 +1062,7 @@ class App:
                 week = [{**check_planned(p, self.today()), "by": "Mimir"} for p in week]
             if session:
                 session = check_session(session, titles, state)
-                self.store.set("plan", {"id": secrets.token_hex(4), "date": state["today"], "status": "new", "session": session})
+                self.store.set("plan", {"id": secrets.token_hex(4), "date": state["today"], "session": session})
             if week:
                 with self.store.tx() as db:
                     db.execute("DELETE FROM planned WHERE date>=? AND json_extract(json,'$.by')='Mimir'", (state["today"],))
@@ -1206,6 +1079,12 @@ class App:
     def planned(self, d):
         if d.get("remove"):
             return self.drop("planned", d["remove"])
+        if d.get("move"):
+            with self.store.tx():
+                item = next((p for p in self.store.since("planned", "0") if p["id"] == d["move"]), None)
+                if not item:
+                    raise Problem("That session isn't on the plan any more.")
+                return self.store.put("planned", {**item, "date": check_planned({**item, "date": d.get("date")}, self.today())["date"]})
         item = check_planned(d, self.today())
         with self.store.tx():
             self.store.put("planned", item)
@@ -1292,7 +1171,7 @@ class App:
             raise
 
     def fetch_track(self, gid, known):
-        garmin = self.apis()[0]
+        garmin = self.api()
         if not known or not garmin:
             raise Problem("Garmin has no recording of this one.")
         try:
@@ -1343,33 +1222,6 @@ class App:
                 raise Problem("Magni couldn't change that exercise.") from None
             self.store.set("exercises", {**self.store.get("exercises", {}), d["title"]: move})
 
-    def move_plan(self, plan_id, allowed, status):
-        with self.store.lock:
-            plan = self.store.get("plan")
-            if not plan or plan["id"] != plan_id or plan["status"] not in allowed:
-                raise Problem("That session has changed or is already saved. Look at the newest one.")
-            self.store.set("plan", {**plan, "status": status})
-            return plan
-
-    def save(self, plan_id):
-        hevy = self.apis()[1]
-        if not hevy:
-            raise Problem("Add your Hevy key to settings.env first.")
-        plan = self.store.get("plan")
-        body = plan and routine(plan["session"], self.store.get("templates", {}))  # may refuse, so before anything is marked
-        # "unsure" is written before sending: Hevy makes a second copy if a save is repeated, so a crash or timeout must not look unsaved.
-        self.move_plan(plan_id, ("new", "unsure"), "unsure")
-        try:
-            hevy.post("/v1/routines", body)
-        except HttpFail as e:
-            if e.status >= 500:
-                raise Problem("Hevy had a problem, and may or may not have saved it. Check your routines in Hevy before trying again.") from None
-            self.move_plan(plan_id, ("unsure",), "new")
-            raise Problem("Hevy's free plan allows 4 routines, and you've reached that." if e.status == 403 else explain("Hevy", e)) from None
-        except OSError:
-            raise Problem("Hevy didn't answer, so it may or may not be saved. Check your routines in Hevy before trying again.") from None
-        self.move_plan(plan_id, ("unsure",), "saved")
-
     def goal(self, d):
         with self.store.lock:
             goals = self.store.get("goals", [])
@@ -1407,7 +1259,7 @@ def map_square(layer, z, x, y):
     return raw
 
 
-FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/mountains.jpg": ("mountains.jpg", "image/jpeg"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8")}
+FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/mountains.jpg": ("mountains.jpg", "image/jpeg"), "/mountains-phone.jpg": ("mountains-phone.jpg", "image/jpeg"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8")}
 
 
 def handler(app):
@@ -1456,11 +1308,11 @@ def handler(app):
             if not self.local():
                 return
             jobs = {"/api/sync": lambda d: app.sync(), "/api/ask": lambda d: app.ask(d.get("question")),
-                    "/api/save": lambda d: app.save(d.get("id")), "/api/goal": app.goal,
-                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/saved": app.saved, "/api/import": lambda d: app.load(d.get("csv"))}
+                    "/api/goal": app.goal,
+                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/saved": app.saved}
             try:
                 size = int(self.headers.get("Content-Length") or 0)
-                if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/import": 30_000_000, "/api/workout": 1_000_000, "/api/saved": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:
+                if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/workout": 1_000_000, "/api/saved": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:
                     return self.reply(400, b'{"error":"Bad request"}')
                 data = json.loads(self.rfile.read(size))
                 if not isinstance(data, dict):
@@ -1481,10 +1333,9 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 128  # the usual 5 drops connections when a map asks for all its squares at once
 
 
-def make_app(force_demo=False, real=False):
-    s = settings()
+def make_app(force_demo=False):
     path = DATA / "magni.db"
-    if force_demo or not (real or s.get("GARMIN_KEY") or s.get("HEVY_KEY") or path.exists()):
+    if force_demo or not (settings().get("GARMIN_KEY") or path.exists()):
         import demo
         return demo.app()
     path.parent.mkdir(mode=0o700, exist_ok=True)
@@ -1492,27 +1343,14 @@ def make_app(force_demo=False, real=False):
 
 
 class Switch:
-    """Leaves the demo by itself once the first key is saved or the first Hevy file is imported."""
+    """Leaves the demo by itself once the Garmin key is saved."""
     def __init__(self, force_demo):
         self.force, self.app, self.lock = force_demo, make_app(force_demo), threading.Lock()
 
-    def load(self, text):
-        if not isinstance(text, str):
-            raise Problem("Choose the file Hevy exported.")
-        if self.force:
-            raise Problem("This is only the demo. Start Magni without --demo to import.")
-        read_export(text, {})  # a wrong file must not end the demo
-        with self.lock:
-            if self.app.demo:
-                self.app = make_app(real=True)
-        self.app.load(text)
-
     def __getattr__(self, name):
         with self.lock:
-            if self.app.demo and not self.force:
-                s = settings()
-                if s.get("GARMIN_KEY") or s.get("HEVY_KEY"):
-                    self.app = make_app()
+            if self.app.demo and not self.force and settings().get("GARMIN_KEY"):
+                self.app = make_app()
             return getattr(self.app, name)
 
 

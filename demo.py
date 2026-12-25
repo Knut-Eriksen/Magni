@@ -1,4 +1,4 @@
-"""Made-up Garmin and Hevy replies in their real formats, so the demo runs the same code as the real thing."""
+"""Made-up Garmin replies in their real format, and workouts as Magni saves them, so the demo runs the same code as the real thing."""
 import math, struct
 from datetime import date, datetime, timedelta, timezone
 
@@ -8,7 +8,7 @@ LIFTS = {"Bench Press (Barbell)": ("chest", 84, 91), "Squat (Barbell)": ("quadri
          "Deadlift (Barbell)": ("hamstrings", 138, 150), "Overhead Press (Barbell)": ("shoulders", 54, 57)}
 EXTRA = {"Bent Over Row (Barbell)": ("upper_back", 70, 8), "Leg Press (Machine)": ("quadriceps", 160, 10),
          "Lat Pulldown (Cable)": ("lats", 60, 10), "Bicep Curl (Dumbbell)": ("biceps", 16, 10)}
-IDS = {t: f"DEMO{i:04}" for i, t in enumerate([*LIFTS, *EXTRA, "Plank"])}
+TITLES = [*LIFTS, *EXTRA, "Plank"]
 HRV = [52, 55, 54, 49, 51, 56, 57, 53, 50, 54, 55, 57, 56, 58]
 SLEEP = [7.2, 6.9, 7.5, 7.0, 6.6, 7.3, 7.1, 6.8, 7.1, 6.2, 7.6, 7.9, 6.9, 7.4]
 
@@ -28,7 +28,7 @@ def fit_file(km, secs, hr):
 
 class Demo:
     def __init__(self, today):
-        self.today, self.saved = today, []
+        self.today = today
 
     def sessions(self):
         first = self.today - timedelta(self.today.weekday() + 77)
@@ -46,16 +46,16 @@ class Demo:
                 continue
             exercises = []
             for title in plans[name]:
-                work = lambda kg, reps, secs=None, kind="normal": {"type": kind, "weight_kg": kg, "reps": reps, "duration_seconds": secs}
+                work = lambda kg, reps, secs=None, kind="normal": [kind, kg, reps, secs]
                 if title in LIFTS:
                     _, lo, hi = LIFTS[title]
                     kg = round((lo + (hi - lo) * w / 11) / (1 + 4 / 30) / 1.25) * 1.25
                     sets = [work(kg / 2, 8, kind="warmup")] + [work(kg, 4)] * 4
                 else:
                     sets = [work(None, None, 60)] * 3 if title == "Plank" else [work(*EXTRA[title][1:])] * 3
-                exercises.append({"title": title, "exercise_template_id": IDS[title], "sets": sets})
-            start = datetime(day.year, day.month, day.day, 17, 30).astimezone(timezone.utc)
-            yield {"id": f"demo-{day}", "title": name, "start_time": start.isoformat(), "end_time": (start + timedelta(minutes=60 + wave)).isoformat(), "exercises": exercises}
+                exercises.append({"tid": title, "title": title, "note": "", "sets": sets})
+            start, secs = datetime(day.year, day.month, day.day, 17, 30).timestamp(), (60 + wave) * 60
+            yield {"id": f"demo-{day}", "date": str(day), "at": "17:30", "type": "lift", "sport": "Strength", "name": name, "note": "", "start": start, "end": start + secs, "secs": secs, "exercises": exercises}
 
     def activities(self):
         for w, day, name, wave in self.sessions():
@@ -101,22 +101,14 @@ class Demo:
                           "heartRate": {"restingValue": 51 + i % 3 - (i == 13)}, "bodyBattery": {"maxValue": 60 + i, "minValue": 14 + i % 9}}
                          for d, i in self.nights(p["startDate"], p["endDate"])]}
 
-    def pages(self, path, field, size, **p):
-        if field == "workouts":
-            return list(self.workouts())[::-1]
-        if field == "events":
-            return []
-        info = {**{t: v[0] for t, v in {**LIFTS, **EXTRA}.items()}, "Plank": "abdominals"}
-        return [{"id": IDS[t], "title": t, "type": "duration" if t == "Plank" else "weight_reps", "primary_muscle_group": m} for t, m in info.items()]
-
-    def post(self, path, body):
-        self.saved.append(body)
-
 
 def app(today=None):
     day = today or date.today()
     a = magni.App(magni.Store(":memory:"), demo=Demo(day), today=lambda: day)
     a.sync()
+    with a.store.tx():
+        for w in a.demo.workouts():
+            a.store.put("magni", w)
     for g in ({"kind": "lift", "exercise": "Bench Press (Barbell)", "to": 100, "by": str(day + timedelta(160))},
               {"kind": "run", "km": 10, "to": 3000, "by": str(day + timedelta(67))}, {"kind": "weekly", "to": 4}):
         a.goal(g)
@@ -124,7 +116,7 @@ def app(today=None):
     state = magni.build(a.store, day)
     session = magni.check_session({"title": "Upper body, heavy bench", "minutes": 60, "why": "Your HRV and sleep are both good, and bench is the lift your goal depends on.", "exercises": [
         pick("Bench Press (Barbell)", 4, 4, 82.5, "Stop one rep before failure."), pick("Overhead Press (Barbell)", 3, 6, 47.5, ""), pick("Bent Over Row (Barbell)", 3, 8, 70, "")]},
-        list(IDS), state)
+        TITLES, state)
     a.note({"text": "I can't train on Thursdays."})
     with a.store.tx():
         monday = day - timedelta(day.weekday())
@@ -132,5 +124,5 @@ def app(today=None):
             for d, sport, title, minutes in ((0, "Strength", "Lower body", 60), (1, "Run", "Easy run", 40), (2, "Strength", "Upper body", 60), (4, "Strength", "Pull day", 55), (5, "Run", "Long run", 65)):
                 on = monday + timedelta(7 * w + d)
                 a.store.put("planned", {"id": f"p{on}", "date": str(on), "sport": sport, "title": title, "minutes": minutes, "by": "Mimir"})
-    a.store.set("plan", {"id": "demo", "date": str(day), "status": "new", "session": session})
+    a.store.set("plan", {"id": "demo", "date": str(day), "session": session})
     return a

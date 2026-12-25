@@ -1,5 +1,5 @@
 // Lets Magni open without signal. Always asks the network first, and falls back to the last copy after 5 seconds.
-const KEEP = ['/', '/mountains.jpg', '/api/state'], open = () => caches.open('magni');
+const KEEP = ['/', '/mountains.jpg', '/mountains-phone.jpg', '/api/state'], open = () => caches.open('magni');
 
 addEventListener('install', e => { skipWaiting(); e.waitUntil(open().then(c => c.addAll(KEEP))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));

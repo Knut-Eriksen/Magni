@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1528">
 <title>Magni</title>
 <style>
 :root {
@@ -17,19 +18,19 @@ body { font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: v
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.shade { position: fixed; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(12, 24, 48, .5), rgba(12, 24, 48, 0) 75%), rgba(12, 24, 48, .2); }
-img.scene { width: 128%; height: 128%; max-width: none; top: -7%; object-fit: cover; object-position: 50% 0; }
+.scene { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; } /* lvh: stays put when a phone's address bar comes and goes */
+.shade { position: fixed; inset: 0; height: 100vh; height: 100lvh; z-index: -1; background: linear-gradient(90deg, rgba(12, 24, 48, .5), rgba(12, 24, 48, 0) 75%), rgba(12, 24, 48, .2); }
+img.scene { width: 128%; height: 128vh; height: 128lvh; max-width: none; top: -7%; object-fit: cover; object-position: 50% 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .nav { position: fixed; left: 16px; top: 16px; bottom: 16px; width: 68px; padding: 12px 10px; display: flex; flex-direction: column; gap: clamp(0px, .6vh, 8px); z-index: 5; }
 .glass { background: var(--card); border: 1px solid var(--line); border-radius: 22px; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
 .logo { width: 44px; height: 44px; flex: none; margin: 0 auto 8px; border-radius: 13px; background: #fff; color: var(--dark); display: grid; place-items: center; }
 .nav a { position: relative; display: grid; place-items: center; width: 46px; flex: 0 1 46px; min-height: 34px; border-radius: 14px; color: var(--ink-2); text-decoration: none; }
-.nav a:hover { background: var(--fill); }
+@media (hover: hover) { .nav a:hover { background: var(--fill); } }
 .nav a[aria-current] { background: var(--blue); color: #fff; }
 .nav a span { position: absolute; left: calc(100% + 16px); padding: 5px 11px; border-radius: 9px; background: #f3f6fc; color: #14203b; font-size: 13px; font-weight: 500; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
-.nav a:hover span, .nav a:focus-visible span { opacity: 1; }
+@media (hover: hover) { .nav a:hover span, .nav a:focus-visible span { opacity: 1; } }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; } .dot.off { background: var(--warn); } .nav .dot { margin: auto auto 6px; }
 svg.i { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -37,8 +38,8 @@ main { position: relative; margin-left: 100px; padding: 24px 24px 32px 12px; max
 .top { position: absolute; right: 24px; top: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 10px; max-width: 400px; color: var(--ink-2); z-index: 2; }
 .demo { font-size: 13px; padding: 3px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); white-space: nowrap; }
 .btn { padding: 9px 17px; border-radius: 12px; font-weight: 600; background: #fff; color: var(--dark); transition: transform .14s ease-out, background .14s; }
-.btn:hover { background: #e6ebf3; } .btn:active { transform: scale(.97); }
-.btn.quiet { background: var(--fill); border: 1px solid var(--line); color: #fff; } .btn.quiet:hover { background: rgba(255, 255, 255, .26); }
+@media (hover: hover) { .btn:hover { background: #e6ebf3; } } .btn:active { transform: scale(.97); }
+.btn.quiet { background: var(--fill); border: 1px solid var(--line); color: #fff; } @media (hover: hover) { .btn.quiet:hover { background: rgba(255, 255, 255, .26); } }
 .btn:disabled { background: var(--fill); color: var(--good); cursor: default; } .btn.quiet:disabled { color: var(--ink-3); opacity: .5; }
 h1 { font-size: clamp(28px, 3vw, 42px); line-height: 1.12; font-weight: 500; letter-spacing: -.025em; text-wrap: balance; }
 h1 span { color: rgba(255, 255, 255, .78); }
@@ -73,13 +74,13 @@ h1, .sub, .eyebrow { text-shadow: 0 1px 14px rgba(8, 16, 34, .65), 0 0 3px rgba(
 .map .tiles { position: absolute; inset: 0; filter: grayscale(1) invert(1) brightness(.8) contrast(.85) sepia(.5) hue-rotate(185deg) saturate(1.6); } .map .tiles img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
 .map svg.way { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .way path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .way text { font-size: 10.5px; font-weight: 600; fill: #fff; text-anchor: middle; }
 .map .seg, .map .tools, .map .key { position: absolute; background: rgba(14, 22, 38, .82); border: 1px solid var(--line); cursor: default; } .map .seg { left: 12px; top: 12px; }
-.map .tools { right: 12px; top: 12px; display: grid; border-radius: 12px; overflow: hidden; } .map .tools button { width: 40px; height: 40px; display: grid; place-items: center; } .map .tools button:hover { background: var(--fill); } .map .tools button + button { border-top: 1px solid var(--line); } .map .tools button:focus-visible { outline-offset: -3px; } .map .tools svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.map .tools { right: 12px; top: 12px; display: grid; border-radius: 12px; overflow: hidden; } .map .tools button { width: 40px; height: 40px; display: grid; place-items: center; } @media (hover: hover) { .map .tools button:hover { background: var(--fill); } } .map .tools button + button { border-top: 1px solid var(--line); } .map .tools button:focus-visible { outline-offset: -3px; } .map .tools svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .map .key { left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 7px 12px; border-radius: 12px; font-size: 13px; font-variant-numeric: tabular-nums; } .map .key i { display: inline-block; width: 96px; height: 6px; border-radius: 3px; margin: 0 9px 2px; }
 .map .from { position: absolute; right: 0; bottom: 0; padding: 2px 8px; font-size: 11px; color: rgba(255, 255, 255, .85); background: rgba(14, 22, 38, .7); border-radius: 8px 0 0; }
 dialog.whole { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #15171e; color: var(--ink); } dialog.whole .map { height: 100%; border-radius: 0; touch-action: none; } dialog.whole .seg { top: max(12px, env(safe-area-inset-top)); } dialog.whole .tools { top: max(12px, env(safe-area-inset-top)); } dialog.whole .key { bottom: max(28px, env(safe-area-inset-bottom)); }
 table { border-collapse: collapse; margin-top: 8px; width: 100%; } td, th { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); font-weight: 400; }
 .session { width: 100%; text-align: left; display: grid; grid-template-columns: 10px 1fr auto; gap: 13px; align-items: center; padding: 11px 10px; border-radius: 12px; }
-.session:hover { background: var(--fill); } .session[aria-pressed=true] { background: rgba(255, 255, 255, .24); }
+@media (hover: hover) { .session:hover { background: var(--fill); } } .session[aria-pressed=true] { background: rgba(255, 255, 255, .24); }
 .session i { width: 10px; height: 10px; border-radius: 3px; } .session small { display: block; color: var(--ink-3); font-size: 13px; }
 .list { max-height: 560px; overflow: auto; margin: 0 -10px; }
 .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 16px; }
@@ -88,24 +89,24 @@ table { border-collapse: collapse; margin-top: 8px; width: 100%; } td, th { text
 .coach.open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
 .log { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
 .msg { padding: 10px 14px; border-radius: 15px; background: var(--fill); max-width: 92%; } .msg.me { align-self: end; background: #fff; color: var(--dark); }
-.asks { display: flex; flex-wrap: wrap; gap: 7px; } .asks button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); text-align: left; } .asks button:hover { background: var(--fill); }
+.asks { display: flex; flex-wrap: wrap; gap: 7px; } .asks button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); text-align: left; } @media (hover: hover) { .asks button:hover { background: var(--fill); } }
 .coach form { display: flex; gap: 8px; } .coach input { flex: 1; min-width: 0; font-size: 16px; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); } .coach input::placeholder { color: var(--ink-3); }
 
 .pill { font-size: 12px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
 .ring { position: relative; width: min(100%, 168px); margin: 4px auto 12px; } .ring svg { display: block; width: 100%; transform: rotate(-90deg); } .ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } .ring small { font-size: 12px; color: var(--ink-2); }
 .boxes { display: grid; gap: 7px; } .boxes > * { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; background: var(--fill); font-size: 14px; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; text-align: center; font-size: 13px; color: var(--ink-2); } .three b { display: block; color: #fff; font-size: 15px; font-weight: 600; }
-.row { width: 100%; display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; } button.row:hover { background: var(--fill); } .row + .row { box-shadow: 0 -1px var(--line); }
+.row { width: 100%; display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; } @media (hover: hover) { button.row:hover { background: var(--fill); } } .row + .row { box-shadow: 0 -1px var(--line); }
 .row .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--fill); display: grid; place-items: center; } .rows b.right { white-space: nowrap; } .form input::placeholder { color: var(--ink-3); } .row small { display: block; color: var(--ink-3); font-size: 12.5px; }
 .meter { display: grid; grid-template-columns: minmax(64px, auto) 1fr auto; gap: 7px 12px; align-items: center; font-size: 14px; } .meter .bar { min-width: 30px; } .meter > :nth-child(3n) { text-align: right; } .meter .time { display: inline-block; min-width: 62px; color: var(--ink-2); }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .cal:not(.week) { flex: 1; grid-template-rows: auto; grid-auto-rows: 1fr; } .cal > small { font-size: 12px; color: var(--ink-2); padding-left: 4px; }
 .day { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; min-height: 78px; padding: 7px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); font-size: 12.5px; min-width: 0; }
-button.day:hover { background: var(--fill); } .day.out { opacity: .6; } .day.now { border: 2px solid #8fa3ff; } .day[aria-pressed=true] { background: rgba(255, 255, 255, .24); } .day header { display: flex; justify-content: space-between; gap: 4px; align-items: center; white-space: nowrap; }
+@media (hover: hover) { button.day:hover { background: var(--fill); } } .day.out { opacity: .6; } .day.now { border: 2px solid #8fa3ff; } .day[aria-pressed=true] { background: rgba(255, 255, 255, .24); } .day header { display: flex; justify-content: space-between; gap: 4px; align-items: center; white-space: nowrap; }
 .day header .dot { width: 6px; height: 6px; margin-right: 4px; vertical-align: 1px; } .day p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .week .day { min-height: 190px; } .week .day p { white-space: normal; }
 .chip { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .2); margin-right: 4px; }
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: 16px repeat(7, 1fr); gap: 3px; } .heat i { aspect-ratio: 1; border-radius: 3px; background: rgba(255, 255, 255, .1); min-width: 0; } .heat small { font-size: 12px; grid-row: 1; white-space: nowrap; width: 0; }
 .ask { display: flex; gap: 8px; margin-top: 12px; } .ask input { flex: 1; min-width: 0; font-size: 15px; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); } .ask input::placeholder { color: var(--ink-3); }
-.x { padding: 0 7px; border-radius: 8px; color: var(--ink-2); } .x:hover { background: var(--fill); }
+.x { padding: 0 7px; border-radius: 8px; color: var(--ink-2); } @media (hover: hover) { .x:hover { background: var(--fill); } }
 .block { position: relative; height: 34px; border-radius: 10px; background: var(--fill); margin: 26px 0 26px; } .block i { position: absolute; inset: 0 auto 0 0; border-radius: 10px; background: rgba(255, 255, 255, .85); } .block span { position: absolute; font-size: 12.5px; white-space: nowrap; }
 select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12, 24, 48, .6); max-width: 100%; } select.pick option { color: var(--dark); background: #fff; }
 .onday { height: 120px; overflow: auto; margin: 0 -8px; padding: 0 8px; } /* one size for every day, so the calendar doesn't jump */
@@ -131,8 +132,8 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 .fig { display: block; width: 100%; max-height: 440px; margin: auto 0; } .fig [data-muscle] { cursor: pointer; } .fig [data-level="3"] { filter: drop-shadow(0 0 5px rgba(255, 95, 87, .6)); } .fig .on { stroke: #fff; stroke-width: 1.6; } .fig .on[data-level="0"] { opacity: .75; }
 .body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; } .muscle { min-height: 150px; } .muscle h3 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; } .muscle p { color: var(--ink-2); margin: 2px 0 6px; } .muscle .row { grid-template-columns: 1fr auto; margin: 0 -8px; width: calc(100% + 16px); }
 .scale { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); } .scale i, .chips i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-.helps { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; } .helps legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; color: var(--ink-2); } .form .helps label { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; cursor: pointer; } .form .helps label:hover { background: var(--fill); } .form .helps input { position: absolute; opacity: 0; width: 1px; height: 1px; } .form .helps label:has(:checked) { background: #fff; color: var(--dark); font-weight: 600; } .form .helps label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; } @media (max-width: 640px) { .form .helps label { min-height: 40px; } }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .chips button { min-height: 32px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); } .chips button:hover { background: var(--fill); } .chips button[aria-pressed=true] { background: rgba(255, 255, 255, .26); color: #fff; }
+.helps { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; } .helps legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; color: var(--ink-2); } .form .helps label { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; cursor: pointer; } @media (hover: hover) { .form .helps label:hover { background: var(--fill); } } .form .helps input { position: absolute; opacity: 0; width: 1px; height: 1px; } .form .helps label:has(:checked) { background: #fff; color: var(--dark); font-weight: 600; } .form .helps label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; } @media (max-width: 640px) { .form .helps label { min-height: 40px; } }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .chips button { min-height: 32px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); } @media (hover: hover) { .chips button:hover { background: var(--fill); } } .chips button[aria-pressed=true] { background: rgba(255, 255, 255, .26); color: #fff; }
 @media (max-width: 1180px) { .grid { grid-auto-flow: dense; } } @media (max-width: 640px) { .body { grid-template-columns: 1fr; gap: 14px; } .muscle { min-height: 0; } .chips button { min-height: 40px; padding: 4px 13px; } }
 [hidden] { display: none !important; }
 html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-action: manipulation; } button { user-select: none; -webkit-user-select: none; }
@@ -158,7 +159,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 .go { width: 100%; min-height: 56px; border-radius: 16px; font-size: 18px; } .hero .actions { margin-top: 8px; } .hero .actions .btn { flex: 1; min-height: 44px; } .btn.good { background: var(--good); }
 .extra { display: flex; align-items: center; gap: 6px; margin-top: 10px; } .extra .line { margin: 0; flex: 1; min-width: 0; border-color: transparent; } .extra .line:focus { border-color: var(--line); } .extra .btn { min-height: 40px; }
 .ready { justify-content: space-between; } .ready h3, .won h3 { font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; } .ready .rows > * { padding: 8px 0; } .ready .head { flex-wrap: nowrap; align-items: center; } .ready .btn.go { margin-top: 14px; } .ready .rows span:last-child { white-space: nowrap; }
-.ready .head > span { display: flex; align-items: center; gap: 6px; } .btn.cross { width: 40px; height: 40px; padding: 0; margin: -4px -10px -4px 0; display: grid; place-items: center; background: none; color: var(--ink-2); } .btn.cross:hover { background: var(--fill); } .btn.cross svg { width: 18px; height: 18px; }
+.ready .head > span { display: flex; align-items: center; gap: 6px; } .btn.cross { width: 40px; height: 40px; padding: 0; margin: -4px -10px -4px 0; display: grid; place-items: center; background: none; color: var(--ink-2); } @media (hover: hover) { .btn.cross:hover { background: var(--fill); } } .btn.cross svg { width: 18px; height: 18px; }
 .won { text-align: center; align-items: center; padding: 28px 18px 22px; } .won .tickmark { width: 68px; height: 68px; border-radius: 50%; background: var(--good); color: var(--dark); display: grid; place-items: center; margin-bottom: 14px; } .tickmark svg { width: 34px; height: 34px; stroke-width: 2.6; } .won .three { width: 100%; max-width: 440px; margin-top: 18px; } .won .three b { font-size: 26px; font-weight: 500; letter-spacing: -.03em; line-height: 1.3; }
 .search { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 3; margin: -6px -8px 10px; padding: 8px; border-radius: 16px; background: rgba(20, 30, 50, .9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); } .search .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 8px; } .search .chips button { flex: none; } .search .chips button[aria-pressed=true] { background: #fff; color: var(--dark); font-weight: 600; }
 .sure { margin: auto; width: min(400px, calc(100vw - 28px)); padding: 0; color: var(--ink); background: rgba(20, 30, 50, .94); opacity: 1; transform: none; transition: opacity .2s ease, transform .32s cubic-bezier(.32, .72, 0, 1); } .sure::backdrop { background: rgba(6, 10, 20, .6); } .sure div { padding: 22px 20px 18px; } .sure h3 { font-size: 20px; line-height: 1.25; font-weight: 600; } .sure p { margin-top: 6px; color: var(--ink-2); } .sure .actions { padding: 0; } .sure .btn { flex: 1; min-height: 50px; } @starting-style { .sure { opacity: 0; transform: translateY(24px) scale(.98); } }
@@ -169,10 +170,39 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 .rest { position: fixed; right: 24px; bottom: 20px; width: min(420px, calc(100vw - 20px)); padding: 10px 12px; z-index: 6; display: flex; align-items: center; gap: 8px; background: rgba(14, 22, 38, .82); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); transition: transform .32s cubic-bezier(.32, .72, 0, 1), opacity .2s ease, background .3s ease; } @starting-style { .rest { opacity: 0; transform: translateY(24px); } }
 .rest svg { width: 46px; height: 46px; flex: none; transform: rotate(-90deg); fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: 4; } #restBar { stroke: var(--good); stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset .25s linear; } .rest > span { flex: 1; min-width: 0; margin-left: 4px; } .rest b { display: block; font-size: 25px; line-height: 1.1; font-weight: 500; letter-spacing: -.02em; } .rest small { display: block; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rest .btn { min-height: 44px; padding: 6px 11px; } .rest.up { background: rgba(28, 92, 62, .92); } .resting main { padding-bottom: 130px; }
 @media (max-width: 640px) { .rest { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } .resting main { padding-bottom: 210px; } }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px), (pointer: coarse) { /* a phone redoes every blur on every scrolled frame, and drops whole cards when it can't keep up */
+  .glass, .search { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass { background: rgba(26, 38, 64, .86); } .nav, .wbar, .rest, .search, .coach, .sure { background: rgb(22, 32, 54); }
+  .fig [data-level="3"] { filter: none; }
+  .ask input, select.pick { font-size: 16px; } /* anything smaller makes iPhones zoom in */
+}
+@media (max-width: 640px) { /* no lists that scroll inside the page: they catch the finger */
+  .list { max-height: none; min-height: 0; overflow: visible; } .grid > :has(> .list) { order: 1; } .onday { height: auto; min-height: 64px; overflow: visible; } .heatwrap { overscroll-behavior-x: contain; }
+}
+.chart { touch-action: pan-y; }
+/* ---------- motion: .mv waits to move, .in means it's on screen ---------- */
+.big { font-variant-numeric: tabular-nums; } .nav a { transition: background .2s, color .2s; }
+@media (prefers-reduced-motion: no-preference) {
+  .mv .trace { animation: trace 1.1s cubic-bezier(.4, 0, .2, 1) backwards; } .mv .arc { animation: arc 1s var(--out) backwards; }
+  .mv .soft { animation: fade .6s ease .5s backwards; } .mv.fig g g { animation: fade .7s ease backwards; } .mv .line { animation: fade .6s ease .2s backwards; }
+  .mv .grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .65s var(--out) backwards; } .mv .pop { transform-box: fill-box; transform-origin: 50% 50%; animation: pop .4s var(--out) backwards; }
+  .mv.bar > i, .mv.block > i { transform-origin: 0 50%; animation: fill .9s var(--out) backwards; } .mv > .heat { animation: wipe 1.1s var(--out) backwards; } #web.mv > svg { transform-origin: 50% 50%; animation: bloom .8s var(--out) backwards; }
+  .mv:not(.in) *, .mv:not(.in) { animation-play-state: paused !important; }
+  .enter .grid > * { animation: rise .42s var(--out) backwards; } .enter .grid > :nth-child(2) { animation-delay: .04s; } .enter .grid > :nth-child(3) { animation-delay: .08s; } .enter .grid > :nth-child(n + 4) { animation-delay: .12s; }
+}
+@keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } } @keyframes arc { from { stroke-dasharray: 0 400; } } @keyframes fade { from { opacity: 0; } }
+@keyframes grow { from { transform: scaleY(0); } } @keyframes fill { from { transform: scaleX(0); } } @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } } @keyframes bloom { from { opacity: 0; transform: scale(.9); } }
+/* ---------- dragging a planned session ---------- */
+[data-plan] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .cal .day { -webkit-touch-callout: none; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 20; max-width: 220px; padding: 8px 13px; border-radius: 12px; background: #fff; color: var(--dark); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 12px 30px rgba(4, 10, 24, .45); pointer-events: none; }
+.dragging, .dragging * { cursor: grabbing !important; } .dragging .day { transition: background .15s, transform .15s var(--out); } .day.drop { background: rgba(77, 107, 254, .6) !important; transform: scale(1.05); } .lifted { opacity: .35; }
+.over.shift { padding: 0 9px; min-height: 28px; border-radius: 8px; background: var(--fill); font-size: 13px; }
 </style>
 </head>
 <body>
-<svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<svg class="scene" hidden viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <defs>
     <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0d1730"/><stop offset=".55" stop-color="#2b4270"/><stop offset="1" stop-color="#7088b3"/></linearGradient>
     <linearGradient id="fog" x2="0" y2="1"><stop stop-color="#93a8cd" stop-opacity="0"/><stop offset="1" stop-color="#93a8cd" stop-opacity=".38"/></linearGradient>
@@ -187,7 +217,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
     <path fill="#121f3d" d="M-20 830 200 730l210 80 230-110 240 110 220-90 380 110v100H-20z"/>
   </g>
 </svg>
-<img class="scene" src="mountains.jpg" alt="" onerror="this.remove()">
+<picture><source media="(max-width: 640px)" srcset="mountains-phone.jpg"><img class="scene" src="mountains.jpg" alt="" onerror="document.querySelector('svg.scene').removeAttribute('hidden'); this.remove()"></picture>
 <div class="shade"></div>
 
 <nav class="nav glass" aria-label="Pages">
@@ -206,7 +236,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 </nav>
 
 <main>
-  <div class="top"><span class="demo" id="status" role="status">Loading…</span><button class="btn quiet small" id="sync" hidden>Update</button><button class="btn small" id="openCoach">Ask Mimir</button><button class="btn quiet small" id="import" data-import hidden>Import from Hevy</button><input type="file" id="file" accept=".csv,text/csv" hidden aria-label="Hevy export file"></div>
+  <div class="top"><span class="demo" id="status" role="status">Loading…</span><button class="btn quiet small" id="sync" hidden>Update</button><button class="btn small" id="openCoach">Ask Mimir</button></div>
   <div id="page" tabindex="-1" style="outline:0"></div>
 </main>
 
@@ -268,8 +298,8 @@ const line = (vals, labels, unit, H = 190, band) => el => { // null = nothing re
     ${band ? `<rect x="${L}" width="${W - L - R}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}" fill="var(--fill)"/>` : ''}
     ${[lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join('')}
     <g class="cursor" style="opacity:0"><line y1="${T}" y2="${H - B}" stroke="var(--ink-3)"/></g>
-    <path d="M${pts.map(([i, v]) => `${x(i)} ${y(v)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="${x(n)}" cy="${y(latest)}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
+    <path d="M${pts.map(([i, v]) => `${x(i)} ${y(v)}`).join('L')}" fill="none" class="trace" pathLength="1" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+    <circle class="soft" cx="${x(n)}" cy="${y(latest)}" r="5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>
     <text x="${x(n) + 11}" y="${y(latest) + 5}" style="fill:var(--ink);font-size:15px;font-weight:600">${Math.round(latest)}</text>
     <text x="${L}" y="${H - 4}">${labels[0]}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${labels.at(-1)}</text></svg>`;
   hover(el, W, pts.map(([i, v]) => ({ x: x(i), y: y(v), html: `<b>${+v.toFixed(1)} ${unit}</b><br>${labels[i]}` })));
@@ -278,16 +308,16 @@ const trend = (vals, labels, text, { H = 90, color = 'var(--ink)', band, more, m
   const seen = vals.map((v, i) => [i, v]).filter(p => p[1] != null), all = [...seen.map(p => p[1]), ...(band || []), ...(more || []).filter(v => v != null), ...(target ? [target] : [])];
   const W = el.clientWidth, B = 20, lo = Math.min(...all), hi = Math.max(...all), gap = (hi - lo || 1) * .12;
   const t = dates ? dates.map(d => date(d) - date(dates[0])) : vals.map((_, i) => i), x = i => 4 + t[i] * (W - 8) / (t.at(-1) || 1), y = v => 4 + (hi + gap - v) / (hi - lo + 2 * gap || 1) * (H - B - 8), path = a => a.map(([i, v]) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
-  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${band ? `<rect x="0" width="${W}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}" fill="var(--fill)" rx="4"/>` : `<path d="M${path(seen)}L${x(seen.at(-1)[0])} ${H - B}L${x(seen[0][0])} ${H - B}z" fill="${color}" opacity=".16"/>`}
+  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${band ? `<rect x="0" width="${W}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}" fill="var(--fill)" rx="4"/>` : `<path d="M${path(seen)}L${x(seen.at(-1)[0])} ${H - B}L${x(seen[0][0])} ${H - B}z" class="soft" fill="${color}" opacity=".16"/>`}
     ${target ? `<line x2="${W}" y1="${y(target)}" y2="${y(target)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>` : ''}<g class="cursor" style="opacity:0"><line y2="${H - B}" stroke="var(--ink-3)"/></g>
-    ${more ? `<path d="M${path(more.map((v, i) => [i, v]).filter(p => p[1] != null))}" fill="none" stroke="${moreColor}" stroke-width="2" stroke-linejoin="round"/>` : ''}<path d="M${path(seen)}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="${x(seen.at(-1)[0])}" cy="${y(seen.at(-1)[1])}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/><text y="${H - 3}">${labels[0]}</text><text x="${W}" y="${H - 3}" text-anchor="end">${labels.at(-1)}</text></svg>`;
+    ${more ? `<path d="M${path(more.map((v, i) => [i, v]).filter(p => p[1] != null))}" fill="none" class="trace" pathLength="1" stroke="${moreColor}" stroke-width="2" stroke-linejoin="round"/>` : ''}<path d="M${path(seen)}" class="trace" pathLength="1" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <circle class="soft" cx="${x(seen.at(-1)[0])}" cy="${y(seen.at(-1)[1])}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"/><text y="${H - 3}">${labels[0]}</text><text x="${W}" y="${H - 3}" text-anchor="end">${labels.at(-1)}</text></svg>`;
   hover(el, W, seen.map(([i, v]) => ({ x: x(i), y: y(v), html: `<b>${text(v, i)}</b><br>${labels[i]}` })));
 };
 const dots = (vals, labels, H = 120) => el => {
   const W = el.clientWidth, B = 20, hi = Math.max(60, ...vals), x = i => 8 + i * (W - 16) / Math.max(1, vals.length - 1), y = v => 8 + (hi - v) / hi * (H - B - 16);
   const seen = vals.map((v, i) => [i, v]).filter(p => p[1] != null);
-  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><line y2="${H - B}" stroke="var(--ink-3)"/></g>${seen.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${v <= 25 ? 'var(--run)' : v <= 50 ? 'var(--cyan)' : 'var(--other)'}"/>`).join('')}<text y="${H - 3}">${labels[0]}</text><text x="${W}" y="${H - 3}" text-anchor="end">${labels.at(-1)}</text></svg>`;
+  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><line y2="${H - B}" stroke="var(--ink-3)"/></g>${seen.map(([i, v]) => `<circle class="pop" style="animation-delay:${Math.round(i * 400 / vals.length)}ms" cx="${x(i)}" cy="${y(v)}" r="5" fill="${v <= 25 ? 'var(--run)' : v <= 50 ? 'var(--cyan)' : 'var(--other)'}"/>`).join('')}<text y="${H - 3}">${labels[0]}</text><text x="${W}" y="${H - 3}" text-anchor="end">${labels.at(-1)}</text></svg>`;
   hover(el, W, seen.map(([i, v]) => ({ x: x(i), y: y(v), html: `<b>Stress ${v}</b><br>${labels[i]}` })));
 };
 const at = (rows, t) => rows.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a); // rows start with their time
@@ -296,7 +326,7 @@ const lanes = (pts, series) => el => { // one lane per measure, so each keeps it
   const W = el.clientWidth, L = 46, each = 82, H = series.length * each + 22, x = p => L + p[0] / pts.at(-1)[0] * (W - L - 6);
   const ys = series.map((s, k) => { const v = pts.map(s.get).filter(a => a != null).sort((a, b) => a - b), lo = v[Math.floor(v.length * .02)], hi = v[Math.ceil(v.length * .98) - 1]; return { lo, hi, y: a => { const f = (Math.max(lo, Math.min(hi, a)) - lo) / (hi - lo || 1); return k * each + 14 + (s.flip ? f : 1 - f) * (each - 26); } }; });
   el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${series.map((s, k) => { const { lo, hi, y } = ys[k], line = pts.filter(p => s.get(p) != null).map(p => `${x(p).toFixed(1)} ${y(s.get(p)).toFixed(1)}`).join('L');
-    return `<text x="${L - 8}" y="${y(hi) + 4}" text-anchor="end">${s.text(hi)}</text><text x="${L - 8}" y="${y(lo) + 4}" text-anchor="end">${s.text(lo)}</text><line x1="${L}" x2="${W}" y1="${(k + 1) * each - 2}" y2="${(k + 1) * each - 2}" stroke="var(--line)"/>${s.fill ? `<path d="M${L} ${(k + 1) * each - 2}L${line}L${W - 6} ${(k + 1) * each - 2}z" fill="${s.color}" opacity=".3"/>` : ''}<path d="M${line}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`; }).join('')}
+    return `<text x="${L - 8}" y="${y(hi) + 4}" text-anchor="end">${s.text(hi)}</text><text x="${L - 8}" y="${y(lo) + 4}" text-anchor="end">${s.text(lo)}</text><line x1="${L}" x2="${W}" y1="${(k + 1) * each - 2}" y2="${(k + 1) * each - 2}" stroke="var(--line)"/>${s.fill ? `<path d="M${L} ${(k + 1) * each - 2}L${line}L${W - 6} ${(k + 1) * each - 2}z" class="soft" fill="${s.color}" opacity=".3"/>` : ''}<path d="M${line}" class="trace" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`; }).join('')}
     <g class="cursor" style="opacity:0"><line y2="${H - 22}" stroke="var(--ink-3)"/>${series.map(s => `<circle r="4.5" fill="${s.color}" stroke="#14203b" stroke-width="2"/>`).join('')}</g><text x="${L}" y="${H - 4}">Start</text><text x="${W}" y="${H - 4}" text-anchor="end">${mmss(pts.at(-1)[0])}</text></svg>`;
   const cur = $('.cursor', el), out = [...document.querySelectorAll('#readout b')];
   el.point = t => { // the numbers sit above the graphs, so they never cover a line
@@ -387,11 +417,54 @@ const bars = (rows, labels, text, H = 190) => el => { // rows: [[value, colour],
       return `<path fill="${s[1]}" d="M${x} ${base}V${top + rad}q0 ${-rad} ${rad} ${-rad}H${x + bw - rad}q${rad} 0 ${rad} ${rad}V${base}z"/>`;
     }).join('');
     slots.push({ x: x + bw / 2, y, html: text(r, i) });
-    return out + ((rows.length - 1 - i) % every ? '' : `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${labels[i]}</text>`);
+    return `<g class="grow" style="animation-delay:${Math.round(i * 300 / rows.length)}ms">${out}</g>` + ((rows.length - 1 - i) % every ? '' : `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${labels[i]}</text>`);
   }).join('');
   el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><rect x="${-step / 2}" width="${step}" y="${T - 10}" height="${H - B - T + 10}" fill="var(--fill)" rx="6"/></g><line x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>${body}</svg>`;
   hover(el, W, slots);
 };
+
+/* ---------- motion ---------- */
+// Numbers count and graphs draw themselves when they come on screen. When something changes, they glide from the old value to the new one.
+const still = matchMedia('(prefers-reduced-motion: reduce)'), moving = new Set(), waiters = new Map(), unseen = new WeakSet();
+const GRAPH = '.chart, .ring, .bar, .block, .heatwrap, .map, svg.spark, svg.fig', TEXT = /\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?/g, SHAPE = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
+const numbers = (s, re) => (s.match(re) || []).map(v => +v.replace(/,/g, ''));
+const blend = (from, to, f, re) => { let i = 0; return to.replace(re, (m, at) => { // the text `to`, with its numbers part of the way there
+  const b = +m.replace(/,/g, ''), a = from[i++] ?? 0, v = a + (b - a) * f; if (a === b) return m; if (re === SHAPE) return v.toFixed(2);
+  const s = v.toFixed((m.split('.')[1] || '').length); return m.includes(',') ? (+s).toLocaleString('en-GB') : /(:|h )$/.test(to.slice(0, at)) ? s.padStart(m.length, '0') : s; }); };
+const advance = now => { moving.forEach(m => { const f = Math.max(0, Math.min(1, (now - m.start) / m.ms)); if (m.node.isConnected) m.set(f < 1 ? blend(m.from, m.to, 1 - (1 - f) ** 4, m.re) : m.to); if (f === 1 || !m.node.isConnected) moving.delete(m); }); if (moving.size) requestAnimationFrame(advance); };
+const tween = (node, from, to, set, re, ms = 650) => { set(blend(from, to, 0, re)); if (!moving.size) requestAnimationFrame(advance); moving.add({ node, from, to, set, re, ms, start: performance.now() }); };
+const onScreen = new IntersectionObserver(seen => seen.forEach(({ isIntersecting, target }) => { if (!isIntersecting) return; onScreen.unobserve(target); (waiters.get(target) || []).forEach(go => go()); waiters.delete(target); }), { rootMargin: '0px 0px 90px' }); // iPhones show the page behind their toolbar too
+const whenSeen = (el, go) => { waiters.set(el, [...waiters.get(el) || [], go]); onScreen.observe(el); };
+const parts = () => { // everything on the page that can move, under a name that is the same after a redraw
+  const out = new Map(), n = {}, add = (el, node, kind) => { const c = el.closest('.card'), k = `${kind}/${c ? c.dataset.key || $('h2', c)?.textContent : ''}`; n[k] = (n[k] || 0) + 1; out.set(`${k}/${n[k]}`, { el, node }); };
+  document.querySelectorAll('#page :is(' + GRAPH + ')').forEach(el => add(el, el, 'graph'));
+  const walk = document.createTreeWalker($('#page'), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const t = walk.currentNode, el = t.parentElement;
+    if (!/\d/.test(t.data) || !el.closest('.num, .big, h1') || el.closest('.sr, small, .chart, .list, .readout, .hero, #elapsed, button:not([data-lift])')) continue;
+    if (el.closest('h1') ? /^[\d,]+ (kg|sessions?|days?|workouts?)\b/.test(t.data) : t.data.length <= 14) add(el, t, 'number'); }
+  return out;
+};
+const appear = ({ el, node }) => {
+  unseen.add(node);
+  if (node === el) { el.classList.add('mv'); return whenSeen(el, () => { unseen.delete(el); el.classList.add('in'); setTimeout(() => el.classList.remove('mv', 'in'), 2000); }); }
+  const to = node.data; node.data = blend([], to, 0, TEXT); whenSeen(el, () => { unseen.delete(node); tween(node, [], to, v => { node.data = v; }, TEXT, 1000); });
+};
+const morph = (a, b) => { // false when the two graphs are too different to glide between
+  if (a.innerHTML === b.innerHTML || b.matches('.map, .fig, .heatwrap')) return true;
+  const [x, y] = [a, b].map(g => [...g.querySelectorAll('svg *, :scope > i, path, circle')]); if (x.length !== y.length || x.some((e, i) => e.tagName !== y[i].tagName)) return false;
+  y.forEach((e, i) => { for (const k of e.tagName === 'I' ? ['style'] : ['d', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'width', 'height', 'stroke-dasharray', 'stroke-dashoffset']) {
+    const from = x[i].getAttribute(k), to = e.getAttribute(k); if (!from || !to || from === to) continue;
+    const n = numbers(from, SHAPE); if (n.length === numbers(to, SHAPE).length) tween(e, n, to, v => e.setAttribute(k, v), SHAPE); } });
+  return true;
+};
+function motion(was) { // `was` is parts() from before the redraw, or nothing on a new page
+  onScreen.disconnect(); waiters.clear(); if (still.matches) return;
+  parts().forEach((p, name) => {
+    const old = was?.get(name); if (!old || unseen.has(old.node)) return appear(p);
+    if (p.node === p.el) return morph(old.el, p.el) || appear(p);
+    const from = old.node.data, to = p.node.data; if (from !== to && from.replace(TEXT, '#') === to.replace(TEXT, '#')) tween(p.node, numbers(from, TEXT), to, v => { p.node.data = v; }, TEXT);
+  });
+}
 
 /* ---------- pages ---------- */
 const empty = text => `<p style="color:var(--ink-2)">${text}</p>`;
@@ -403,24 +476,23 @@ const goalRow = g => `<div style="display:block"><div class="head" style="margin
 const work = e => `${e.sets} × ${e.reps ?? mmss(e.seconds)}${e.weight_kg ? ` at ${kg(e.weight_kg)}` : ''}`;
 
 const planCard = () => {
-  if (!S.plan) return `<div class="head"><h2>No session planned today</h2></div><p style="color:var(--ink-2);max-width:62ch">Mimir can write one from your recovery, recent weights and goals.${S.has.hevy ? ' Nothing goes to Hevy until you say so.' : ''}</p><div class="actions"><button class="btn" data-ask="Plan a gym session for me today.">Plan today with Mimir</button></div>`;
-  const { session: p, status } = S.plan;
+  if (!S.plan) return `<div class="head"><h2>No session planned today</h2></div><p style="color:var(--ink-2);max-width:62ch">Mimir can write one from your recovery, recent weights and goals.</p><div class="actions"><button class="btn" data-ask="Plan a gym session for me today.">Plan today with Mimir</button></div>`;
+  const p = S.plan.session;
   return `<div class="head"><h2>Today: ${esc(p.title)}</h2><span class="note">About ${p.minutes} min</span></div>
     <div class="rows">${p.exercises.map(e => `<div><span>${esc(e.exercise)}<small>${[e.last && `Last best: ${esc(e.last)}`, esc(e.note)].filter(Boolean).join('. ')}</small>${e.heavy ? '<small class="behind">! Heavier than your estimated max suggests. Check it first.</small>' : ''}</span><span class="num right">${work(e)}</span></div>`).join('')}</div>
-    <div class="actions"><button class="btn" data-do="plan">Start workout</button>${!S.demo && !S.has.hevy ? '<button class="btn quiet" data-copy>Copy session</button>' : `<button class="btn quiet" data-save="${esc(S.plan.id)}" ${status === 'saved' || syncing === 'save' ? 'disabled' : ''}>${syncing === 'save' ? 'Saving…' : status === 'saved' ? `✓ Saved to Hevy${S.demo ? ' (demo)' : ''}` : status === 'unsure' ? 'Save again' : 'Save to Hevy'}</button>`}<button class="btn quiet" data-ask="Make today's session shorter.">Make it shorter</button></div>
-    ${status === 'unsure' ? '<p class="note" style="margin-top:10px">Hevy never confirmed the last save. Check your routines there first, or you may get two copies.</p>' : ''}
+    <div class="actions"><button class="btn" data-do="plan">Start workout</button><button class="btn quiet" data-copy>Copy session</button><button class="btn quiet" data-ask="Make today's session shorter.">Make it shorter</button></div>
     <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"><h2>Why this session</h2><p style="color:var(--ink-2);max-width:62ch;margin-top:4px">${esc(p.why)}</p></div>`;
 };
 
 const setup = () => `<section class="card glass setup"><h2>Connect your own data</h2>
-    <p><b>Lifting:</b> log it here with the plus button. To bring your history from Hevy, go to Profile, Settings, Export & Import Data, then Export Workouts. Save the file and press Import from Hevy on the Strength page. Import a fresh file whenever you want newer sets.</p><p>With Hevy Pro you can skip the files and add a <a href="https://developers.hevy.com/api-key" target="_blank" rel="noreferrer">Hevy key</a> instead.</p>
+    <p><b>Lifting:</b> log it here with the plus button.</p>
     <p><b>Keys:</b> open settings.env in the Magni folder (in data on the Pi), paste each key after its = sign, save, and reload this page.</p><p class="links"><a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noreferrer">Garmin key</a><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">Claude key</a></p></section>`;
 
 const pill = t => t ? `<span class="pill">${t}</span>` : '';
-const card = (size, title, tag, body) => `<section class="card glass ${size}"><div class="head"><h2>${title}</h2>${tag?.startsWith?.('<') ? tag : pill(tag)}</div>${body}</section>`;
+const card = (size, title, tag, body, key) => `<section class="card glass ${size}" ${key ? `data-key="${key}"` : ''}><div class="head"><h2>${title}</h2>${tag?.startsWith?.('<') ? tag : pill(tag)}</div>${body}</section>`;
 const title = (eyebrow, a, b, subs = []) => `<p class="eyebrow">${eyebrow}</p><h1>${a} <span>${b || ''}</span></h1><p class="sub">${subs.filter(Boolean).join('<i>/</i>')}</p>`;
-const ring = (parts, mid, small) => `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">${parts.map(([share, color], i) => { const r = 54 - i * 10, c = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${parts.length > 1 ? 7 : 8}"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="${parts.length > 1 ? 7 : 8}" stroke-linecap="round" stroke-dasharray="${Math.max(0, Math.min(1, share)) * c} ${c}" ${share > 0 ? '' : 'opacity="0"'}/>`; }).join('')}</svg><div><span class="big" style="font-size:${parts.length > 1 ? 24 : 40}px">${mid}</span><small>${small}</small></div></div>`;
-const donut = rows => { const all = sum(rows.map(r => r[1])) || 1, c = 2 * Math.PI * 46; let at = 0; return `<div class="ring" style="width:130px"><svg viewBox="0 0 120 120" aria-hidden="true">${rows.map(([n, v]) => { const len = v / all * c, out = `<circle cx="60" cy="60" r="46" fill="none" stroke="${tint(n)}" stroke-width="15" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-at}"/>`; at += len; return out; }).join('')}</svg></div>`; };
+const ring = (parts, mid, small) => `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">${parts.map(([share, color], i) => { const r = 54 - i * 10, c = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${parts.length > 1 ? 7 : 8}"/><circle class="arc" cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="${parts.length > 1 ? 7 : 8}" stroke-linecap="round" stroke-dasharray="${Math.max(0, Math.min(1, share)) * c} ${c}" ${share > 0 ? '' : 'opacity="0"'}/>`; }).join('')}</svg><div><span class="big" style="font-size:${parts.length > 1 ? 24 : 40}px">${mid}</span><small>${small}</small></div></div>`;
+const donut = rows => { const all = sum(rows.map(r => r[1])) || 1, c = 2 * Math.PI * 46; let at = 0; return `<div class="ring" style="width:130px"><svg viewBox="0 0 120 120" aria-hidden="true">${rows.map(([n, v]) => { const len = v / all * c, out = `<circle class="arc" cx="60" cy="60" r="46" fill="none" stroke="${tint(n)}" stroke-width="15" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-at}"/>`; at += len; return out; }).join('')}</svg></div>`; };
 const meter = rows => `<div class="meter">${rows.map(([n, share, text, color]) => `<span>${n}</span><div class="bar"><i style="width:${Math.min(1, share || 0) * 100}%${color ? `;background:${color}` : ''}"></i></div><span class="num">${text}</span>`).join('')}</div>`;
 const facts = rows => `<div class="rows">${rows.filter(r => r && r[1] != null && r[1] !== '').map(([a, b, c]) => `<div><span>${a}${c ? `<small>${c}</small>` : ''}</span><b class="num right">${b}</b></div>`).join('')}</div>`;
 const sizeOf = s => s.vol ? `${tonnes(s.vol)} t` : s.km > 0 ? `${s.km.toFixed(2)} km` : mins(s.secs / 60);
@@ -431,7 +503,7 @@ const stepText = r => [r.warm && `${r.warm} min walk`, r.times > 1 ? `${r.times}
 const watchBox = () => { const { runs, changed, unsure } = S.watch; if (S.demo || !(runs || changed)) return '';
   if (!S.has.watch) return '<p class="note" style="margin-top:10px">Want these runs on your watch? Log in to Garmin once: the README shows how.</p>';
   return `<div class="actions"><button class="btn small" data-watch ${syncing === 'watch' || !changed ? 'disabled' : ''}>${syncing === 'watch' ? 'Sending…' : !changed ? '✓ Runs sent to watch' : runs ? 'Send runs to watch' : 'Remove old runs from Garmin'}</button></div>${unsure.length ? `<p class="note" style="margin-top:8px">! Garmin never confirmed the run on ${unsure.map(dated).join(', ')}. Check your workouts in Garmin Connect before sending again, or you may get two.</p>` : !changed ? '<p class="note" style="margin-top:8px">They arrive the next time your watch syncs.</p>' : ''}`; };
-const plannedLine = p => `<p title="${esc(p.title)}, ${p.minutes} min"><span class="chip">${{ Strength: 'Lift', Mobility: 'Mob' }[p.sport] || p.sport}</span>${esc(p.title)}</p>`;
+const plannedLine = p => `<p data-plan="${esc(p.id)}" title="${esc(p.title)}, ${p.minutes} min"><span class="chip">${{ Strength: 'Lift', Mobility: 'Mob' }[p.sport] || p.sport}</span>${esc(p.title)}</p>`;
 
 /* ---------- the body: how tired each muscle is, or how much it was trained ---------- */
 // Half a body, x to the right of the middle. Everything is mirrored.
@@ -836,15 +908,15 @@ const PAGES = {
 
   strength() {
     const P = S.older.strength || S, until = S.older.strength?.until, vol = P.volume, names = Object.keys(P.lifts); if (!P.lifts[lift]) lift = names[0];
-    if (!lift) return title('Strength', 'No lifts yet.', 'Log a workout, or import from Hevy.', []) + `<div class="grid"><section class="card glass c12">${planCard()}</section></div>`;
+    if (!lift) return title('Strength', 'No lifts yet.', 'Log a workout to get started.', []) + `<div class="grid"><section class="card glass c12">${planCard()}</section></div>`;
     const top = k => Math.round(latest(P.lifts[k])), change = k => { const a = P.lifts[k].filter(v => v != null); return a.length > 1 ? Math.round(a.at(-1) - a[0]) : null; }, sign = c => c == null ? 'First week' : `${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)} kg`;
     const labels = P.weeks.map(short), sets = Object.fromEntries(P.muscles), most = Math.max(1, ...Object.values(sets)), span = until ? `To ${dated(until)}` : '12 weeks', w28 = until ? `28 days to ${short(until)}` : '28 days', lw = vol.findLastIndex(Boolean);
     return title(`Strength · ${until ? `12 weeks to ${dated(until)}` : 'last 12 weeks'}`, esc(lift), `${top(lift)} kg for a single.`, ['Estimated from your best set each week', `${plural(S.all.filter(s => s.vol).length, 'lifting session')} on record`]) + `<div class="grid">
       ${card('c3 r2', 'Sets by muscle', w28, trained(sets) + '<p class="note" style="text-align:center;margin-top:auto">Brighter means more sets. Helping muscles get half a set.</p>')}
       <section class="card glass c5"><div class="head"><h2>Top lifts, estimated max</h2>${pill(span)}</div>${names.map((k, i) => `<button class="row" style="grid-template-columns:1fr 34% auto${k === lift ? ';background:var(--fill)' : ''}" data-lift="${i}" aria-pressed="${k === lift}"><span>${esc(k)}<small>Best ${esc(P.last[k])}</small></span><span>${spark(P.lifts[k])}</span><span class="num right"><b style="font-size:19px;font-weight:500">${top(k)} kg</b><small>${sign(change(k))}</small></span></button>`).join('')}</section>
       ${card('c4', 'Weight lifted per week', span, `<div class="big num">${tonnes(vol[lw] || 0)}<small>tonnes, week of ${labels[Math.max(0, lw)]}</small></div><div class="push">${chart('Weight lifted per week in tonnes', bars(vol.map(x => [[x, 'var(--ink)']]), labels, (r, i) => `<b>${tonnes(r[0][0])} tonnes</b><br>${labels[i]}`, 150), ['Week of', 'Tonnes'], vol.map((x, i) => [labels[i], tonnes(x)]))}</div>`)}
-      ${card('c4', 'Hard sets', w28, P.muscles.length ? meter(P.muscles.slice(0, 9).map(([m, n]) => [cap(m), n / most, n])) + (S.imported && !S.has.hevy ? '<p class="note push" style="padding-top:8px">Muscles are judged by exercise name.</p>' : '') : empty('No sets in this period.'))}
-      ${card('c5', esc(lift), sign(change(lift)), `<div class="push">${chart(`${lift}, estimated max per week`, line(P.lifts[lift], labels, 'kg', 200), ['Week of', 'Estimated max (kg)'], P.lifts[lift].map((x, i) => [labels[i], x ?? '–']))}</div>`)}
+      ${card('c4', 'Hard sets', w28, P.muscles.length ? meter(P.muscles.slice(0, 9).map(([m, n]) => [cap(m), n / most, n])) : empty('No sets in this period.'))}
+      ${card('c5', esc(lift), sign(change(lift)), `<div class="push">${chart(`${lift}, estimated max per week`, line(P.lifts[lift], labels, 'kg', 200), ['Week of', 'Estimated max (kg)'], P.lifts[lift].map((x, i) => [labels[i], x ?? '–']))}</div>`, 'lift')}
       <section class="card glass c12">${planCard()}</section></div>`;
   },
 
@@ -853,11 +925,11 @@ const PAGES = {
     const first = monday(`${month}-01`), cells = [...Array(42)].map((_, i) => plus(first, i)).filter((d, i) => i < 35 || d.slice(0, 7) === month || plus(first, 35).slice(0, 7) === month), mon = monday(S.today), week = [...Array(7)].map((_, i) => plus(mon, i));
     const done = sum(week.flatMap(d => doneOn(d).map(s => s.secs / 60))), want = sum(week.flatMap(d => plannedOn(d).map(p => p.minutes))), next = S.planned.filter(p => p.date > S.today).sort((a, b) => a.date < b.date ? -1 : 1), step = n => iso(new Date(+month.slice(0, 4), +month.slice(5) - 1 + n, 1, 12)).slice(0, 7);
     const words = plannedOn(S.today).length ? ['Today:', plannedOn(S.today).map(p => esc(p.title)).join(' and ') + '.'] : next.length ? ['Next up:', `${esc(next[0].title)}, ${weekday(next[0].date)}.`] : ['Nothing planned yet.', 'Ask Mimir, or pick a day.'];
-    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [want && `${mins(done)} of ${mins(want)} done this week`, 'Green dots are workouts you did']) + `<div class="grid">
+    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [want && `${mins(done)} of ${mins(want)} done this week`, 'Green dots are workouts you did', S.planned.length && (matchMedia('(pointer: coarse)').matches ? 'Hold a session, then drag it to another day' : 'Drag a session to another day')]) + `<div class="grid">
       <section class="card glass c9 r2"><div class="head"><h2>${date(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><span><button class="x" data-month="${step(-1)}" aria-label="Month before">←</button> ${pill('Planned and done')} <button class="x" data-month="${step(1)}" aria-label="Month after">→</button></span></div>
         <div class="cal">${week.map(d => `<small>${weekday(d)}</small>`).join('')}${cells.map(d => { const did = doneOn(d), plans = plannedOn(d); return `<button class="day ${d.slice(0, 7) === month ? '' : 'out'} ${d === S.today ? 'now' : ''}" data-day="${d}" aria-pressed="${d === planDay}" aria-label="${full(d)}"><header><b>${+d.slice(8)}</b>${did.length ? `<span><i class="dot"></i><span class="long">${mins(sum(did.map(s => s.secs / 60)))}</span></span>` : plans.length && d < S.today ? '<span class="long" style="color:var(--ink-3)">Not logged</span>' : ''}</header>${plans.length ? plans.slice(0, 3).map(plannedLine).join('') : did.slice(0, 2).map(s => `<p title="${esc(s.name)}"><span class="chip">${s.sport === 'Strength' ? 'Lift' : s.sport}</span>${esc(s.name)}</p>`).join('')}</button>`; }).join('')}</div></section>
       ${card('c3', 'This week', want ? `${Math.round(Math.min(1, done / want) * 100)}%` : '', `<div class="big num">${hm(done / 60).replace('h ', ':').replace('m', '')}<small>${want ? `of ${hm(want / 60).replace('h ', ':').replace('m', '')} planned` : 'hours done'}</small></div>${want ? `<div class="bar" style="margin:12px 0"><i style="width:${Math.min(1, done / want) * 100}%"></i></div>` : ''}${next.length ? facts(next.slice(0, 4).map(p => [esc(p.title), `${p.minutes} min`, day(p.date)])) : ''}<div class="actions push"><button class="btn small" data-ask="Plan my training for the next 7 days.">Plan my week</button></div>${watchBox()}`)}
-      ${card('c3', day(planDay), planDay === S.today ? 'Today' : '', `<div class="onday" tabindex="0" role="group" aria-label="On this day">${doneOn(planDay).length + plannedOn(planDay).length ? '' : empty('Nothing on this day.')}${doneOn(planDay).map(sessionRow).join('')}${plannedOn(planDay).length ? `<div class="boxes" style="margin-top:6px">${plannedOn(planDay).map(p => `<div><span><span class="chip">${p.sport}</span>${esc(p.title)}${p.steps ? `<small style="display:block;margin-top:4px">${stepText(p.steps)}</small>` : ''}</span><span class="num" style="white-space:nowrap">${p.minutes} min <button class="x" data-unplan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">×</button></span></div>`).join('')}</div>` : ''}</div>
+      ${card('c3', day(planDay), planDay === S.today ? 'Today' : '', `<div class="onday" tabindex="0" role="group" aria-label="On this day">${doneOn(planDay).length + plannedOn(planDay).length ? '' : empty('Nothing on this day.')}${doneOn(planDay).map(sessionRow).join('')}${plannedOn(planDay).length ? `<div class="boxes" style="margin-top:6px">${plannedOn(planDay).map(p => `<div data-plan="${esc(p.id)}"><span><span class="chip">${p.sport}</span>${esc(p.title)}${p.steps ? `<small style="display:block;margin-top:4px">${stepText(p.steps)}</small>` : ''}</span><span class="num" style="white-space:nowrap">${p.minutes} min <span class="over shift">Move<select data-shift="${esc(p.id)}" aria-label="Move ${esc(p.title)} to another day"><option value="">Move to</option>${[...Array(28)].map((_, i) => plus(S.today, i)).filter(d => d !== planDay).map(d => `<option value="${d}">${day(d)}</option>`).join('')}</select></span> <button class="x" data-unplan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">×</button></span></div>`).join('')}</div>` : ''}</div>
         <form class="form push" id="planForm" style="margin-top:12px;grid-template-columns:1fr 1fr;gap:8px"><label style="grid-column:span 2">Add a session<input id="pt" name="title" required maxlength="80" placeholder="Easy run"></label><label>Type<select id="ps" name="sport">${['Run', 'Strength', 'Bike', 'Swim', 'Hike', 'Walk', 'Ski', 'Mobility', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label><label>Minutes<input id="pm" name="minutes" type="number" min="5" max="900" value="45" required></label><button class="btn quiet small" style="grid-column:span 2">Add to ${short(planDay)}</button></form>`)}</div>`;
   },
 
@@ -896,7 +968,7 @@ const PAGES = {
         <div class="push" style="padding-top:18px"><h2>What Mimir sees when you ask</h2><p class="note" style="margin-top:6px">Your notes, goals, plan, the last 12 sessions, 12 weeks of lifting, 14 nights and your training load. Not your weight, your location or your keys. The map covers all your training and stays in Magni.</p><div class="actions"><button class="btn quiet small" data-coach>Ask Mimir</button></div></div></section></div>`;
   }
 };
-const spark = v => { const p = v.map((x, i) => [i, x]).filter(x => x[1] != null), lo = Math.min(...p.map(x => x[1])), hi = Math.max(...p.map(x => x[1])), pts = p.map(([i, x]) => `${4 + i / 11 * 112} ${26 - (x - lo) / (hi - lo || 1) * 20}`); return `<svg viewBox="0 0 120 30" style="display:block;width:100%" aria-hidden="true"><path d="M${pts.join('L')}" fill="none" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>${pts.length ? `<circle cx="${pts.at(-1).split(' ')[0]}" cy="${pts.at(-1).split(' ')[1]}" r="3" fill="#fff"/>` : ''}</svg>`; };
+const spark = v => { const p = v.map((x, i) => [i, x]).filter(x => x[1] != null), lo = Math.min(...p.map(x => x[1])), hi = Math.max(...p.map(x => x[1])), pts = p.map(([i, x]) => `${4 + i / 11 * 112} ${26 - (x - lo) / (hi - lo || 1) * 20}`); return `<svg class="spark" viewBox="0 0 120 30" style="display:block;width:100%" aria-hidden="true"><path class="trace" pathLength="1" d="M${pts.join('L')}" fill="none" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>${pts.length ? `<circle class="soft" cx="${pts.at(-1).split(' ')[0]}" cy="${pts.at(-1).split(' ')[1]}" r="3" fill="#fff"/>` : ''}</svg>`; };
 
 async function loadTrack(id) {
   if (id in tracks) return; tracks[id] = undefined;
@@ -907,7 +979,7 @@ async function loadTrack(id) {
 /* the map of workouts: a small force layout, worked out once and then only drawn */
 let web = {};
 function drawWeb(el) {
-  const W = el.clientWidth, H = el.clientHeight, key = [S.synced, S.imported?.at, S.all.length, W, H].join();
+  const W = el.clientWidth, H = el.clientHeight, key = [S.synced, S.all.length, W, H].join();
   if (web.key !== key) {
     const nodes = [], at = {}, links = [], node = (id, kind, name) => at[id] ??= nodes.push({ kind, name, n: 0, x: W / 2 + Math.cos(nodes.length * 2.4) * Math.sqrt(nodes.length) * 14, y: H / 2 + Math.sin(nodes.length * 2.4) * Math.sqrt(nodes.length) * 11 }) - 1;
     for (const s of S.all.slice(0, 260)) { // ponytail: every pair is compared, fine for a few hundred dots; use a grid if this ever feels slow
@@ -949,28 +1021,69 @@ const stale = page => { // an old watch or file otherwise looks like Magni is br
   const old = d => d && date(S.today) - date(d) > 7 * DAY, { garmin, lift: lifted } = S.latest, lines = [];
   if (S.demo || syncing) return '';
   if (S.has.garmin && old(garmin) && ['today', 'health'].includes(page)) lines.push(`<b>Garmin has nothing newer than ${dated(garmin)}.</b> Sync your watch in the Garmin Connect app, then press Update.`);
-  if (old(lifted) && page === 'strength') lines.push(`Newest lifting workout: ${dated(lifted)}.${S.has.hevy ? '' : ' Lifted since? Log it, or import a new file from Hevy.'}`);
+  if (old(lifted) && page === 'strength') lines.push(`Newest lifting workout: ${dated(lifted)}. Lifted since? Log it.`);
   return lines.length ? `<div class="stale" role="status">${lines.map(l => `<p>${l}</p>`).join('')}</div>` : '';
 };
 
 function render(focus) {
+  if (drag?.ghost && !focus) return; // the drop draws the page again
   if (!S || !focus && document.activeElement?.closest('#page [data-f]')) return; // new data mustn't close the keyboard halfway through a set
   const name = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'today', scroll = $('.list')?.scrollTop, typed = [...document.querySelectorAll('#page input[id]:not([data-f]), #page select[id]:not(#pick)')].map(i => [i.id, i.value]), at = document.activeElement?.id;
   const errors = [note, ...Object.values(S.errors)].filter(Boolean);
-  queue.length = 0;
+  queue.length = 0; const was = focus ? null : parts();
   $('#page').innerHTML = (errors.length ? `<div class="card glass alert" role="alert">${errors.map(e => `<p>! ${esc(e)}</p>`).join('')}</div>` : '') + PAGES[name]().replace('<div class="grid">', () => stale(name) + '<div class="grid">') + (name === 'today' && S.demo ? setup() : '');
   if (!focus) typed.forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; }); // an update mustn't eat what's being typed
   if (!focus && at) $('#page').contains(document.getElementById(at)) && document.getElementById(at).focus({ preventScroll: true });
   const here = $(`.nav a[href="#${name}"]`); document.title = `${here.getAttribute('aria-label')} · Magni`; if (focus) here.scrollIntoView({ block: 'nearest', inline: 'center' });
   document.querySelectorAll('.nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#dot').classList.toggle('off', !!Object.keys(S.errors).length);
-  $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : syncing === 'import' ? 'Importing…' : saved ? 'No connection, showing saved data' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : S.imported ? `Hevy file from ${dated(new Date(S.imported.at * 1000).toLocaleDateString('sv'))}` : 'Not updated yet';
-  $('#import').hidden = name !== 'strength' || S.has.hevy && !S.demo; $('#sync').hidden = S.demo || !(S.has.garmin || S.has.hevy); $('#sync').disabled = !!syncing;
-  document.body.classList.toggle('lifting', name === 'log' && !!draft); tick(); wake(); draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
-  if (focus) { scrollTo(0, 0); $('#page').focus({ preventScroll: true }); }
+  showStatus();
+  document.body.classList.toggle('lifting', name === 'log' && !!draft); tick(); wake(); draw(); motion(was); if (scroll && $('.list')) $('.list').scrollTop = scroll;
+  document.querySelectorAll('.cal, .onday').forEach(c => c.addEventListener('touchmove', e => { if (drag?.ghost) e.preventDefault(); }, { passive: false })); // only here, so the rest of the page scrolls freely
+  if (focus) { scrollTo(0, 0); const p = $('#page'); p.focus({ preventScroll: true }); p.classList.remove('enter'); p.offsetWidth; p.classList.add('enter'); clearTimeout(entered); entered = setTimeout(() => p.classList.remove('enter'), 800); }
 }
+let entered, wide = innerWidth;
+const showStatus = () => {
+  $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : saved ? 'No connection, showing saved data' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not updated yet';
+  $('#sync').hidden = S.demo || !S.has.garmin; $('#sync').disabled = !!syncing;
+};
 const draw = () => { queue.forEach(c => c.draw($('#' + c.id))); if ($('#web')) drawWeb($('#web')); };
-addEventListener('hashchange', () => { note = carry; carry = look = ''; render(true); }); addEventListener('resize', draw);
+addEventListener('hashchange', () => { note = carry; carry = look = ''; render(true); }); addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; draw(); }); // phones also send this whenever the address bar moves
+
+/* ---------- moving a planned session: drag it with a mouse, or hold and drag with a finger ---------- */
+let drag;
+async function reschedule(id, to) {
+  const find = () => S.planned.find(p => p.id === id), was = find()?.date; if (!was || was === to) return;
+  find().date = planDay = to; render(); note = await send('/api/planned', { move: id, date: to }) || '';
+  if (note && find()) find().date = was; render();
+}
+const pickUp = () => {
+  const p = S.planned.find(p => p.id === drag.id); if (!p) { drag = null; return; }
+  const g = drag.ghost = document.createElement('div'); g.className = 'ghost'; g.textContent = p.title; document.body.append(g); document.body.classList.add('dragging'); drag.el.classList.add('lifted'); if (drag.touch) navigator.vibrate?.(15); follows();
+};
+const follows = () => {
+  drag.ghost.style.transform = `translate(${drag.x}px, ${drag.y}px) translate(-50%, ${drag.touch ? -150 : -50}%)`;
+  const cell = document.elementFromPoint(drag.x, drag.y)?.closest('.cal [data-day]'); if (cell === drag.cell) return; drag.cell?.classList.remove('drop'); drag.cell = cell; cell?.classList.add('drop');
+};
+const letGo = drop => {
+  if (!drag) return; const { ghost, cell, id, el, wait } = drag; clearTimeout(wait); drag = null; if (!ghost) return;
+  document.body.classList.remove('dragging'); el.classList.remove('lifted'); cell?.classList.remove('drop');
+  const to = (drop && cell || el).getBoundingClientRect(), end = `translate(${to.left + to.width / 2}px, ${to.top + to.height / 2}px) translate(-50%, -50%) scale(.6)`;
+  ghost.animate([{}, { transform: end, opacity: 0 }], { duration: still.matches ? 0 : 200, easing: 'cubic-bezier(.23, 1, .32, 1)' }).onfinish = () => ghost.remove();
+  const stop = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true), 50); // letting go isn't a tap
+  if (drop && cell) reschedule(id, cell.dataset.day); else render();
+};
+document.addEventListener('pointerdown', e => {
+  if (e.button || !e.isPrimary || !S || e.target.closest('.x, .over')) return; const day = e.target.closest('.cal [data-day]'), el = e.target.closest('[data-plan]') || day && $('[data-plan]', day); if (!el) return;
+  drag = { id: el.dataset.plan, el, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch: e.pointerType !== 'mouse' }; if (drag.touch) drag.wait = setTimeout(pickUp, 280);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return; drag.x = e.clientX; drag.y = e.clientY; if (drag.ghost) return follows();
+  if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > (drag.touch ? 9 : 5)) drag.touch ? letGo() : pickUp(); // a finger that moves at once is scrolling
+});
+document.addEventListener('pointerup', () => letGo(true)); document.addEventListener('pointercancel', () => letGo()); addEventListener('blur', () => letGo());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') letGo(); }); document.addEventListener('contextmenu', e => { if (drag?.touch) e.preventDefault(); });
+document.addEventListener('change', e => { const id = e.target.dataset?.shift; if (id && e.target.value) reschedule(id, e.target.value); });
 
 /* ---------- talking to the local server ---------- */
 async function send(path, data) { // returns an error to show, or nothing
@@ -987,8 +1100,8 @@ async function copy(text) {
   const ok = document.execCommand('copy'); t.remove(); return ok;
 }
 async function sync() {
-  if (syncing || S.demo || !(S.has.garmin || S.has.hevy)) return;
-  syncing = 'sync'; render(); const e = await send('/api/sync', {}); syncing = false; note = e || ''; render();
+  if (syncing || S.demo || !S.has.garmin) return;
+  syncing = 'sync'; showStatus(); const e = await send('/api/sync', {}); syncing = false; note = e || ''; render();
 }
 
 /* ---------- coach ---------- */
@@ -1007,13 +1120,6 @@ async function ask(q) {
 }
 $('#asks').innerHTML = ASKS.map(q => `<button data-ask="${esc(q)}">${q}</button>`).join('');
 $('#openCoach').onclick = () => S && toggle(true); $('#closeCoach').onclick = () => toggle(false); $('#sync').onclick = sync;
-$('#file').onchange = async e => {
-  const f = e.target.files[0]; if (!f || syncing) return;
-  const wasDemo = S.demo; syncing = 'import'; render();
-  note = await send('/api/import', { csv: await f.text() }) || ''; syncing = false; e.target.value = ''; render(true);
-  if (!note) $('#status').textContent = `Imported ${plural(S.imported.count, 'workout')}`;
-  if (wasDemo && !S.demo) sync();
-};
 $('#askForm').onsubmit = e => { e.preventDefault(); const q = $('#q').value.trim(); if (q && !waiting) { ask(q); $('#q').value = ''; } };
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#coach').classList.contains('open')) toggle(false); });
 
@@ -1043,7 +1149,6 @@ document.addEventListener('click', async e => {
   else if (d.unplan) { if (!await sure('Remove this session from the plan?', '', 'Remove')) return; note = await send('/api/planned', { remove: d.unplan }) || ''; sel = '#pt'; }
   else if (d.forget) { if (!await sure('Forget this note?', '', 'Forget')) return; note = await send('/api/note', { remove: d.forget }) || ''; sel = '#noteText'; }
   else if (d.year) { year = d.year; sel = `[data-year="${year}"]`; }
-  else if ('import' in d) return $('#file').click();
   else if ('coach' in d) return toggle(true);
   else if ('calendar' in d) { toggle(false); location.hash = 'plan'; }
   else if ('add' in d) { adding = true; sel = '[name=kind]'; }
@@ -1055,7 +1160,6 @@ document.addEventListener('click', async e => {
   else if ('watch' in d) { if (syncing) return; syncing = 'watch'; render(); const err = await send('/api/watch', { send: true }); syncing = false; note = err || ''; sel = '[data-watch]'; }
   else if ('show' in d) { toggle(false); location.hash = 'today'; }
   else if (d.remove) { if (!await sure('Remove this goal?', '', 'Remove')) return; note = await send('/api/goal', { remove: d.remove }) || ''; sel = '[data-add]'; }
-  else if (d.save) { if (syncing) return; syncing = 'save'; render(); const err = await send('/api/save', { id: d.save }); syncing = false; note = err || ''; sel = '[data-save]'; }
   else return;
   render(); if (sel) $(sel)?.focus({ preventScroll: true });
 });

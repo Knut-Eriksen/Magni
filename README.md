@@ -1,6 +1,6 @@
 # Magni
 
-A private training dashboard for one person. It runs on your Mac or your Raspberry Pi, logs your lifting, pulls data from Garmin and Hevy, and has a coach called Mimir that uses Claude.
+A private training dashboard for one person. It runs on your Mac or your Raspberry Pi, logs your lifting, pulls data from Garmin, and has a coach called Mimir that uses Claude.
 
 ## Start
 
@@ -13,7 +13,6 @@ Starting Magni creates `settings.env`. Paste each key after its `=` sign, save, 
 | Setting | Where to get it |
 | --- | --- |
 | `GARMIN_KEY` | https://connect.garmin.com/app/settings/personalApiToken (expires, so you'll need a new one now and then) |
-| `HEVY_KEY` | https://developers.hevy.com/api-key (Hevy Pro only; see below) |
 | `ANTHROPIC_API_KEY` | https://platform.claude.com/settings/keys (billed per question) |
 
 Each one is optional. The first Garmin update fetches all your workouts and a year of daily numbers, and can take a minute.
@@ -26,7 +25,7 @@ Everything is kept on your phone first. A finished workout waits there until Mag
 
 Over HTTPS (see Cloudflare below), Magni also keeps the screen on and opens without signal. Over plain `http://` it can't: turn off auto-lock while you train, and open the page before you lose signal. The rest timer can't ring while the phone is locked.
 
-You don't need Hevy for any of this. If you log the same workout in both, Magni's version counts.
+Workouts imported from Hevy earlier are kept and still count everywhere. Magni no longer talks to Hevy: a `HEVY_KEY` left in `settings.env` does nothing and can be deleted.
 
 ### Exercises
 
@@ -44,9 +43,9 @@ The body on Home and on the Log page shows how tired each muscle probably is rig
 
 Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `magni.py`.
 
-### Hevy without Pro
+### Moving planned sessions
 
-In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies, and leaves workouts logged in Magni alone. Sessions from Mimir can be copied, but not saved to Hevy.
+On the Plan page, drag a session to another day. On a phone, hold it for a moment first. You can also tap the day and press Move. If a moved run is already on your watch, press "Send runs to watch" again.
 
 ### Runs on your watch
 
@@ -74,7 +73,7 @@ Home, Log a workout, Health, Workouts, Workout analyzer, Strength, Plan, Goals, 
 - The map comes from Kartverket in Norway and OpenStreetMap elsewhere. Magni fetches the squares itself and keeps them in `data/map`, so your browser never contacts them. They can see which areas you look at, but not the route or who you are beyond your internet address.
 - Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
 - Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
-- Nothing is written to Hevy until you press "Save to Hevy". Nothing is sent to Garmin until you press "Send runs to watch".
+- Nothing is sent to Garmin until you press "Send runs to watch".
 
 ## Deploy to the Pi
 
