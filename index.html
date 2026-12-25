@@ -155,7 +155,10 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 .hero { margin: 5px 0; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 10px 30px rgba(4, 10, 24, .25); scroll-margin: 110px 0 210px; } .hero > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
 .kind { padding: 5px 12px; border-radius: 99px; background: var(--fill); font-weight: 600; color: #fff; } .kind.warmup { color: var(--warn); } .kind.dropset { color: var(--violet); } .kind.failure { color: var(--other); }
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 18px; margin: 10px 0 12px; } .dial { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; } .dial button { width: 56px; height: 56px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; transition: transform .14s var(--out), background .14s; } .dial button:active { transform: scale(.92); background: rgba(255, 255, 255, .34); }
-.dial label { display: grid; justify-items: center; cursor: text; } .dial input { width: 100%; height: 46px; padding: 0; border: 0; border-radius: 12px; background: none; text-align: center; font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .dial input::placeholder { color: rgba(255, 255, 255, .5); } .dial input:focus { outline: 0; background: rgba(255, 255, 255, .14); } .dial small { font-size: 13px; color: var(--ink-2); }
+.dial label { position: relative; display: grid; justify-items: center; cursor: text; } .dial input { width: 100%; height: 46px; padding: 0; border: 0; border-radius: 12px; background: none; text-align: center; font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .dial input::placeholder { color: rgba(255, 255, 255, .5); } .dial input:focus { outline: 0; background: rgba(255, 255, 255, .14); } .dial small { font-size: 13px; color: var(--ink-2); }
+.dial input:not(:focus) { color: transparent; } .dial input:focus + .roll { visibility: hidden; } /* the rolling digits lie on top until you type */
+.roll { position: absolute; inset: 0 0 auto; height: 46px; overflow: hidden; pointer-events: none; font-size: 40px; line-height: 46px; font-weight: 500; font-variant-numeric: tabular-nums; -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.roll i { position: absolute; left: 50%; top: 0; font-style: normal; letter-spacing: -.035em; will-change: transform; } .roll b { display: block; height: 46px; font-weight: inherit; }
 .go { width: 100%; min-height: 56px; border-radius: 16px; font-size: 18px; } .hero .actions { margin-top: 8px; } .hero .actions .btn { flex: 1; min-height: 44px; } .btn.good { background: var(--good); }
 .extra { display: flex; align-items: center; gap: 6px; margin-top: 10px; } .extra .line { margin: 0; flex: 1; min-width: 0; border-color: transparent; } .extra .line:focus { border-color: var(--line); } .extra .btn { min-height: 40px; }
 .ready { justify-content: space-between; } .ready h3, .won h3 { font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; } .ready .rows > * { padding: 8px 0; } .ready .head { flex-wrap: nowrap; align-items: center; } .ready .btn.go { margin-top: 14px; } .ready .rows span:last-child { white-space: nowrap; }
@@ -693,7 +696,7 @@ function setRow(e, i, j, was) {
 }
 function setNow(e, i, j, was) {
   const s = e.sets[j], type = moves()[e.title]?.type || '', kgName = /assisted/.test(type) ? 'kg help' : /bodyweight/.test(type) ? 'kg added' : 'kg';
-  const dial = (f, unit, label) => `<div class="dial"><button data-do="step" data-f2="${f}" data-by="-1" aria-label="Less ${label}">${glyph(MINUS)}</button><label><input data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${label}, set ${j + 1}" value="${s[f] ?? ''}" placeholder="${f === 'kg' && kgName !== 'kg' ? '0' : '–'}"><small>${unit}</small></label><button data-do="step" data-f2="${f}" data-by="1" aria-label="More ${label}">${glyph(PLUS)}</button></div>`;
+  const dial = (f, unit, label) => `<div class="dial"><button data-do="step" data-f2="${f}" data-by="-1" aria-label="Less ${label}">${glyph(MINUS)}</button><label><input data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${label}, set ${j + 1}" value="${s[f] ?? ''}" placeholder="${f === 'kg' && kgName !== 'kg' ? '0' : '–'}"><span class="roll" aria-hidden="true"></span><small>${unit}</small></label><button data-do="step" data-f2="${f}" data-by="1" aria-label="More ${label}">${glyph(PLUS)}</button></div>`;
   return `<div class="hero ${fresh ? 'fresh' : ''}"><div><span class="over kind ${s.kind}">${s.kind === 'normal' ? `Set ${j + 1} of ${e.sets.length}` : KIND[s.kind]} ▾<select data-kind="${i},${j}" aria-label="Type of set ${j + 1}">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${t}</option>`).join('')}<option value="drop">Remove this set</option></select></span><span class="num">${was ? `Last time ${setText(was)}` : ''}</span></div>
     <div class="dials">${e.timed ? dial('secs', 'seconds', 'Seconds') : (kgName === 'kg' ? [dial('kg', kgName, 'Kilos'), dial('reps', 'reps', 'Reps')] : [dial('reps', 'reps', 'Reps'), dial('kg', kgName, 'Kilos')]).join('')}</div>
     ${s.done ? `<button class="btn go" data-do="shut">OK</button>${draft.edit ? '' : `<div class="actions"><button class="btn quiet" data-do="tick" data-i="${i}" data-j="${j}">Mark as not done</button></div>`}` : `<button class="btn go good" data-do="tick" data-i="${i}" data-j="${j}">Done</button>`}</div>`;
@@ -747,6 +750,7 @@ const DO = {
   open(d) { spot = [+d.i, draft.edit ? -1 : draft.exercises[d.i].sets.findIndex(s => !s.done)]; fresh = 'open'; paint(); fresh = ''; document.querySelector('.lift')?.scrollIntoView({ block: 'nearest', behavior: glide() }); },
   only(d) { picking.only = picking.only === d.m ? '' : d.m; const at = $('.search .chips').scrollLeft; paint(); $('.search .chips').scrollLeft = at; },
   step(d) { // later sets that still match follow along, like when you type
+    if (document.activeElement?.matches('.dial input')) document.activeElement.blur(); // an iPhone keeps the number focused, and then it wouldn't change
     const [i, j] = upNext(), e = draft.exercises[i], s = e?.sets[j], f = d.f2; if (!s) return; const was = s[f], v = Math.max(0, +((was || 0) + d.by * stepOf(e.title, f)).toFixed(2)) || (f === 'kg' && was != null ? 0 : null);
     e.sets.forEach((x, k) => { if (k === j || k > j && !s.done && !x.done && x.kind === s.kind && x[f] === was) x[f] = v; }); keepDraft(); shown(i, j); tick();
   },
@@ -785,9 +789,39 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-do]'
 const glide = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const shown = (i, j) => { // after a change: the numbers in place, without drawing the page again
   const e = draft.exercises[i], last = lastSets(e.title);
-  for (const f of ['kg', 'reps', 'secs']) { const box = $(`[data-f="${f}"][data-i="${i}"][data-j="${j}"]`); if (box && box !== document.activeElement) box.value = e.sets[j][f] ?? ''; }
-  e.sets.forEach((s, k) => { const row = $(`.set[data-i="${i}"][data-j="${k}"]`); if (row) row.outerHTML = setRow(e, i, k, sameSet(e, k, last)); });
+  for (const f of ['kg', 'reps', 'secs']) { const box = $(`[data-f="${f}"][data-i="${i}"][data-j="${j}"]`); if (box && box !== document.activeElement) { box.value = e.sets[j][f] ?? ''; spin(box); } }
+  e.sets.forEach((s, k) => { const at = `.set[data-i="${i}"][data-j="${k}"]`, row = $(at); if (!row) return;
+    const text = () => $(at + ' > span:nth-child(2)')?.firstChild, from = text()?.data; row.outerHTML = setRow(e, i, k, sameSet(e, k, last)); const node = text(), to = node?.data;
+    if (!still.matches && from && to && from !== to && from.replace(TEXT, '#') === to.replace(TEXT, '#')) tween(node, numbers(from, TEXT), to, v => { node.data = v; }, TEXT, 300); });
 };
+// The big numbers roll like an odometer. Every digit chases its target, so quick taps and holding the button blend into one movement.
+const spinning = new Set(); let spun = 0;
+const spin = (box, jump) => {
+  const el = box.nextElementSibling, text = box.value, first = !el.cols, cols = el.cols ||= new Map(), way = +text < el.was ? -1 : 1, whole = text.split('.')[0].length; el.was = +text;
+  const wide = c => { const m = document.createElement('i'); m.textContent = c; el.append(m); const w = parseFloat(getComputedStyle(m).width); m.remove(); return w; }; el.wide ||= { d: wide('0'), '.': wide('.') };
+  const w = c => el.wide[c === '.' ? '.' : 'd'], seen = new Set(); let x = -sum([...text].map(w)) / 2; jump ||= first || still.matches;
+  [...text].forEach((c, k) => {
+    const place = c === '.' ? '.' : k < whole ? whole - 1 - k : whole - k, digit = c === '.' ? 0 : +c; seen.add(place); let col = cols.get(place); // ones, tens and so on keep their own column
+    if (!col) { const node = document.createElement('i'); node.innerHTML = c === '.' ? '<b>.</b>' : '<b></b><b></b>'; el.append(node); const d = digit - (c === '.' ? 0 : way); cols.set(place, col = { node, dot: c === '.', at: [d, x, 0], to: [d, x, 1] }); }
+    const old = (col.to[0] % 10 + 10) % 10; col.to = [col.to[0] + way * ((way * (digit - old) + 10) % 10), x, 1]; x += w(c);
+  });
+  cols.forEach((col, place) => { if (!seen.has(place)) col.to[2] = 0; });
+  if (jump) { cols.forEach(col => { col.at = [...col.to]; }); turn(el, 1); } else { if (!spinning.size) { spun = performance.now(); requestAnimationFrame(whirl); } spinning.add(el); }
+};
+const turn = (el, f) => { // moves every column a share `f` of the way. True while something still moves
+  let busy = false;
+  el.cols.forEach((col, place) => {
+    col.at = col.at.map((v, k) => { const left = col.to[k] - v; if (Math.abs(left) < (k === 1 ? .1 : .004)) return col.to[k]; busy = true; return v + left * f; });
+    const [d, x, o] = col.at, n = Math.floor(d), [a, b] = col.node.children; if (!o && !col.to[2]) { col.node.remove(); return el.cols.delete(place); }
+    if (!col.dot) { a.textContent = (n % 10 + 10) % 10; b.textContent = ((n + 1) % 10 + 10) % 10; }
+    col.node.style.transform = `translate(${x}px, ${(n - d) * 46}px)`; col.node.style.opacity = o;
+  });
+  return busy;
+};
+const whirl = now => { const f = 1 - Math.exp(-Math.max(1, now - spun) / 60); spun = now; spinning.forEach(el => { if (!el.isConnected || !turn(el, f)) spinning.delete(el); }); if (spinning.size) requestAnimationFrame(whirl); };
+document.addEventListener('focusout', e => { // after typing: what was saved, without rolling
+  const { f, i, j } = e.target.dataset, s = e.target.closest('.dial') && draft?.exercises[i]?.sets[j]; if (s) { e.target.value = s[f] ?? ''; spin(e.target, true); }
+});
 let hold, held = false; // keep − or + pressed to run through the numbers
 document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-do="step"]'); held = false; if (!b || e.button) return; hold = setTimeout(() => { held = true; hold = setInterval(() => b.isConnected ? DO.step(b.dataset) : clearInterval(hold), 90); }, 420); });
 for (const up of ['pointerup', 'pointercancel', 'blur']) addEventListener(up, () => { clearTimeout(hold); clearInterval(hold); });
@@ -1047,7 +1081,7 @@ const showStatus = () => {
   $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : saved ? 'No connection, showing saved data' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not updated yet';
   $('#sync').hidden = S.demo || !S.has.garmin; $('#sync').disabled = !!syncing;
 };
-const draw = () => { queue.forEach(c => c.draw($('#' + c.id))); if ($('#web')) drawWeb($('#web')); };
+const draw = () => { queue.forEach(c => c.draw($('#' + c.id))); document.querySelectorAll('.dial input').forEach(box => spin(box, true)); if ($('#web')) drawWeb($('#web')); };
 addEventListener('hashchange', () => { note = carry; carry = look = ''; render(true); }); addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; draw(); }); // phones also send this whenever the address bar moves
 
 /* ---------- moving a planned session: drag it with a mouse, or hold and drag with a finger ---------- */
