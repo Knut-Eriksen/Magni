@@ -61,7 +61,9 @@ Home, Log a workout, Health, Workouts, Workout analyzer, Strength, Plan, Goals, 
 
 - Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
 - `data/garmin-login` can change your Garmin account, so keep that folder and its backups private. Your password is never saved. Delete the folder to turn sending off.
-- Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
+- Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Profile details are never stored.
+- Opening a workout saves its route in `data/magni.db`, so your home may be in there. Routes are never sent anywhere, to Mimir either.
+- The map comes from Kartverket in Norway and OpenStreetMap elsewhere. Magni fetches the squares itself and keeps them in `data/map`, so your browser never contacts them. They can see which areas you look at, but not the route or who you are beyond your internet address.
 - Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
 - Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
 - Nothing is written to Hevy until you press "Save to Hevy". Nothing is sent to Garmin until you press "Send runs to watch".

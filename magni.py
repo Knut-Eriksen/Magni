@@ -279,7 +279,8 @@ def sync_hevy(store, api, now):
 
 
 # ---------- inside one workout: Garmin's original file, in its FIT format ----------
-FIT = {253, 2, 3, 5, 78}  # time, altitude, heart rate, distance, finer altitude. Position is never read.
+FIT = {253, 0, 1, 2, 3, 5, 78}  # time, latitude, longitude, altitude, heart rate, distance, finer altitude
+NOWHERE = 2 ** 31 - 1  # what a watch writes before it has found itself
 
 
 def read_fit(raw):
@@ -315,21 +316,26 @@ def read_fit(raw):
         clock = clock + ((head & 31) - clock & 31) if short else got.get(253, clock)
         if number == 20:
             high = got.get(78, got.get(2))
-            rows.append((clock, got[5] / 100 if 5 in got else None, got.get(3), None if high is None else high / 5 - 500))
+            place = [(v ^ 1 << 31) - (1 << 31) for v in (got.get(0, NOWHERE), got.get(1, NOWHERE))]  # signed, unlike the rest
+            rows.append((clock, got[5] / 100 if 5 in got else None, got.get(3), None if high is None else high / 5 - 500,
+                         None if NOWHERE in place or not any(place) else tuple(round(v * 180 / 2 ** 31, 5) for v in place)))
     return rows
 
 
 def track(rows):
-    """Boil a recording down to about 240 points, kilometre splits and heart-rate drift."""
-    t, seen, pts = 0, None, []
+    """Boil a recording down to about 240 points, kilometre splits, heart-rate drift and a route of up to 1,200 places."""
+    t, seen, pts, route = 0, None, [], []
     metres, high = 0, None
-    for clock, dist, hr, alt in rows:
+    for clock, dist, hr, alt, place in rows:
         gap = 0 if seen is None else clock - seen
         t, seen = t + (gap if 0 < gap <= 30 else 0), clock  # ponytail: a silence over 30 s counts as a pause; read the file's timer events if that proves wrong
         metres, high = max(metres, dist or 0), alt if alt is not None else high
         pts.append((t, metres, hr, high))
+        if place:
+            route.append([round(t), *place])
+    route = route[:-1:math.ceil(len(route) / 1200)] + route[-1:] if len(route) >= 10 else []
     if len(pts) < 10 or not t:
-        return {"points": [], "splits": [], "drift": None}
+        return {"points": [], "splits": [], "drift": None, "route": []}
     mean = lambda v: sum(v) / len(v) if v else None
     beats = lambda part: mean([p[2] for p in part if p[2]])
     step, points, part = max(5, t / 240), [], [pts[0]]
@@ -352,7 +358,7 @@ def track(rows):
     half = next(i for i, p in enumerate(pts) if p[0] >= t / 2)
     a, b = pts[:half + 1], pts[half:]
     worth = [(x[-1][1] - x[0][1]) / max(1, x[-1][0] - x[0][0]) / beats(x) if beats(x) else 0 for x in (a, b)]
-    return {"points": points, "splits": splits, "drift": round((worth[0] - worth[1]) / worth[0] * 100, 1) if all(worth) and t >= 1200 else None}
+    return {"points": points, "splits": splits, "route": route, "drift": round((worth[0] - worth[1]) / worth[0] * 100, 1) if all(worth) and t >= 1200 else None}
 
 
 # ---------- Hevy without Pro: the file from Profile > Settings > Export & Import Data ----------
@@ -1209,12 +1215,21 @@ class App:
             self.store.set("notes", notes)
 
     def track(self, gid):
-        """Heart rate, pace and height through one workout. Fetched once, then kept."""
+        """Heart rate, pace, height and route of one workout. Fetched once, then kept."""
         with self.store.lock:
             row = self.store.db.execute("SELECT json FROM track WHERE id=?", (gid,)).fetchone()
             known = self.store.db.execute("SELECT date FROM garmin WHERE id=?", (gid,)).fetchone()
-        if row:
-            return json.loads(row[0])
+        old = row and json.loads(row[0])
+        if old and "route" in old:
+            return old
+        try:
+            return self.fetch_track(gid, known)
+        except Problem:
+            if old:  # saved before Magni had maps; better without one than not at all
+                return old
+            raise
+
+    def fetch_track(self, gid, known):
         garmin = self.apis()[0]
         if not known or not garmin:
             raise Problem("Garmin has no recording of this one.")
@@ -1283,6 +1298,27 @@ class App:
             self.store.set("goals", goals)
 
 
+# Fetched here and kept, so the browser never talks to the map services and each square is asked for once.
+# ponytail: kept forever; delete data/map to get newer maps
+MAPS = {"norway": "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png", "world": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
+
+
+def map_square(layer, z, x, y):
+    if not (3 <= z <= 18 and x < 2 ** z and y < 2 ** z):
+        raise Problem("No such map square.")
+    path = DATA / "map" / layer / f"{z}-{x}-{y}.png"
+    if path.exists():
+        return path.read_bytes()
+    raw = http("GET", MAPS[layer].format(z=z, x=x, y=y), {"Accept": "image/png", "User-Agent": "personal-training-dashboard/1.0"})
+    if raw[:4] != b"\x89PNG" or len(raw) < 1000 and layer == "norway":  # Kartverket sends a tiny blank square outside Norway
+        raise Problem("Nothing on the map here.")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    part = path.with_suffix("." + secrets.token_hex(4))
+    part.write_bytes(raw)
+    part.replace(path)
+    return raw
+
+
 FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/mountains.jpg": ("mountains.jpg", "image/jpeg"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8")}
 
 
@@ -1293,7 +1329,7 @@ def handler(app):
 
         def reply(self, status, body, kind="application/json"):
             self.send_response(status)
-            for k, v in {"Content-Type": kind, "Content-Length": len(body), "Cache-Control": "no-store" if kind != "image/jpeg" else "max-age=86400",
+            for k, v in {"Content-Type": kind, "Content-Length": len(body), "Cache-Control": "max-age=86400" if kind.startswith("image/") else "no-store",
                          "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                          "Content-Security-Policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}.items():
                 self.send_header(k, str(v))
@@ -1318,6 +1354,11 @@ def handler(app):
                     self.reply(200, json.dumps(app.track(path[11:])).encode())
                 except Problem as e:
                     self.reply(400, json.dumps({"error": str(e)}).encode())
+            elif square := re.fullmatch(r"/api/map/(norway|world)/([0-9]{1,2})/([0-9]{1,6})/([0-9]{1,6})", path):
+                try:
+                    self.reply(200, map_square(square[1], *map(int, square.groups()[1:])), "image/png")
+                except (Problem, HttpFail, OSError):
+                    self.reply(404, b'{"error":"No map here"}')
             elif path in FILES:
                 self.reply(200, (HERE / FILES[path][0]).read_bytes(), FILES[path][1])
             else:
@@ -1346,6 +1387,10 @@ def handler(app):
                 print(f"{self.path} failed: {type(e).__name__}", file=sys.stderr)
                 self.reply(500, b'{"error":"Something went wrong in Magni."}')
     return Handler
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # the usual 5 drops connections when a map asks for all its squares at once
 
 
 def make_app(force_demo=False, real=False):
@@ -1388,7 +1433,7 @@ def main():
         return watch_login()
     url = f"http://127.0.0.1:{PORT}"
     try:
-        server = ThreadingHTTPServer((os.environ.get("MAGNI_LISTEN", "127.0.0.1"), PORT), handler(Switch("--demo" in sys.argv)))
+        server = Server((os.environ.get("MAGNI_LISTEN", "127.0.0.1"), PORT), handler(Switch("--demo" in sys.argv)))
     except OSError:
         print(f"Magni is already running at {url}")
         return "--no-open" in sys.argv or webbrowser.open(url)

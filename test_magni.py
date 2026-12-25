@@ -125,6 +125,23 @@ def main():
     assert abs(sum(k["km"] for k in t["splits"]) - long["km"]) < .1 and 200 < len(t["points"]) <= 241 and t["drift"] > 0
     assert abs(sum(k["pace"] * k["km"] for k in t["splits"]) - long["secs"]) < 15
     refused(a.track, "999")
+    r = t["route"]; assert 200 < len(r) <= 1201 and all(59.9 < p[1] < 60.1 and 10.5 < p[2] < 10.9 for p in r) and r[-1][0] == t["points"][-1][0] and r == sorted(r)
+    with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
+    assert a.track(str(long["gid"])) == t, "recordings saved before the map are fetched again"
+    with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
+    a.apis = lambda: (None, None); assert "route" not in a.track(str(long["gid"])), "and still open when Garmin can't be reached"
+    a.apis = lambda: (garmin, hevy); a.track(str(long["gid"]))
+
+    # map squares are fetched once, and blank ones say so
+    asked, kept, png = [], magni.DATA, b"\x89PNG" + b"x" * 2000
+    with tempfile.TemporaryDirectory() as d:
+        magni.DATA = Path(d); real = magni.http
+        try:
+            magni.http = lambda m, url, h: asked.append(url) or png
+            assert magni.map_square("norway", 12, 5, 7) == magni.map_square("norway", 12, 5, 7) == png and len(asked) == 1 and asked[0].endswith("/12/7/5.png")
+            refused(magni.map_square, "norway", 19, 0, 0); refused(magni.map_square, "world", 3, 8, 0)
+            magni.http = lambda *x: png[:800]; refused(magni.map_square, "norway", 12, 6, 7)
+        finally: magni.http, magni.DATA = real, kept
     try: magni.read_fit(b"\x0c" + b"x" * 40)
     except AssertionError: pass
     else: raise SystemExit("a file that isn't FIT must be refused")
@@ -333,7 +350,7 @@ def main():
         try: return urllib.request.urlopen(r).status
         except urllib.error.HTTPError as e: return e.code
     js = {"Content_Type": "application/json"}
-    assert hit("/api/state") == 200 and hit("/api/state", Host="evil.example") == 403 and hit("/settings.env") == 404 and hit("/api/track/1") == 400 and hit("/api/track/1", Host="evil.example") == 403 and hit("/api/track/x") == 404 and hit("/../settings.env") == 404
+    assert hit("/api/state") == 200 and hit("/api/state", Host="evil.example") == 403 and hit("/settings.env") == 404 and hit("/api/track/1") == 400 and hit("/api/track/1", Host="evil.example") == 403 and hit("/api/track/x") == 404 and hit("/api/map/norway/99/1/1") == 404 and hit("/api/map/norway/3/1/1", Host="evil.example") == 403 and hit("/../settings.env") == 404
     assert hit("/api/sync", {"a": 1}, **js) == 200 and hit("/api/sync", {"a": 1}, Origin="https://evil.example", **js) == 403
     port = base.rsplit(":", 1)[1]
     assert hit("/api/sync", {"a": 1}, Origin=base, **js) == 200 and hit("/api/sync", {"a": 1}, Origin="http://127.0.0.1:1", **js) == 403, "not another program on the same machine"

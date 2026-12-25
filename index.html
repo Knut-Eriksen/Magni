@@ -68,6 +68,15 @@ h1, .sub, .eyebrow { text-shadow: 0 1px 14px rgba(8, 16, 34, .65), 0 0 3px rgba(
 .chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { fill: var(--ink-3); font-size: 12px; }
 .tip { position: absolute; pointer-events: none; padding: 7px 10px; border-radius: 9px; background: #f3f6fc; color: #14203b; font-size: 13px; line-height: 1.35; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px 14px; margin-bottom: 10px; font-size: 13px; color: var(--ink-2); } .readout b { display: block; font-size: 17px; line-height: 1.35; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; } .readout i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.map { position: relative; height: 440px; overflow: hidden; border-radius: 14px; background: #15171e; cursor: grab; user-select: none; -webkit-user-select: none; isolation: isolate; } .map.drag { cursor: grabbing; }
+.map .tiles { position: absolute; inset: 0; filter: grayscale(1) invert(1) brightness(.8) contrast(.85) sepia(.5) hue-rotate(185deg) saturate(1.6); } .map .tiles img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+.map svg.way { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .way path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .way text { font-size: 10.5px; font-weight: 600; fill: #fff; text-anchor: middle; }
+.map .seg, .map .tools, .map .key { position: absolute; background: rgba(14, 22, 38, .82); border: 1px solid var(--line); cursor: default; } .map .seg { left: 12px; top: 12px; }
+.map .tools { right: 12px; top: 12px; display: grid; border-radius: 12px; overflow: hidden; } .map .tools button { width: 40px; height: 40px; display: grid; place-items: center; } .map .tools button:hover { background: var(--fill); } .map .tools button + button { border-top: 1px solid var(--line); } .map .tools button:focus-visible { outline-offset: -3px; } .map .tools svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.map .key { left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 7px 12px; border-radius: 12px; font-size: 13px; font-variant-numeric: tabular-nums; } .map .key i { display: inline-block; width: 96px; height: 6px; border-radius: 3px; margin: 0 9px 2px; }
+.map .from { position: absolute; right: 0; bottom: 0; padding: 2px 8px; font-size: 11px; color: rgba(255, 255, 255, .85); background: rgba(14, 22, 38, .7); border-radius: 8px 0 0; }
+dialog.whole { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; background: #15171e; color: var(--ink); } dialog.whole .map { height: 100%; border-radius: 0; touch-action: none; } dialog.whole .seg { top: max(12px, env(safe-area-inset-top)); } dialog.whole .tools { top: max(12px, env(safe-area-inset-top)); } dialog.whole .key { bottom: max(28px, env(safe-area-inset-bottom)); }
 table { border-collapse: collapse; margin-top: 8px; width: 100%; } td, th { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); font-weight: 400; }
 .session { width: 100%; text-align: left; display: grid; grid-template-columns: 10px 1fr auto; gap: 13px; align-items: center; padding: 11px 10px; border-radius: 12px; }
 .session:hover { background: var(--fill); } .session[aria-pressed=true] { background: rgba(255, 255, 255, .24); }
@@ -106,6 +115,7 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
   .shade { background: linear-gradient(rgba(12, 24, 48, .58), rgba(12, 24, 48, .3) 60%); }
   .nav { top: auto; right: 10px; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; flex-direction: row; gap: 2px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: rgba(14, 22, 38, .6); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); } .nav a { flex: 0 0 46px; height: 44px; } .nav a span, .logo, .nav .dot { display: none; }
   main { margin: 0; padding: 18px 14px 110px; } .card { padding: 15px; } .c3, .c4 { grid-column: span 12; } .cal { gap: 3px; } .day { min-height: 58px; padding: 5px; } .cal .day p { font-size: 0; } .cal .day .chip { font-size: 9px; padding: 1px 3px; margin: 0; } .day header .long { display: none; } .day header .dot { margin: 0; }
+  .map { height: 360px; } .map .key { font-size: 12px; padding: 6px 10px; } .map .key i { width: 60px; }
   .week { grid-template-columns: 1fr; } .week .day { min-height: 0; } .week .day p { font-size: 13px; } .week .day .chip { font-size: 10.5px; margin-right: 4px; } .week > small { display: none; } .heatwrap { overflow-x: auto; } .heat { min-width: 720px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -211,8 +221,9 @@ const tracks = {};
 const queue = [];
 const chart = (label, draw, head, rows) => {
   const id = 'c' + queue.length; queue.push({ id, draw });
-  return `<div class="chart" id="${id}" role="img" aria-label="${esc(label)}"></div><div class="sr"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td class="num">${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  return `<div class="chart follow" id="${id}" role="img" aria-label="${esc(label)}"></div><div class="sr"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td class="num">${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
 };
+const mapBox = draw => { const id = 'c' + queue.length; queue.push({ id, draw }); return `<div class="map follow" id="${id}" role="group" aria-label="Map of the route"></div>`; };
 function hover(el, W, slots) { // slots: {x, y, html}; nearest one wins, so the target is the whole chart
   const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
   const cur = $('.cursor', el);
@@ -255,13 +266,92 @@ const dots = (vals, labels, H = 120) => el => {
   el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><line y2="${H - B}" stroke="var(--ink-3)"/></g>${seen.map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${v <= 25 ? 'var(--run)' : v <= 50 ? 'var(--cyan)' : 'var(--other)'}"/>`).join('')}<text y="${H - 3}">${labels[0]}</text><text x="${W}" y="${H - 3}" text-anchor="end">${labels.at(-1)}</text></svg>`;
   hover(el, W, seen.map(([i, v]) => ({ x: x(i), y: y(v), html: `<b>Stress ${v}</b><br>${labels[i]}` })));
 };
+const at = (rows, t) => rows.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a); // rows start with their time
+const point = t => document.querySelectorAll('.follow').forEach(el => el.point?.(t)); // graphs and map show the same moment
 const lanes = (pts, series) => el => { // one lane per measure, so each keeps its own honest scale
   const W = el.clientWidth, L = 46, each = 82, H = series.length * each + 22, x = p => L + p[0] / pts.at(-1)[0] * (W - L - 6);
   const ys = series.map((s, k) => { const v = pts.map(s.get).filter(a => a != null).sort((a, b) => a - b), lo = v[Math.floor(v.length * .02)], hi = v[Math.ceil(v.length * .98) - 1]; return { lo, hi, y: a => { const f = (Math.max(lo, Math.min(hi, a)) - lo) / (hi - lo || 1); return k * each + 14 + (s.flip ? f : 1 - f) * (each - 26); } }; });
   el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${series.map((s, k) => { const { lo, hi, y } = ys[k], line = pts.filter(p => s.get(p) != null).map(p => `${x(p).toFixed(1)} ${y(s.get(p)).toFixed(1)}`).join('L');
     return `<text x="${L - 8}" y="${y(hi) + 4}" text-anchor="end">${s.text(hi)}</text><text x="${L - 8}" y="${y(lo) + 4}" text-anchor="end">${s.text(lo)}</text><line x1="${L}" x2="${W}" y1="${(k + 1) * each - 2}" y2="${(k + 1) * each - 2}" stroke="var(--line)"/>${s.fill ? `<path d="M${L} ${(k + 1) * each - 2}L${line}L${W - 6} ${(k + 1) * each - 2}z" fill="${s.color}" opacity=".3"/>` : ''}<path d="M${line}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`; }).join('')}
-    <g class="cursor" style="opacity:0"><line y2="${H - 22}" stroke="var(--ink-3)"/></g><text x="${L}" y="${H - 4}">Start</text><text x="${W}" y="${H - 4}" text-anchor="end">${mmss(pts.at(-1)[0])}</text></svg>`;
-  hover(el, W, pts.map(p => ({ x: x(p), y: 74, html: `<b>${mmss(p[0])}${p[1] > 100 ? `, ${(p[1] / 1000).toFixed(1)} km` : ''}</b>${series.map(s => s.get(p) == null ? '' : `<br>${s.name} ${s.text(s.get(p))} ${s.unit}`).join('')}` })));
+    <g class="cursor" style="opacity:0"><line y2="${H - 22}" stroke="var(--ink-3)"/>${series.map(s => `<circle r="4.5" fill="${s.color}" stroke="#14203b" stroke-width="2"/>`).join('')}</g><text x="${L}" y="${H - 4}">Start</text><text x="${W}" y="${H - 4}" text-anchor="end">${mmss(pts.at(-1)[0])}</text></svg>`;
+  const cur = $('.cursor', el), out = [...document.querySelectorAll('#readout b')];
+  el.point = t => { // the numbers sit above the graphs, so they never cover a line
+    const p = t == null ? null : at(pts, t); cur.style.opacity = p ? 1 : 0;
+    [p && mmss(p[0]), p && `${(p[1] / 1000).toFixed(2)} km`, ...series.map(s => p && s.get(p) != null ? `${s.text(s.get(p))} ${s.unit}` : null)].forEach((v, i) => { out[i].textContent = v ?? '–'; });
+    if (!p) return;
+    cur.setAttribute('transform', `translate(${x(p)} 0)`);
+    cur.querySelectorAll('circle').forEach((c, k) => { const v = series[k].get(p); c.style.display = v == null ? 'none' : ''; if (v != null) c.setAttribute('cy', ys[k].y(v)); });
+  };
+  el.style.touchAction = 'pan-y'; el.onpointerdown = el.onpointermove = e => point(Math.max(0, (e.clientX - el.getBoundingClientRect().left - L) / (W - L - 6) * pts.at(-1)[0])); el.onpointerleave = () => point(null);
+};
+/* The route on a real map. Magni's own server hands out the map squares, see map_square in magni.py. */
+const world = (lat, lon) => [(lon + 180) / 360 * 256, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * 128]; // pixels on a map of the whole world at zoom 0
+const HEAT = [[84, 120, 255], [70, 214, 200], [255, 214, 92], [255, 98, 72]], heat = f => { const k = Math.min(2, Math.floor(f * 3)), g = f * 3 - k; return `rgb(${HEAT[k].map((c, i) => Math.round(c + (HEAT[k + 1][i] - c) * g))})`; };
+const MAPPED = { norway: ['Kartverket', 'https://www.kartverket.no'], world: ['OpenStreetMap', 'https://www.openstreetmap.org/copyright'] };
+let hue = 'Heart rate';
+const routeMap = (route, pts, series, big) => el => {
+  const way = route.map(([t, lat, lon]) => [t, ...world(lat, lon)]), xs = way.map(p => p[1]), ys = way.map(p => p[2]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, far = pts.at(-1)[1] / 1000, every = [1, 2, 5, 10, 20, 50].find(k => far / k <= 12) || 100;
+  const marks = [...Array(Math.floor(far / every))].map((_, i) => ({ n: (i + 1) * every, p: at(way, (pts.find(p => p[1] >= (i + 1) * every * 1000) || pts.at(-1))[0]) }));
+  el.innerHTML = `<div class="tiles"></div><svg class="way"><g class="line"></g>${marks.map(m => `<g class="pin"><circle r="9" fill="#14203b" stroke="#fff" stroke-width="1.5"/><text y="3.8">${m.n}</text></g>`).join('')}<g class="pin"><circle r="8" fill="#fff" stroke="#14203b" stroke-width="2"/><rect x="-3" y="-3" width="6" height="6" rx="1" fill="#14203b"/></g><g class="pin"><circle r="8" fill="#2fbf71" stroke="#fff" stroke-width="2"/><path d="M-2 -3.2L3.2 0L-2 3.2z" style="fill:#fff"/></g><g class="pin here" style="display:none"><circle r="13" fill="#fff" opacity=".3"/><circle r="7" fill="#fff" stroke="#14203b" stroke-width="2.5"/></g></svg>
+    ${series.length > 1 ? `<div class="seg" role="group" aria-label="Colour the route by">${series.map(s => `<button data-hue="${s.name}">${s.name}</button>`).join('')}</div>` : ''}
+    <div class="tools"><button data-zoom="1" aria-label="Zoom in">${icon('M12 5v14M5 12h14')}</button><button data-zoom="-1" aria-label="Zoom out">${icon('M5 12h14')}</button><button data-fit aria-label="Show the whole route">${icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6')}</button><button data-whole aria-label="${big ? 'Close the large map' : 'Open a large map'}">${icon(big ? 'M6 6l12 12M18 6L6 18' : 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7')}</button></div>
+    <div class="key"></div><a class="from" target="_blank" rel="noreferrer"></a>`;
+  const tiles = $('.tiles', el), line = $('.line', el), pins = [...el.querySelectorAll('.pin')], here = pins.at(-1), key = $('.key', el), spots = [...marks.map(m => m.p), way.at(-1), way[0]];
+  let W, H, z, c, layer, spot = null, level, want; const shown = new Map();
+  const xy = p => { const k = 2 ** z; return [(p[1] - c[0]) * k + W / 2, (p[2] - c[1]) * k + H / 2]; }, put = (g, p) => g.setAttribute('transform', `translate(${xy(p)})`);
+  const tidy = () => { const ready = [...shown].every(([id, i]) => !id.startsWith(level + '/') || i.done); shown.forEach((img, id) => { if (!want.has(id) && (ready || id.startsWith(level + '/'))) { img.onload = img.onerror = null; img.remove(); shown.delete(id); } }); }; // the old zoom level stays underneath until the new one is in
+  const paint = () => {
+    level = Math.max(3, Math.min(18, Math.round(z + (devicePixelRatio > 1 ? .4 : 0)))); want = new Set();
+    const k = 2 ** z, size = 256 * 2 ** (z - level), n = 2 ** level, wide = [W, H], [[x0, x1], [y0, y1]] = [0, 1].map(i => [-1, 1].map(s => Math.max(0, Math.min(n - 1, Math.floor((c[i] * k + s * wide[i] / 2) / size)))));
+    for (let x = x0; layer && x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const id = `${level}/${x}/${y}`; want.add(id); if (shown.has(id)) continue;
+      const img = new Image(); img.alt = ''; img.draggable = false; shown.set(id, img); img.onload = img.onerror = e => { img.done = true; img.style.visibility = e.type === 'error' ? 'hidden' : ''; tidy(); };
+      img.src = `/api/map/${layer}/${id}`; tiles.append(img);
+    }
+    tidy();
+    shown.forEach((img, id) => { const [l, x, y] = id.split('/').map(Number), d = 256 * 2 ** (z - l), l0 = Math.round(x * d - c[0] * k + W / 2), t0 = Math.round(y * d - c[1] * k + H / 2); img.style.zIndex = l === level ? 1 : 0; img.style.transform = `translate(${l0}px, ${t0}px)`; img.style.width = Math.round((x + 1) * d - c[0] * k + W / 2) - l0 + 'px'; img.style.height = Math.round((y + 1) * d - c[1] * k + H / 2) - t0 + 'px'; });
+    line.setAttribute('transform', `translate(${xy([0, ...mid])}) scale(${2 ** (z - 14)})`);
+    spots.forEach((p, i) => put(pins[i], p)); if (spot) put(here, spot);
+  };
+  const fit = () => { W = el.clientWidth; H = el.clientHeight; z = Math.max(3, Math.min(16.5, Math.log2(Math.min((W - 100) / (box[2] - box[0] || 1e-9), (H - 130) / (box[3] - box[1] || 1e-9))))); c = [mid[0] + 22 / 2 ** z, mid[1]]; paint(); }; // a little to the left, clear of the buttons
+  const zoom = (by, x = W / 2, y = H / 2) => { const to = Math.max(3, Math.min(18, z + by)), a = 2 ** -z - 2 ** -to; c = [c[0] + (x - W / 2) * a, c[1] + (y - H / 2) * a]; z = to; paint(); };
+  const s = () => series.find(q => q.name === hue) || series[0], legend = () => {
+    const q = s(), v = q ? pts.map(q.get).filter(a => a != null).sort((a, b) => a - b) : []; if (!v.length) { key.hidden = true; return; }
+    const lo = v[Math.floor(v.length * .02)], hi = v[Math.ceil(v.length * .98) - 1]; key.innerHTML = `${q.text(q.flip ? hi : lo)}<i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(k => heat(k / 3))})"></i>${q.text(q.flip ? lo : hi)} ${q.unit}`;
+    return p => { const a = q.get(p); if (a == null) return null; const f = (Math.max(lo, Math.min(hi, a)) - lo) / (hi - lo || 1); return Math.round((q.flip ? 1 - f : f) * 15) / 15; };
+  };
+  const colour = () => {
+    const f = legend(), k = 2 ** 14, d = p => `${((p[1] - mid[0]) * k).toFixed(1)} ${((p[2] - mid[1]) * k).toFixed(1)}`, runs = []; let j = 0, was = 0;
+    way.forEach((p, i) => { while (j < pts.length - 1 && pts[j][0] < p[0]) j++; const v = f?.(pts[j]) ?? was; was = v; if (!i) return; if (runs.at(-1)?.v !== v) runs.push({ v, d: [d(way[i - 1])] }); runs.at(-1).d.push(d(p)); });
+    line.innerHTML = `<path d="M${way.map(d).join('L')}" stroke="#0a1020" stroke-width="8" opacity=".75"/>` + runs.map(q => `<path d="M${q.d.join('L')}" stroke="${heat(q.v)}" stroke-width="4.5"/>`).join('');
+    el.querySelectorAll('[data-hue]').forEach(b => b.setAttribute('aria-pressed', b.dataset.hue === s().name));
+  };
+  el.point = t => {
+    spot = t == null ? null : at(way, t); here.style.display = spot ? '' : 'none'; if (!spot) return void legend();
+    put(here, spot); const p = at(pts, t); key.hidden = false; key.innerHTML = `<b>${mmss(p[0])}</b>, ${(p[1] / 1000).toFixed(2)} km${series.map(q => q.get(p) == null ? '' : ` · ${q.text(q.get(p))}&nbsp;${q.unit}`).join('')}`;
+  };
+  const touch = new Map(), local = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }, seek = ([x, y]) => { const best = way.reduce((a, p) => { const q = xy(p), d = Math.hypot(q[0] - x, q[1] - y); return d < a[0] ? [d, p] : a; }, [36, null])[1]; point(best && best[0]); };
+  el.onpointerdown = e => { if (e.target.closest('button, a')) return; if (e.pointerType !== 'mouse') seek(local(e)); if (!big && e.pointerType === 'touch' || e.button) return; touch.set(e.pointerId, local(e)); el.setPointerCapture(e.pointerId); el.classList.add('drag'); }; // in the page a finger scrolls past; the large map moves and pinches
+  el.onpointermove = e => {
+    const to = local(e); if (!touch.has(e.pointerId)) return e.pointerType === 'mouse' && seek(to);
+    const old = [...touch.values()]; touch.set(e.pointerId, to); const now = [...touch.values()], mean = a => [avg(a.map(p => p[0])), avg(a.map(p => p[1]))], gap = a => a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 1, a = mean(old), b = mean(now);
+    c = [c[0] - (b[0] - a[0]) / 2 ** z, c[1] - (b[1] - a[1]) / 2 ** z]; zoom(Math.log2((gap(now) || 1) / (gap(old) || 1)), ...b);
+  };
+  el.onpointerup = el.onpointercancel = e => { touch.delete(e.pointerId); if (!touch.size) el.classList.remove('drag'); };
+  el.onpointerleave = e => { if (e.pointerType === 'mouse' && !touch.size) point(null); };
+  el.onwheel = e => { if (!big && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.max(-1, Math.min(1, -e.deltaY / (e.ctrlKey ? 80 : 300))), ...local(e)); };
+  el.ondblclick = e => { if (!e.target.closest('button, a')) zoom(1, ...local(e)); };
+  el.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.hue) { hue = d.hue; colour(); } else if (d.zoom) zoom(+d.zoom); else if ('fit' in d) fit(); else if (big) el.closest('dialog').close(); else {
+      const all = document.createElement('dialog'); all.className = 'whole'; all.setAttribute('aria-label', 'Map of the route'); all.innerHTML = '<div class="map follow"></div>'; document.body.append(all); all.showModal();
+      const m = all.firstChild; routeMap(route, pts, series, true)(m); const again = () => m.refit(); addEventListener('resize', again); all.onclose = () => { removeEventListener('resize', again); all.remove(); if (el.isConnected) colour(); };
+    }
+  };
+  el.refit = fit; colour(); fit();
+  const use = l => { layer = l; const a = $('.from', el); a.textContent = `© ${MAPPED[l][0]}`; a.href = MAPPED[l][1]; paint(); }, probe = new Image(), n = 2 ** 12 / 256;
+  probe.onload = () => use('norway'); probe.onerror = () => use('world'); probe.src = `/api/map/norway/12/${Math.floor(way[0][1] * n)}/${Math.floor(way[0][2] * n)}`; // blank outside Norway, and the server says so
 };
 const bars = (rows, labels, text, H = 190) => el => { // rows: [[value, colour], ...] stacked from the bottom
   const W = el.clientWidth, B = 24, T = 26, max = Math.max(...rows.map(r => r.reduce((a, s) => a + s[0], 0))) || 1, step = W / rows.length, bw = Math.min(46, step * .72);
@@ -644,7 +734,8 @@ const PAGES = {
     const splits = moving && T?.splits || [], slow = Math.max(...splits.map(k => k.pace), 1), i = S.all.indexOf(p);
     return title(`Workout analyzer · ${day(p.date)} · ${p.sport}`, ...says, [says[1] && esc(p.name), p.km > 0 && `${p.km.toFixed(2)} km`, mins(p.secs / 60), run && p.km > 0 && `${mmss(p.secs / p.km)} /km`, p.hr && `${Math.round(p.hr)} bpm`, p.up > 5 && `${Math.round(p.up)} m climbed`]) + `<div class="actions" style="margin:-6px 0 12px"><label class="sr" for="pick">Workout</label><select class="pick" id="pick">${S.all.slice(0, 200).map(s => `<option value="${esc(s.id)}" ${s === p ? 'selected' : ''}>${short(s.date)}: ${esc(s.name)}</option>`).join('')}</select><button class="btn quiet small" data-step="1" ${i === S.all.length - 1 ? 'disabled' : ''}>Older</button><button class="btn quiet small" data-step="-1" ${i ? '' : 'disabled'}>Newer</button></div>
     <div class="grid">
-      ${card('c9', series.length ? series.map(x => x.name).join(', ') : 'Through the workout', p.gid ? 'From your watch' : '', !p.gid ? empty('Your watch has no recording of this one.') : !T ? empty('Fetching the recording from Garmin…') : T.error ? empty(esc(T.error)) : series.length ? `<div class="legend" style="margin-bottom:6px">${series.map(x => `<span><b style="background:${x.color}"></b>${x.name}</span>`).join('')}</div>` + chart('Heart rate, pace and height through the workout', lanes(pts, series), ['Time', 'Heart rate', 'Pace', 'Height'], pts.filter((_, k) => k % 12 === 0).map(q => [mmss(q[0]), q[2] ?? '–', pace(q) ? mmss(pace(q)) : '–', q[4] ?? '–'])) : empty('The recording has no heart rate or distance.'))}
+      ${T?.route?.length && pts.length ? card('c12', 'Route', p.km > 0 && `${p.km.toFixed(2)} km`, mapBox(routeMap(T.route, pts, series))) : ''}
+      ${card('c9', series.length ? series.map(x => x.name).join(', ') : 'Through the workout', p.gid ? 'From your watch' : '', !p.gid ? empty('Your watch has no recording of this one.') : !T ? empty('Fetching the recording from Garmin…') : T.error ? empty(esc(T.error)) : series.length ? `<div class="readout" id="readout" aria-hidden="true"><span>Time<b>–</b></span>${moving ? '<span>Distance<b>–</b></span>' : '<span hidden><b></b></span>'}${series.map(x => `<span><i style="background:${x.color}"></i>${x.name}<b>–</b></span>`).join('')}</div>` + chart('Heart rate, pace and height through the workout', lanes(pts, series), ['Time', 'Heart rate', 'Pace', 'Height'], pts.filter((_, k) => k % 12 === 0).map(q => [mmss(q[0]), q[2] ?? '–', pace(q) ? mmss(pace(q)) : '–', q[4] ?? '–'])) : empty('The recording has no heart rate or distance.'))}
       ${card('c3', 'The read', '', drift != null ? `<div class="big num">${drift}<small>% drift</small></div><p style="margin-top:10px;color:var(--ink-2)">How much more your heart had to work for the same speed in the second half. ${drift < 5 ? 'Under 5% means you had the endurance for this effort.' : 'Under 5% is steady. Heat, hills or starting fast push it up.'}</p>` : facts([['Load', p.load, 'Minutes times heart-rate zone'], ['Highest heart rate', p.max && `${Math.round(p.max)} bpm`], ['Calories', p.kcal && n0(p.kcal)], ['Lifted', p.vol > 0 && `${tonnes(p.vol)} t`]].filter(x => x[1]))) .replace('</section>', near ? `<div class="actions push"><button class="btn small" data-ask="How did my session on ${p.date} go?">Ask Mimir about it</button></div></section>` : '</section>')}
       ${p.prs.length ? card('c4', 'New records', '', facts(p.prs.map(x => [esc(x[0]), markText(x), x[1]]))) : ''}${full ? card('c5', 'Exercises', plural(sum(p.sets.map(x => x[1])), 'set'), `<div class="rows">${full.exercises.map(e => `<div><span>${esc(e.title)}${e.note ? `<small>${esc(e.note)}</small>` : ''}</span><span class="num right">${e.sets.map(setLine).join('<br>')}</span></div>`).join('')}</div>${full.note ? `<p style="margin-top:8px">${esc(full.note)}</p>` : ''}<div class="actions push"><button class="btn small" data-do="repeat" data-id="${esc(p.id)}">Do it again</button>${full.source.startsWith('Magni') ? `<button class="btn quiet small" data-do="change" data-id="${esc(p.id)}">Change</button><button class="btn quiet small" data-do="erase" data-id="${esc(p.id)}">Delete</button>` : ''}</div>`) : p.sets.length ? card('c5', 'Exercises', plural(sum(p.sets.map(x => x[1])), 'set'), facts(p.sets.map(([n, c, t]) => [esc(n), esc(t) || '–', plural(c, 'set')]))) : splits.length ? card('c5', 'Kilometres', plural(splits.length, 'split'), `<div class="meter" style="grid-template-columns:auto auto 1fr auto auto">${splits.map((k, n) => `<span class="num">${k.km < .95 ? k.km.toFixed(1) : n + 1}</span><b class="num">${mmss(k.pace)}</b><div class="bar"><i style="width:${k.pace / slow * 100}%"></i></div><span class="num" style="text-align:right">${k.hr ? `${k.hr} bpm` : ''}</span><span class="num" style="text-align:right;color:var(--ink-3)">${k.climb == null ? '' : `${k.climb > 0 ? '+' : ''}${k.climb} m`}</span>`).join('')}</div>`) : ''}
       ${has(p.zones || []) ? card('c4', 'Time in zones', S.zones && `Hard from ${S.zones[3]} bpm`, zoneRows(p.zones)) : ''}

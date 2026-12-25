@@ -15,11 +15,14 @@ SLEEP = [7.2, 6.9, 7.5, 7.0, 6.6, 7.3, 7.1, 6.8, 7.1, 6.2, 7.6, 7.9, 6.9, 7.4]
 
 def fit_file(km, secs, hr):
     """A small but real FIT file: one point every 5 seconds."""
-    data = struct.pack("<BBBHB", 0x40, 0, 0, 20, 4) + bytes([253, 4, 0x86, 5, 4, 0x86, 3, 1, 2, 2, 2, 0x84])
+    data = struct.pack("<BBBHB", 0x40, 0, 0, 20, 6) + bytes([253, 4, 0x86, 5, 4, 0x86, 3, 1, 2, 2, 2, 0x84, 0, 4, 0x85, 1, 4, 0x85])
     for t in range(0, int(secs) + 1, 5):
         part, wave = t / secs, math.sin(t / 170)
         beat = hr * (.72 + .28 * min(1, t / 240)) + 9 * part + 4 * wave
-        data += struct.pack("<BIIBH", 0, 10 ** 9 + t, int(km * 1e5 * (part + .006 * wave * (1 - part))), int(beat), int((40 + 18 * math.sin(part * 7) + 500) * 5))
+        turn = part * 2 * math.pi  # a wobbly loop in the forest north of Oslo
+        out = km / 7.4 * (1 + .22 * math.sin(3 * turn) + .1 * math.cos(5 * turn))
+        place = [round(d * 2 ** 31 / 180) for d in (59.99 + out * math.sin(turn) / 111.2, 10.69 + out * math.cos(turn) / 55.6)]
+        data += struct.pack("<BIIBHii", 0, 10 ** 9 + t, int(km * 1e5 * (part + .006 * wave * (1 - part))), int(beat), int((40 + 18 * math.sin(part * 7) + 500) * 5), *place)
     return struct.pack("<BBHI4s", 12, 32, 2100, len(data), b".FIT") + data + b"\0\0"
 
 
