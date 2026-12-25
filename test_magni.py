@@ -249,7 +249,7 @@ def main():
     f = magni.build(b.store, TODAY)
     push = next(x for x in f["sessions"] if x["date"] == "2026-12-18")
     assert len(f["sessions"]) == before and push["name"] == 'Push, "heavy"' and push["source"] == "Hevy and Garmin", "importing twice, or beside the watch, adds no copies"
-    assert f["maxes"] == {"Bench Press (Barbell)": 96.2, "Leg Curl (Machine)": 66.7} and dict(f["muscles"]) == {"lats": 1, "chest": 1, "abdominals": 1, "hamstrings": 1}
+    assert f["maxes"] == {"Bench Press (Barbell)": 96.2, "Leg Curl (Machine)": 66.7} and dict(f["muscles"]) == {"lats": 1, "chest": 1, "abdominals": 1, "hamstrings": 1, "triceps": .5, "shoulders": .5, "biceps": .5, "upper_back": .5}
     b.load(head + row("Squat (Barbell)", 100, 5, "10 Dec 2026"))
     assert set(magni.build(b.store, TODAY)["maxes"]) == {"Leg Curl (Machine)", "Squat (Barbell)"}, "a new file replaces its own period and keeps older history"
     # nothing recent: show the latest period on record, but keep goals and recovery about today
@@ -266,6 +266,24 @@ def main():
     assert len(b.store.since("hevy", "2000-01-01")) == 2, "a bad file changes nothing"
     b.apis = lambda: (None, hevy); refused(b.load, text); Fake.events = []; b.sync()
     assert len(b.store.since("hevy", "2000-01-01")) == len(list(Fake.data.workouts())), "adding a key later replaces the file, without copies"
+
+    # fatigue: hard sets and time on your legs add to it, and it halves every HALF hours
+    hour, day0 = 3600, 1.79e9; main = lambda e: {"Bench Press (Barbell)": "chest", "Mystery": "other"}[e["title"]]
+    gym = lambda n, kind="normal", title="Bench Press (Barbell)", **k: {"id": "g", "name": "Push", "date": "2026-09-21", "type": "lift", "sport": "Strength", "secs": 3600, "load": 90, "end": day0, "exercises": [{"title": title, "sets": [["warmup", 40, 8, None]] + [[kind, 80, 5, None]] * n}], **k}
+    tired = lambda sessions, hours=0: magni.fatigue(sessions, main, day0 + hours * hour); points = lambda *a: {m: o["points"] for m, o in tired(*a)["muscles"].items()}
+    assert points([gym(8)]) == {"chest": 8, "triceps": 4, "shoulders": 4} and points([gym(8)], magni.HALF) == {"chest": 4, "triceps": 2, "shoulders": 2}, "warm-ups don't count, helpers get half"
+    assert points([gym(8, "failure")])["chest"] == 10 and points([gym(0)]) == {} == points([gym(5, title="Mystery")]) and points([gym(8), gym(8)])["chest"] == 16
+    assert magni.tired_now(tired([gym(8)])) == {"chest": {"level": "very tired", "hours_until_fresh": 72}, "triceps": {"level": "tired", "hours_until_fresh": 42}, "shoulders": {"level": "tired", "hours_until_fresh": 42}}
+    assert magni.tired_now(tired([gym(8)], 73)) == {} and tired([gym(8)], 73)["muscles"]["chest"]["last"] == "2026-09-21", "a normal session is gone after three days"
+    run = {**gym(0), "type": "run", "sport": "Run", "load": 160, "exercises": []}
+    assert points([run])["calves"] == 8 and "chest" not in points([run]) and points([{**run, "load": 9000}])["calves"] == 20, "a forgotten watch has a ceiling"
+    hike = {**run, "type": "other", "sport": "Hike", "load": 100}; flat, steep = points([{**hike, "up": None}]), points([{**hike, "up": 600}])
+    assert flat["quadriceps"] == 4 and steep["quadriceps"] == 7 and steep["glutes"] == 6.5 and points([{**hike, "up": 9999}])["quadriceps"] == 14, "100 m of climbing is half a set for quads and glutes"
+    assert points([{**hike, "sport": "Bike", "up": 600}]) == points([{**hike, "sport": "Bike"}]), "on a bike, heart rate already covers it"
+    assert tired([gym(0, exercises=[])])["blind"] == "2026-09-21" and not tired([gym(0, exercises=[])], 80)["blind"] and not tired([gym(3), run])["blind"]
+    assert "Push" not in str(magni.brief(f)["muscle_fatigue_now"])
+    for name, helpers in (("Seated Leg Curl (Machine)", set()), ("Bicep Curl (Barbell)", {"forearms"}), ("Romanian Deadlift", {"glutes", "lower_back", "traps", "forearms"}), ("Reverse Fly", {"upper_back"}), ("Chest Fly (Machine)", set())):
+        assert set(magni.shares(name, magni.guess(name)["muscle"])) - {magni.guess(name)["muscle"]} == helpers, name
 
     # workouts logged in Magni itself
     m = magni.App(magni.Store(":memory:"), today=lambda: TODAY); m.apis = lambda: (garmin, None); m.sync(); m.load(text)

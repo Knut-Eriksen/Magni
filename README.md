@@ -28,6 +28,10 @@ Over HTTPS (see Cloudflare below), Magni also keeps the screen on and opens with
 
 You don't need Hevy for any of this. If you log the same workout in both, Magni's version counts.
 
+### Muscle fatigue
+
+The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `magni.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
+
 ### Hevy without Pro
 
 In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies, and leaves workouts logged in Magni alone. Sessions from Mimir can be copied, but not saved to Hevy.
@@ -55,7 +59,7 @@ Home, Log a workout, Health, Workouts, Workout analyzer, Strength, Plan, Goals, 
 - `data/garmin-login` can change your Garmin account, so keep that folder and its backups private. Your password is never saved. Delete the folder to turn sending off.
 - Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
 - Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
-- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
+- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
 - Nothing is written to Hevy until you press "Save to Hevy". Nothing is sent to Garmin until you press "Send runs to watch".
 
 ## Deploy to the Pi

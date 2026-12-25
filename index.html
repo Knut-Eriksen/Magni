@@ -117,6 +117,11 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 .setup { margin-top: 14px; } .setup p { color: var(--ink-2); margin-top: 4px; } .setup .links { display: flex; flex-wrap: wrap; gap: 6px 18px; } .setup a { color: inherit; }
 .form { display: grid; gap: 12px; } .form label { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
 .form input, .form select { font: inherit; font-size: 16px; color: #fff; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); width: 100%; min-width: 0; } .form option { color: var(--dark); background: #fff; }
+.fig { display: block; width: 100%; max-height: 440px; margin: auto 0; } .fig [data-muscle] { cursor: pointer; } .fig [data-level="3"] { filter: drop-shadow(0 0 5px rgba(255, 95, 87, .6)); } .fig .on { stroke: #fff; stroke-width: 1.6; } .fig .on[data-level="0"] { opacity: .75; }
+.body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; } .muscle { min-height: 150px; } .muscle h3 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; } .muscle p { color: var(--ink-2); margin: 2px 0 6px; } .muscle .row { grid-template-columns: 1fr auto; margin: 0 -8px; width: calc(100% + 16px); }
+.scale { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); } .scale i, .chips i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .chips button { min-height: 32px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); } .chips button:hover { background: var(--fill); } .chips button[aria-pressed=true] { background: rgba(255, 255, 255, .26); color: #fff; }
+@media (max-width: 1180px) { .grid { grid-auto-flow: dense; } } @media (max-width: 640px) { .body { grid-template-columns: 1fr; gap: 14px; } .muscle { min-height: 0; } .chips button { min-height: 40px; padding: 4px 13px; } }
 [hidden] { display: none !important; }
 html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-action: manipulation; } button { user-select: none; -webkit-user-select: none; }
 .wname { display: block; width: 100%; font-size: clamp(26px, 3vw, 38px); font-weight: 500; letter-spacing: -.025em; padding: 0 0 4px; margin-bottom: 14px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
@@ -199,7 +204,7 @@ const mins = m => m < 60 ? `${Math.round(m)} min` : hm(m / 60);
 const TINT = { Run: 'var(--run)', Strength: 'var(--lift)', Hike: 'var(--other)', Walk: 'var(--cyan)', Bike: 'var(--violet)' }, tint = s => TINT[s] || 'rgba(255,255,255,.45)';
 const ICONS = Object.fromEntries([...document.querySelectorAll('.nav a')].map(a => [a.hash.slice(1), $('svg', a).outerHTML])), icon = s => ICONS[s.type === 'lift' ? 'strength' : s.type === 'run' || s.sport === 'Walk' || s.sport === 'Hike' ? 'workouts' : 'health'];
 
-let S, lift, filter = 'all', pickedId, adding = false, kind = 'lift', syncing = false, waiting = '', note = '', month, planDay, year;
+let S, lift, filter = 'all', pickedId, adding = false, kind = 'lift', syncing = false, waiting = '', note = '', month, planDay, year, muscle;
 const tracks = {};
 
 /* ---------- charts ---------- */
@@ -319,9 +324,51 @@ const watchBox = () => { const { runs, changed, unsure } = S.watch; if (S.demo |
   return `<div class="actions"><button class="btn small" data-watch ${syncing === 'watch' || !changed ? 'disabled' : ''}>${syncing === 'watch' ? 'Sending…' : !changed ? '✓ Runs sent to watch' : runs ? 'Send runs to watch' : 'Remove old runs from Garmin'}</button></div>${unsure.length ? `<p class="note" style="margin-top:8px">! Garmin never confirmed the run on ${unsure.map(dated).join(', ')}. Check your workouts in Garmin Connect before sending again, or you may get two.</p>` : !changed ? '<p class="note" style="margin-top:8px">They arrive the next time your watch syncs.</p>' : ''}`; };
 const plannedLine = p => `<p title="${esc(p.title)}, ${p.minutes} min"><span class="chip">${{ Strength: 'Lift', Mobility: 'Mob' }[p.sport] || p.sport}</span>${esc(p.title)}</p>`;
 
-const BODY = [[['shoulders', 19, 48, 7, 8], ['chest', 8.5, 56, 8, 7], ['abdominals', 0, 77, 8, 14], ['biceps', 24, 66, 4.5, 10], ['forearms', 28, 89, 4, 11], ['quadriceps', 9, 124, 7.500, 21], ['calves', 9, 170, 5, 17]],
-  [['traps', 0, 42, 8, 6], ['shoulders', 19, 48, 7, 8], ['upper_back', 8.5, 56, 8, 7], ['lats', 10, 73, 7, 10], ['lower_back', 0, 88, 7, 8], ['triceps', 24, 66, 4.5, 10], ['forearms', 28, 89, 4, 11], ['glutes', 8.500, 106, 8.500, 8], ['hamstrings', 9, 134, 7, 18], ['calves', 9, 170, 6, 17]]];
-const figure = sets => { const most = Math.max(1, ...Object.values(sets)); return `<svg viewBox="0 8 138 198" role="img" aria-label="Sets per muscle, front and back" style="width:100%;max-height:430px;margin:auto 0">${BODY.map((side, k) => `<g transform="translate(${34 + 70 * k} 0)"><ellipse cy="22" rx="8" ry="10.500" fill="rgba(255,255,255,.22)"/>${side.map(([m, x, y, rx, ry]) => (x ? [-x, x] : [0]).map(cx => `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${sets[m] ? .32 + .66 * sets[m] / most : .15}"><title>${cap(m)}: ${plural(sets[m] || 0, 'set')}</title></ellipse>`).join('')).join('')}<text y="202" text-anchor="middle" fill="#fff" font-size="9">${k ? 'Back' : 'Front'}</text></g>`).join('')}</svg>`; };
+/* ---------- the body: how tired each muscle is, or how much it was trained ---------- */
+// Half a body, x to the right of the middle. Everything is mirrored.
+const LIMBS = ['0,1 11,4 18,14 19,28 15,42 7,51 0,53 -7,51 -15,42 -19,28 -18,14 -11,4', '-2,44 10,46 11,60 22,70 42,75 55,86 52,110 46,130 40,150 35,168 36,184 40,202 38,216 -2,220',
+  '3,212 40,205 43,226 42,250 37,278 32,298 34,322 33,344 27,368 24,384 30,395 26,401 14,398 12,384 14,352 11,326 12,302 7,262 3,226',
+  '44,77 57,85 64,102 66,124 71,148 78,170 81,192 81,212 86,228 83,246 75,250 70,232 70,214 64,190 58,168 53,146 50,124 46,104'];
+const ARM = { forearms: ['62,155 70,157 77,176 79,196 78,211 72,211 66,190 60,170'] }, DELT = '43,79 53,80 62,89 66,104 62,116 56,108 51,97 45,88';
+const BODY = [{
+  traps: ['9,63 14,68 26,73 36,76 24,79 10,78'], shoulders: [DELT], ...ARM,
+  chest: ['2,84 18,81 36,84 47,96 50,108 42,120 27,126 11,124 2,118'],
+  biceps: ['54,113 61,120 65,132 66,147 61,152 55,142 51,126'],
+  abdominals: ['2,130 9,129 17,130 17,142 9,143 2,143', '2,146 9,146 17,145 17,157 9,158 2,158', '2,161 9,161 17,160 17,173 9,174 2,174', '2,177 9,177 17,176 16,192 9,203 2,207', '21,131 32,127 41,122 41,136 36,152 32,168 34,184 26,197 20,190 21,168 21,148'],
+  quadriceps: ['36,203 42,224 41,250 36,276 30,284 31,262 34,234', '21,212 30,208 32,234 29,264 23,284 18,264 16,236', '13,246 17,268 21,287 18,296 12,290 9,270'],
+  calves: ['28,306 33,322 32,344 26,364 25,340', '15,307 19,324 19,346 16,362 13,342 12,322'],
+}, {
+  traps: ['1,54 7,58 11,67 25,74 39,79 29,87 17,99 9,117 1,134'], shoulders: [DELT], ...ARM,
+  upper_back: ['23,95 33,89 42,91 48,102 44,112 32,115 18,115 15,108'],
+  lats: ['13,119 30,120 46,116 45,130 39,148 32,164 22,170 13,156 6,139'],
+  lower_back: ['1,142 8,150 19,172 21,182 13,187 1,190'],
+  triceps: ['55,113 62,119 66,132 67,146 61,152 55,142 51,128'],
+  glutes: ['2,200 16,195 33,193 41,205 40,220 28,229 11,229 2,221'],
+  hamstrings: ['28,234 40,227 42,248 38,274 33,295 28,289 27,260', '8,234 23,234 24,260 22,290 16,296 11,272'],
+  calves: ['24,303 32,308 35,324 33,342 26,352 23,330', '21,303 21,330 20,354 13,344 11,324 14,308'],
+}];
+const curve = text => { // a closed, rounded shape through the points
+  const p = text.split(' ').map(q => q.split(',').map(Number)), n = p.length, f = v => +v.toFixed(1);
+  return `M${p[0]}` + p.map((b, i) => { const a = p[(i + n - 1) % n], c = p[(i + 1) % n], d = p[(i + 2) % n]; return `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${c}`; }).join('') + 'Z';
+};
+const both = shapes => shapes.map(curve).map(d => `<path d="${d}"/><path d="${d}" transform="scale(-1 1)"/>`).join('');
+const figure = (paint, label, tap) => `<svg class="fig" viewBox="8 0 384 428" role="img" aria-label="${label}">${BODY.map((side, k) => `<g transform="translate(${100 + 200 * k} 4)"><g fill="#fff" opacity=".12">${both(LIMBS)}</g>${Object.entries(side).map(([m, shapes]) => { const [fill, opacity, text, more] = paint(m); return `<g ${tap ? `data-muscle="${m}"` : ''} fill="${fill}" opacity="${opacity}" ${more || ''}><title>${cap(m)}: ${text}</title>${both(shapes)}</g>`; }).join('')}<text y="420" text-anchor="middle" fill="#fff" opacity=".9" font-size="13">${k ? 'Back' : 'Front'}</text></g>`).join('')}</svg>`;
+const trained = sets => { const most = Math.max(1, ...Object.values(sets)); return figure(m => ['#fff', sets[m] ? .4 + .6 * sets[m] / most : .16, plural(sets[m] || 0, 'set')], 'Sets per muscle, front and back'); };
+
+const TIRED = [['Fresh', '#fff'], ['Slightly tired', '#ffd166'], ['Tired', '#ff9a52'], ['Very tired', '#ff5f57']];
+const tiredness = m => { const { at, half, levels, muscles } = S.fatigue, o = muscles[m] || { points: 0, from: [] }, points = o.points * .5 ** (Math.max(0, secsNow() - at) / 3600 / half); // keeps fading while the page is open or offline
+  return { ...o, m, points, level: levels.filter(v => points >= v).length, hours: points >= levels[0] ? half * Math.log2(points / levels[0]) : 0 }; };
+const near = (d, on = '') => { const gap = Math.round((new Date(d) - new Date(iso(new Date()))) / 864e5); return gap === 0 ? 'today' : gap === 1 ? 'tomorrow' : gap === -1 ? 'yesterday' : Math.abs(gap) < 7 ? on + new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' }) : on + dated(d); };
+const body = size => {
+  if (!S.fatigue) return ''; // a copy saved before Magni had this
+  const all = [...new Set(BODY.flatMap(Object.keys))].map(tiredness).sort((a, b) => b.level - a.level || b.points - a.points), now = all.find(x => x.m === muscle) || all.find(x => x.level), blind = S.fatigue.blind;
+  const swatch = l => `<i style="background:${TIRED[l][1]};opacity:${l ? 1 : .45}"></i>`;
+  return card(size, 'Muscle fatigue', 'Estimate', `<div class="body"><div>${figure(m => { const { level } = tiredness(m); return [TIRED[level][1], level ? .95 : .3, TIRED[level][0], `data-level="${level}" ${now?.m === m ? 'class="on"' : ''}`]; }, `Muscle fatigue, front and back. ${all.filter(x => x.level).map(x => `${cap(x.m)}: ${TIRED[x.level][0].toLowerCase()}`).join(', ') || 'Every muscle is fresh'}.`, true)}
+      <div class="scale">${TIRED.map(([n], l) => `<span>${swatch(l)}${n}</span>`).join('')}</div></div>
+    <div><div class="muscle" aria-live="polite">${now ? `<h3>${cap(now.m)}</h3><p>${TIRED[now.level][0]}${now.level ? `. Should be fresh ${near(iso(new Date((secsNow() + now.hours * 3600) * 1000)), 'on ')}.` : now.last ? `. Last trained ${near(now.last, 'on ')}.` : '. Nothing on record yet.'}</p>${now.level ? now.from.slice(0, 3).map(f => `<button class="row" data-session="${esc(f.id)}"><span>${esc(f.name)}<small>${near(f.date).replace(/^./, c => c.toUpperCase())}</small></span><span class="num right">${f.sets ? plural(f.sets, 'set') : mins(f.secs / 60)}${f.up >= 50 ? `<small>${Math.round(f.up)} m up</small>` : ''}</span></button>`).join('') : ''}` : '<h3>All fresh</h3><p>Every muscle is ready. Tap one to see when you last trained it.</p>'}</div>
+      <div class="chips" role="group" aria-label="Muscles, most tired first">${all.map(x => `<button data-muscle="${x.m}" aria-pressed="${x.m === now?.m}" aria-label="${cap(x.m)}, ${TIRED[x.level][0].toLowerCase()}">${swatch(x.level)}${cap(x.m)}</button>`).join('')}</div>
+      ${blind ? `<p class="note" style="margin-top:12px">Your strength session ${near(blind, 'on ')} has no exercises logged, so its muscles aren't counted.</p>` : ''}</div></div>`);
+};
 
 /* ---------- logging a workout: everything is kept on the phone until Magni has answered ---------- */
 const KIND = { normal: 'Normal set', warmup: 'Warm-up', dropset: 'Drop set', failure: 'To failure' }, REST = 120, secsNow = () => Date.now() / 1000;
@@ -455,7 +502,8 @@ function logPage() {
     ${done ? `<section class="card glass c12"><div class="head"><h2>${esc(done.name)}</h2>${pill(done.waiting ? 'Waiting to send' : 'Saved')}</div><div class="three"><span>Time<b class="num">${mins((done.end - done.start) / 60)}</b></span><span>Lifted<b class="num">${n0(seen ? seen.vol : vol(done))} kg</b></span><span>Sets<b class="num">${sum(done.exercises.map(e => e.sets.length))}</b></span></div>${seen && !done.waiting ? seen.prs.length ? `<h2 style="margin:16px 0 4px">New records</h2>${facts(seen.prs.map(p => [esc(p[0]), markText(p), p[1]]))}` : '' : '<p class="note" style="margin-top:12px">Records show up once Magni has it.</p>'}</section>` : ''}
     ${waiting.length ? card('c12', 'Waiting to send', plural(waiting.length, 'workout'), `<p class="note">Kept on this phone and sent as soon as Magni answers.${stuck ? ` Last try: ${esc(stuck)}` : ''}</p><div class="rows">${waiting.map(w => `<div><span>${esc(w.name)}<small>${day(iso(new Date(w.start * 1000)))}</small></span><span><button class="btn quiet small" data-do="change" data-id="${w.id}">Change</button> <button class="btn quiet small" data-do="forget" data-id="${w.id}">Delete</button></span></div>`).join('')}</div><div class="actions"><button class="btn small" data-do="send">Try now</button></div>`) : ''}
     <section class="card glass c5"><div class="head"><h2>Start</h2></div>${S.plan ? `<p style="font-size:17px;font-weight:500">${esc(S.plan.session.title)}</p><p class="note">Mimir's session for today, ${plural(S.plan.session.exercises.length, 'exercise')}</p>` : empty('Repeat an earlier workout, or start with nothing and add as you go.')}<div class="actions">${S.plan ? '<button class="btn" data-do="plan">Start this workout</button>' : ''}<button class="btn ${S.plan ? 'quiet' : ''}" data-do="empty">Start empty</button></div></section>
-    ${card('c7', 'Do one again', '', all.length ? `<div class="rows">${all.slice(0, 8).map(w => `<div><span>${esc(w.name)}<small>${day(w.date)}: ${w.exercises.map(e => esc(e.title)).join(', ')}</small></span><button class="btn quiet small" style="flex:none;align-self:center" data-do="repeat" data-id="${esc(w.id)}" aria-label="Repeat ${esc(w.name)} from ${day(w.date)}">Repeat</button></div>`).join('')}</div>` : empty('Your workouts show up here once you have some.'))}
+    ${body('c7 r2')}
+    ${card(S.fatigue ? 'c5' : 'c7', 'Do one again', '', all.length ? `<div class="rows">${all.slice(0, 5).map(w => `<div><span>${esc(w.name)}<small>${day(w.date)}: ${w.exercises.map(e => esc(e.title)).join(', ')}</small></span><button class="btn quiet small" style="flex:none;align-self:center" data-do="repeat" data-id="${esc(w.id)}" aria-label="Repeat ${esc(w.name)} from ${day(w.date)}">Repeat</button></div>`).join('')}</div>` : empty('Your workouts show up here once you have some.'))}
     ${names.length ? card('c12', 'Your exercises', plural(names.length, 'exercise'), `<div class="moves">${names.slice(0, 60).map(n => `<button class="row move" data-do="look" data-name="${esc(n)}"><span>${esc(n)}<small>Last ${dated(known[n].date)}</small></span><span class="num right">${setText(best(known[n].last))}</span></button>`).join('')}</div>`) : ''}</div>`;
 }
 
@@ -538,6 +586,7 @@ const PAGES = {
     return title(full(S.today), ...words, [r.score != null && !R && `Readiness ${r.score} of 100`, r.sleep && !R && `Slept ${hm(r.sleep)}`, R ? `Recovery numbers are from ${dated(R.until)}, the last day Garmin has` : !r.level && 'The score needs last night plus about a week of history']) + `<div class="grid">
       ${card('c3 r2', 'Readiness', R ? short(R.until) : { good: 'Good', ok: 'So-so', low: 'Low' }[r.level], ring([[(r.score || 0) / 100, 'var(--ink)']], r.score ?? '–', 'of 100') + `<p class="note" style="text-align:center;margin-bottom:12px">Magni's own estimate. 75 is a normal day.</p>
         <div class="boxes push">${[['HRV', r.hrv && `${r.hrv} ms`, usual('hrv')], ['Resting heart rate', r.rhr && `${r.rhr} bpm`, usual('rhr')], ['Sleep', r.sleep && hm(r.sleep), 'Aim for 8h'], ['Form', (form > 0 ? '+' : '') + form, 'Fitness minus fatigue']].map(([a, b, c]) => `<div title="${c || ''}"><span>${a}</span><b class="num">${b || '–'}</b></div>`).join('')}</div>`)}
+      ${body('c6 r2')}
       ${card('c3', 'This week', plural(sum(days.map(d => doneOn(d).length)), 'session'), `<div class="big num">${sum(hours).toFixed(1)}<small>hours</small></div><div class="push" style="padding-top:8px">${chart('Hours trained each day this week', bars(hours.map(h => [[h, 'var(--ink)']]), days.map(d => weekday(d)[0]), ([v], i) => `<b>${v[0] ? hm(v[0]) : 'Rest'}</b><br>${day(days[i])}`, 116), ['Day', 'Hours'], days.map((d, i) => [day(d), hm(hours[i])]))}</div>`)}
       ${card('c3', 'Latest workout', last && short(last.date), last ? `<p style="font-size:17px;font-weight:500">${esc(last.name)}</p><p class="note">${last.sport}, ${last.source}</p><div class="push">${facts([['Time', mins(last.secs / 60)], [last.vol ? 'Lifted' : 'Distance', last.vol ? `${tonnes(last.vol)} t` : last.km > 0 && `${last.km.toFixed(2)} km`], ['Heart rate', last.hr && `${Math.round(last.hr)} bpm`]].filter(x => x[1]))}<button class="btn quiet small" data-session="${esc(last.id)}">Open it</button></div>` : empty('No workouts yet.'))}
       ${card('c3', goal ? 'Goal day' : 'Goals', goal && dated(goal.by), goal ? `<div class="push"><div class="big num">${left}<small>${left === 1 ? 'day' : 'days'}</small></div><p style="margin-top:8px;font-weight:500">${esc(goal.name)}</p><div style="margin-top:6px">${state(goal)}</div></div>` : `<p style="color:var(--ink-2)">What are you training for? Add a goal and Magni counts down to it.</p><div class="actions push"><a class="btn small" style="text-decoration:none" href="#goals">Add a goal</a></div>`)}
@@ -604,7 +653,7 @@ const PAGES = {
     const top = k => Math.round(latest(P.lifts[k])), change = k => { const a = P.lifts[k].filter(v => v != null); return a.length > 1 ? Math.round(a.at(-1) - a[0]) : null; }, sign = c => c == null ? 'First week' : `${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)} kg`;
     const labels = P.weeks.map(short), sets = Object.fromEntries(P.muscles), most = Math.max(1, ...Object.values(sets)), span = until ? `To ${dated(until)}` : '12 weeks', w28 = until ? `28 days to ${short(until)}` : '28 days', lw = vol.findLastIndex(Boolean);
     return title(`Strength · ${until ? `12 weeks to ${dated(until)}` : 'last 12 weeks'}`, esc(lift), `${top(lift)} kg for a single.`, ['Estimated from your best set each week', `${plural(S.all.filter(s => s.vol).length, 'lifting session')} on record`]) + `<div class="grid">
-      ${card('c3 r2', 'Sets by muscle', w28, figure(sets) + '<p class="note" style="text-align:center">Brighter means more sets</p>')}
+      ${card('c3 r2', 'Sets by muscle', w28, trained(sets) + '<p class="note" style="text-align:center;margin-top:auto">Brighter means more sets. Helping muscles get half a set.</p>')}
       <section class="card glass c5"><div class="head"><h2>Top lifts, estimated max</h2>${pill(span)}</div>${names.map((k, i) => `<button class="row" style="grid-template-columns:1fr 34% auto${k === lift ? ';background:var(--fill)' : ''}" data-lift="${i}" aria-pressed="${k === lift}"><span>${esc(k)}<small>Best ${esc(P.last[k])}</small></span><span>${spark(P.lifts[k])}</span><span class="num right"><b style="font-size:19px;font-weight:500">${top(k)} kg</b><small>${sign(change(k))}</small></span></button>`).join('')}</section>
       ${card('c4', 'Weight lifted per week', span, `<div class="big num">${tonnes(vol[lw] || 0)}<small>tonnes, week of ${labels[Math.max(0, lw)]}</small></div><div class="push">${chart('Weight lifted per week in tonnes', bars(vol.map(x => [[x, 'var(--ink)']]), labels, (r, i) => `<b>${tonnes(r[0][0])} tonnes</b><br>${labels[i]}`, 150), ['Week of', 'Tonnes'], vol.map((x, i) => [labels[i], tonnes(x)]))}</div>`)}
       ${card('c4', 'Hard sets', w28, P.muscles.length ? meter(P.muscles.slice(0, 9).map(([m, n]) => [cap(m), n / most, n])) + (S.imported && !S.has.hevy ? '<p class="note push" style="padding-top:8px">Muscles are judged by exercise name.</p>' : '') : empty('No sets in this period.'))}
@@ -794,6 +843,7 @@ document.addEventListener('submit', async e => {
   note = await send('/api/goal', d) || ''; if (!note) adding = false; render(true);
 });
 document.addEventListener('click', async e => {
+  const m = e.target.closest('[data-muscle]')?.dataset.muscle; if (m && S) { muscle = m; render(); return $(`button[data-muscle="${m}"]`).focus({ preventScroll: true }); }
   const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;
   if (d.ask) { if (!$('#coach').classList.contains('open')) toggle(true); return ask(d.ask); }
   let sel;
