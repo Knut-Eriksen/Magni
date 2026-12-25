@@ -22,6 +22,19 @@ Each one is optional. The first Garmin update fetches all your workouts and a ye
 
 In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies. Sessions from Mimir can be copied, but not saved to Hevy.
 
+### Runs on your watch
+
+The Garmin key can only read, so sending runs needs its own login. Do it once, on the machine that runs Magni:
+
+```sh
+docker compose run --rm magni python magni.py --garmin-login   # on the Pi, in ~/Magni
+.venv/bin/python magni.py --garmin-login                       # on the Mac
+```
+
+Then press "Send runs to watch" on the Plan page. It puts the runs planned for the next 28 days in your Garmin calendar and queues them for the watch you used last. They arrive at its next sync. Press it again after changing the plan: Magni replaces its own old runs and touches nothing else.
+
+This uses [garminconnect](https://github.com/cyberjunky/python-garminconnect), which is unofficial and signs in as if it were Garmin's own app, so it can stop working. Fetching your data doesn't depend on it.
+
 ## Pages
 
 Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What Mimir knows. Readiness, training load, race times and estimated maxes are Magni's own estimates.
@@ -29,9 +42,10 @@ Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What M
 ## Where things go
 
 - Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
+- `data/garmin-login` can change your Garmin account, so keep that folder and its backups private. Your password is never saved. Delete the folder to turn sending off.
 - Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
 - Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight is never sent, and nothing goes to Claude otherwise.
-- Nothing is written to Hevy until you press "Save to Hevy". Garmin is read-only.
+- Nothing is written to Hevy until you press "Save to Hevy". Nothing is sent to Garmin until you press "Send runs to watch".
 
 ## Deploy to the Pi
 

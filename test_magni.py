@@ -190,6 +190,44 @@ def main():
         told = magni.brief(magni.build(store, TODAY))
         assert told["asked_you_to_remember"] == ["Bad left knee"]
         assert "weight" not in str(told).replace("weight_kg", ""), "body weight stays here"
+
+    # runs on the watch
+    with tempfile.TemporaryDirectory() as d:
+        w = magni.App(magni.Store(str(Path(d) / "w.db")), today=lambda: TODAY); w.apis = lambda: (garmin, None)
+        steps = {"warm": 5, "run": 2, "walk": 1, "times": 5, "cool": 5}
+        add = lambda day, **k: w.planned({"date": day, "sport": "Run", "title": "Easy", "minutes": 99, **k})
+        shown = lambda: (lambda s: (s["runs"], s["changed"], len(s["unsure"])))(w.runs()[2])
+        class NotFoundError(Exception): pass
+        class Watch:
+            log, broken, n = [], None, 0
+            def did(self, name, *a):
+                if name == self.broken: raise OSError
+                self.log.append((name, *a)); self.n += 1; return self.n
+            get_device_last_used = lambda self: {"userDeviceId": 165}
+            upload_workout = lambda self, x: {"workoutId": self.did("upload", x["workoutName"], x["estimatedDurationInSecs"])}
+            schedule_workout = lambda self, i, day: {"workoutScheduleId": self.did("schedule", i, day)}
+            push_workout_to_device = lambda self, i, dev: self.did("push", i, dev)
+            delete_workout = lambda self, i: self.did("delete", i)
+            def unschedule_workout(self, i): raise NotFoundError
+        fake = Watch(); real, magni.watch = magni.watch, lambda: fake
+        add("2026-12-24", steps=steps); add("2026-12-20", steps=steps)
+        assert magni.build(w.store, TODAY)["planned"][-1]["minutes"] == 25 and shown() == (1, True, 0), "length comes from the steps, and past runs aren't sent"
+        w.send_runs(); assert fake.log == [("upload", "Easy", 1500), ("schedule", 1, "2026-12-24"), ("push", 1, 165)] and shown() == (1, False, 0)
+        fake.log.clear(); w.send_runs(); assert not fake.log, "pressing again sends nothing"
+        w.planned({"remove": w.store.since("planned", TODAY)[0]["id"]}); add("2026-12-26", minutes=30); assert shown() == (1, True, 0)
+        w.send_runs(); assert [x[0] for x in fake.log] == ["delete", "upload", "schedule", "push"] and fake.log[0] == ("delete", 1) and fake.log[1][2] == 1800, "a changed plan replaces the old run"
+        add("2026-12-27", steps=steps); fake.broken = "schedule"; refused(w.send_runs); half = w.store.get("watch")[-1]["workout"]
+        fake.broken = None; fake.log.clear(); w.send_runs(); assert fake.log[0] == ("delete", half) and shown() == (2, False, 0), "a half-sent run is redone, not doubled"
+        add("2026-12-28", steps=steps); fake.broken = "upload"; assert "2026-12-28" in refused(w.send_runs) and shown() == (3, True, 1)
+        fake.broken = None; w.send_runs(); assert shown() == (3, False, 0)
+        w.today = lambda: TODAY + timedelta(4); assert shown() == (2, False, 0), "a run that has passed needs no new press"
+        magni.watch = real; magni.WATCH_LOGIN = Path(d) / "none"; assert "Log in" in refused(w.send_runs) and not w.state()["has"]["watch"]
+        for bad in ({**steps, "times": 99}, {**steps, "run": 0}, {"run": 5}, "x"): refused(w.planned, {"date": "2026-12-26", "sport": "Run", "title": "x", "steps": bad})
+    x = magni.garmin_workout("x", steps)["workoutSegments"][0]["workoutSteps"]
+    assert [s["stepOrder"] for s in (x[0], x[1], *x[1]["workoutSteps"], x[2])] == [1, 2, 3, 4, 5] and x[1]["numberOfIterations"] == 5 and x[1]["workoutSteps"][1]["endConditionValue"] == 60
+    x = magni.garmin_workout("x", {"warm": 0, "run": 30, "walk": 0, "times": 1, "cool": 0})["workoutSegments"][0]["workoutSteps"]
+    assert [(s["stepOrder"], s["endConditionValue"]) for s in x] == [(1, 1800)]
+
     for f, bad in ((a.note, {"text": " "}), (a.planned, {"date": "2026-12-26", "sport": "Chess", "title": "x", "minutes": 30})): refused(f, bad)
     state = magni.build(store, TODAY)
     store.set("plan", {"id": "p", "date": str(TODAY), "status": "new", "session": magni.check_session(plan, list(demo.IDS), state)})
