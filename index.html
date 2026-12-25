@@ -575,16 +575,20 @@ document.addEventListener('submit', e => {
   const d = Object.fromEntries(new FormData(e.target)), name = d.title.trim(), same = Object.keys(moves()).find(n => n.toLowerCase() === name.toLowerCase()); if (name) put(same || name, d.type, d.muscle);
 });
 
+const SPORT = { Run: 'run', Hike: 'hike', Walk: 'walk', Bike: 'ride', Ski: 'ski trip', Swim: 'swim', Strength: 'workout' };
+const drained = r => { const by = r.drained_by || [], cost = r.morning - r.score; if (!by.length || !(cost > 0)) return '';
+  return `${r.morning} this morning, minus ${cost} for ${by.length > 1 ? `your last ${by.length} sessions` : `${near(by[0].date)}'s ${SPORT[by[0].sport] || 'session'}`}. It comes back with rest.`; };
+
 const PAGES = {
   log: logPage,
 
   today() {
-    const now = S.readiness, R = S.older.recovery, r = R?.readiness || now, words = { good: ["You're recovered.", 'Train as planned.'], ok: ['Train today.', 'Keep a bit in reserve.'], low: ['Take it easy.', "You're not recovered yet."] }[now.level] || ['Good to see you.', 'No recovery score yet.'];
+    const now = S.readiness, R = S.older.recovery, r = R?.readiness || now, words = { good: ["You're recovered.", 'Train as planned.'], ok: ['Train today.', 'Keep a bit in reserve.'], low: ['Take it easy.', "You're not recovered yet."], done: ['Good work today.', { good: 'Plenty left.', ok: 'A bit left in the tank.', low: 'Rest up.' }[now.level]] }[now.drained_by?.some(d => d.date === S.today && d.points >= 5) && now.level ? 'done' : now.level] || ['Good to see you.', 'No recovery score yet.'];
     const mon = monday(S.today), days = [...Array(7)].map((_, i) => plus(mon, i)), hours = days.map(d => sum(doneOn(d).map(s => s.secs / 3600))), last = S.all[0], shape = S.shape.slice(-28), end = shape.at(-1), form = Math.round(end.fitness - end.fatigue);
     const goal = S.goals.filter(g => g.by && g.by >= S.today).sort((a, b) => a.by < b.by ? -1 : 1)[0], left = goal && Math.round((date(goal.by) - date(S.today)) / DAY), todo = plannedOn(S.today), w = S.weights;
     const usual = k => r.ranges[k] && `Usually ${r.ranges[k].join(' to ')}`;
     return title(full(S.today), ...words, [r.score != null && !R && `Readiness ${r.score} of 100`, r.sleep && !R && `Slept ${hm(r.sleep)}`, R ? `Recovery numbers are from ${dated(R.until)}, the last day Garmin has` : !r.level && 'The score needs last night plus about a week of history']) + `<div class="grid">
-      ${card('c3 r2', 'Readiness', R ? short(R.until) : { good: 'Good', ok: 'So-so', low: 'Low' }[r.level], ring([[(r.score || 0) / 100, 'var(--ink)']], r.score ?? '–', 'of 100') + `<p class="note" style="text-align:center;margin-bottom:12px">Magni's own estimate. 75 is a normal day.</p>
+      ${card('c3 r2', 'Readiness', R ? short(R.until) : { good: 'Good', ok: 'So-so', low: 'Low' }[r.level], ring([[(r.score || 0) / 100, 'var(--ink)']], r.score ?? '–', 'of 100') + `<p class="note" style="text-align:center;margin-bottom:12px">${drained(r) || "Magni's own estimate. 75 is a normal day."}</p>
         <div class="boxes push">${[['HRV', r.hrv && `${r.hrv} ms`, usual('hrv')], ['Resting heart rate', r.rhr && `${r.rhr} bpm`, usual('rhr')], ['Sleep', r.sleep && hm(r.sleep), 'Aim for 8h'], ['Form', (form > 0 ? '+' : '') + form, 'Fitness minus fatigue']].map(([a, b, c]) => `<div title="${c || ''}"><span>${a}</span><b class="num">${b || '–'}</b></div>`).join('')}</div>`)}
       ${body('c6 r2')}
       ${card('c3', 'This week', plural(sum(days.map(d => doneOn(d).length)), 'session'), `<div class="big num">${sum(hours).toFixed(1)}<small>hours</small></div><div class="push" style="padding-top:8px">${chart('Hours trained each day this week', bars(hours.map(h => [[h, 'var(--ink)']]), days.map(d => weekday(d)[0]), ([v], i) => `<b>${v[0] ? hm(v[0]) : 'Rest'}</b><br>${day(days[i])}`, 116), ['Day', 'Hours'], days.map((d, i) => [day(d), hm(hours[i])]))}</div>`)}

@@ -267,6 +267,14 @@ def main():
     b.apis = lambda: (None, hevy); refused(b.load, text); Fake.events = []; b.sync()
     assert len(b.store.since("hevy", "2000-01-01")) == len(list(Fake.data.workouts())), "adding a key later replaces the file, without copies"
 
+    # readiness: the night sets it, training drains it, rest brings it back
+    nights = {str(TODAY - timedelta(i)): {"sleep": 8, "hrv": 60 + i % 3, "rhr": 50 + i % 2} for i in range(15)}
+    hard = {"load": 160, "end": 1e6, "sport": "Hike", "date": str(TODAY), "name": "Oslo - Hike"}; after = lambda h, *s: magni.readiness(nights, TODAY, s, 1e6 + h * 3600)
+    fresh = after(0); assert fresh["score"] == fresh["morning"] == magni.readiness(nights, TODAY)["score"] and fresh["drained_by"] == []
+    assert after(0, hard)["score"] == fresh["score"] - 40 and after(12, hard)["score"] == fresh["score"] - 20 and after(0, hard)["morning"] == fresh["score"] and after(96, hard) == fresh
+    assert after(0, hard)["level"] == "low" and after(0, hard)["drained_by"] == [{"sport": "Hike", "date": str(TODAY), "points": 40}], "no names: this goes to Claude"
+    assert after(0, *[hard] * 9)["score"] == fresh["score"] - 60 and magni.readiness({}, TODAY, [hard], 1e6)["score"] is None
+
     # fatigue: hard sets and time on your legs add to it, and it halves every HALF hours
     hour, day0 = 3600, 1.79e9; main = lambda e: {"Bench Press (Barbell)": "chest", "Mystery": "other"}[e["title"]]
     gym = lambda n, kind="normal", title="Bench Press (Barbell)", **k: {"id": "g", "name": "Push", "date": "2026-09-21", "type": "lift", "sport": "Strength", "secs": 3600, "load": 90, "end": day0, "exercises": [{"title": title, "sets": [["warmup", 40, 8, None]] + [[kind, 80, 5, None]] * n}], **k}

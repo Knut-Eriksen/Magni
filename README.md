@@ -32,6 +32,10 @@ You don't need Hevy for any of this. If you log the same workout in both, Magni'
 
 The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `magni.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
 
+### Readiness
+
+Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `magni.py`.
+
 ### Hevy without Pro
 
 In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies, and leaves workouts logged in Magni alone. Sessions from Mimir can be copied, but not saved to Hevy.
