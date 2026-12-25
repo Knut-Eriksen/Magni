@@ -267,6 +267,39 @@ def main():
     b.apis = lambda: (None, hevy); refused(b.load, text); Fake.events = []; b.sync()
     assert len(b.store.since("hevy", "2000-01-01")) == len(list(Fake.data.workouts())), "adding a key later replaces the file, without copies"
 
+    # workouts logged in Magni itself
+    m = magni.App(magni.Store(":memory:"), today=lambda: TODAY); m.apis = lambda: (garmin, None); m.sync(); m.load(text)
+    at = datetime(2026, 12, 18, 17, 32).astimezone().timestamp(); count = len(magni.build(m.store, TODAY)["all"])
+    bench = lambda *sets: {"title": "Bench Press (Barbell)", "note": "Felt good", "sets": list(sets)}
+    logged = lambda **k: {"id": "ab" * 12, "name": "Push", "note": "secret", "start": at, "end": at + 3300, "exercises": [bench(["warmup", 40, 8, None], ["normal", 85, 5, None])], **k}
+    m.workout(logged()); m.workout(logged())
+    f = magni.build(m.store, TODAY); push = next(x for x in f["all"] if x["id"] == "ab" * 12)
+    assert len(f["all"]) == count and push["source"] == "Magni and Garmin" and push["vol"] == 425, "a retry adds no copy, and Magni's version replaces Hevy's"
+    assert push["hr"] and f["last"]["Bench Press (Barbell)"] == "85 kg × 5" and f["exercises"]["Bench Press (Barbell)"]["last"] == [["warmup", 40, 8, None], ["normal", 85, 5, None]]
+    m.load(text); assert len(m.store.since("magni", "0")) == 1, "a Hevy import leaves Magni's workouts alone"
+    later = lambda i, *sets, **k: logged(id=f"{i:024x}", start=at + i * 86400, end=at + i * 86400 + 60, exercises=[bench(*sets)], **k)
+    m.workout(later(2, ["normal", 90, 5, None])); m.workout(later(3, ["normal", 80, 5, None])); m.workout(later(1, ["normal", 92.5, 1, None]))
+    prs = lambda: {x["id"][-1]: x["prs"] for x in magni.build(m.store, TODAY)["all"] if str(x["id"]).startswith("0" * 20)}
+    assert prs() == {"1": [["Bench Press (Barbell)", "Heaviest", 92.5]], "2": [["Bench Press (Barbell)", "Estimated max", 105.0]], "3": []}, "records follow the dates, not the order of arrival"
+    m.workout({"remove": f"{1:024x}"}); assert prs()["2"][0][1:] == ["Heaviest", 90]
+    m.workout(later(4, ["normal", 60, 5, None], name="Edited")); m.workout(later(4, ["failure", 61, 6, None], name="Edited twice"))
+    assert [x["name"] for x in magni.build(m.store, TODAY)["log"]][0] == "Edited twice"
+    hang = {"title": "Dead hang", "type": "duration", "muscle": "forearms", "sets": [["normal", None, None, 45]]}
+    m.workout(logged(id="cd" * 12, start=at + 3 * 86400 + 9000, end=at + 3 * 86400 + 9600, exercises=[hang])); f = magni.build(m.store, TODAY)
+    assert f["exercises"]["Dead hang"]["timed"] and dict(f["muscles"])["forearms"] == 1 and "Dead hang" not in f["maxes"]
+    m.store.set("templates", {"x1": {"title": "Bench Press (Barbell)", "type": "weight_reps", "muscle": "chest"}}); f = magni.build(m.store, TODAY)
+    assert f["exercises"]["Dead hang"]["muscle"] == "forearms" and dict(f["muscles"])["chest"], "new Hevy ids don't break exercises already logged"
+    assert "Dead hang" in refused(lambda: magni.routine({"title": "", "why": "", "exercises": [{"exercise": "Dead hang"}]}, m.store.get("templates")))
+    told = json.dumps(magni.brief(f)); assert "Edited twice" in told and "secret" not in told and "Felt good" not in told
+    kept = len(m.store.since("magni", "0")); one = ["normal", 80, 5, None]
+    for bad in ({"id": "../x"}, {"id": None}, {"name": " "}, {"start": at + 9e4}, {"end": at + 9e5}, {"start": float("nan")}, {"start": "x"}, {"end": 9e11, "start": 9e11 - 5}, {"exercises": []}, {"exercises": "x"}, {"exercises": [bench()]},
+                {"exercises": [bench(["normal", -1, 5, None])]}, {"exercises": [bench(["normal", float("nan"), 5, None])]}, {"exercises": [bench(["normal", 80, 5.5, None])]}, {"exercises": [bench(["normal", 80, True, None])]},
+                {"exercises": [bench(["normal", 80, None, None])]}, {"exercises": [bench(["best", 80, 5, None])]}, {"exercises": [bench(["normal", 80, 5])]}, {"exercises": [{"title": "", "sets": [one]}]},
+                {"exercises": [{"title": "New", "type": "magic", "muscle": "chest", "sets": [one]}]}, {"exercises": [{"title": "New", "type": "duration", "muscle": [], "sets": [one]}]}, {"note": 5}, {"note": "x" * 2001}):
+        refused(m.workout, logged(**{"id": "ef" * 12, **bad}))
+    assert len(m.store.since("magni", "0")) == kept and "New" not in magni.build(m.store, TODAY)["exercises"], "a bad workout changes nothing"
+    late = magni.build(m.store, date(2027, 8, 1)); assert late["older"]["strength"]["until"] == "2026-12-22" and late["log"]
+
     # the web server refuses other sites
     site, base = serve(magni.handler(demo.app(TODAY)))
     def hit(path, data=None, **headers):
@@ -281,6 +314,9 @@ def main():
     assert hit("/api/state", Host="100.64.0.9:4747") == 403 and hit("/api/state", Host="localhost.evil.example:" + port) == 403
     magni.NAMES.add("100.64.0.9")
     assert hit("/api/state", Host="100.64.0.9:4747") == 200 and hit("/api/sync", {"a": 1}, Host="100.64.0.9:4747", Origin="http://100.64.0.9:4747", **js) == 200
+    big = {"id": "ab" * 12, "name": "Big", "start": 1.79e9, "end": 1.79e9 + 3600, "exercises": [{"title": "Plank", "note": "x" * 300, "sets": [["normal", None, None, 60]] * 40}] * 30}
+    assert hit("/api/workout", big, **js) == 200 and hit("/api/workout", {**big, "exercises": []}, **js) == 400 and hit("/api/workout", big, Origin="https://evil.example", **js) == 403
+    with urllib.request.urlopen(base + "/sw.js") as r: assert "javascript" in r.headers["Content-Type"] and "worker-src 'self'" in r.headers["Content-Security-Policy"]
     assert hit("/api/sync", {"a": 1}, Content_Type="text/plain") == 400 and hit("/api/goal", [1], **js) == 400
 
     # the settings file is private

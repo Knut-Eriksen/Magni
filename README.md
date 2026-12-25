@@ -1,6 +1,6 @@
 # Magni
 
-A private training dashboard for one person. It runs on your Mac or your Raspberry Pi, pulls data from Garmin and Hevy, and has a coach called Mimir that uses Claude.
+A private training dashboard for one person. It runs on your Mac or your Raspberry Pi, logs your lifting, pulls data from Garmin and Hevy, and has a coach called Mimir that uses Claude.
 
 ## Start
 
@@ -18,9 +18,19 @@ Starting Magni creates `settings.env`. Paste each key after its `=` sign, save, 
 
 Each one is optional. The first Garmin update fetches all your workouts and a year of daily numbers, and can take a minute.
 
+### Log your lifting
+
+Press the plus button. Start Mimir's session, repeat an earlier workout, or start empty. Kg and reps are filled in from last time. Mark each set as done to save it and start the rest timer. Tap a set's number to make it a warm-up, drop or failure set, or to remove it.
+
+Everything is kept on your phone first. A finished workout waits there until Magni has saved it, so a bad signal costs you nothing. An unfinished workout is only on the phone you started it on.
+
+Over HTTPS (see Cloudflare below), Magni also keeps the screen on and opens without signal. Over plain `http://` it can't: turn off auto-lock while you train, and open the page before you lose signal. The rest timer can't ring while the phone is locked.
+
+You don't need Hevy for any of this. If you log the same workout in both, Magni's version counts.
+
 ### Hevy without Pro
 
-In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies. Sessions from Mimir can be copied, but not saved to Hevy.
+In Hevy, go to Profile > Settings > Export & Import Data > Export Data > Export Workouts, with the app in English. Save the file and press "Import from Hevy" on the Strength page. Import a fresh file whenever you want newer sets: it updates your history without making copies, and leaves workouts logged in Magni alone. Sessions from Mimir can be copied, but not saved to Hevy.
 
 ### Runs on your watch
 
@@ -37,14 +47,15 @@ This uses [garminconnect](https://github.com/cyberjunky/python-garminconnect), w
 
 ## Pages
 
-Home, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What Mimir knows. Readiness, training load, race times and estimated maxes are Magni's own estimates.
+Home, Log a workout, Health, Workouts, Workout analyzer, Strength, Plan, Goals, Year and What Mimir knows. Readiness, training load, race times and estimated maxes are Magni's own estimates.
 
 ## Where things go
 
 - Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
 - `data/garmin-login` can change your Garmin account, so keep that folder and its backups private. Your password is never saved. Delete the folder to turn sending off.
 - Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see Cloudflare below). Garmin's workout names can include the town, and stay in Magni. Coordinates and profile details are never stored: opening a workout reads heart rate, distance and height from its file, nothing else.
-- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight is never sent, and nothing goes to Claude otherwise.
+- Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
+- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
 - Nothing is written to Hevy until you press "Save to Hevy". Nothing is sent to Garmin until you press "Send runs to watch".
 
 ## Deploy to the Pi
@@ -85,9 +96,11 @@ Open `http://<tailscale-ip>:4747` or `http://raspberrypi:4747` with Tailscale on
 3. Open the address in a private window. Continue only if Cloudflare asks you to log in.
 4. On the Pi, add `MAGNI_DOMAIN=<hostname>` to `~/Magni/.env` and run `docker compose up -d`. Until then Magni refuses the address.
 
+If a workout stays on "Waiting to send" although you're online, your Cloudflare login has probably run out. Reload the page and log in: the workout is still there.
+
 ## Files
 
-`magni.py` is the server, sync, maths and coach. `index.html` is the page. `demo.py` makes the demo data. `mockup.html` is the original design.
+`magni.py` is the server, sync, maths and coach. `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `mockup.html` is the original design.
 
 Check everything with `.venv/bin/python test_magni.py`. It uses fake services and never touches your accounts.
 

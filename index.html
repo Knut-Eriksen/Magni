@@ -118,6 +118,18 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 .form { display: grid; gap: 12px; } .form label { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
 .form input, .form select { font: inherit; font-size: 16px; color: #fff; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); width: 100%; min-width: 0; } .form option { color: var(--dark); background: #fff; }
 [hidden] { display: none !important; }
+html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-action: manipulation; } button { user-select: none; -webkit-user-select: none; }
+.wname { display: block; width: 100%; font-size: clamp(26px, 3vw, 38px); font-weight: 500; letter-spacing: -.025em; padding: 0 0 4px; margin-bottom: 14px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.name { font-size: 17px; font-weight: 600; text-align: left; padding: 4px 0; flex: 1; min-width: 0; overflow-wrap: anywhere; } .lift .head { flex-wrap: nowrap; }
+.sets { display: grid; grid-template-columns: 44px minmax(0, 1fr) 76px 64px 52px; gap: 7px 8px; align-items: center; } .sets.timed { grid-template-columns: 44px minmax(0, 1fr) 148px 52px; } .sets > small { font-size: 12px; color: var(--ink-3); text-align: center; }
+.sets input { width: 100%; height: 44px; font-size: 18px; text-align: center; border-radius: 11px; border: 1px solid var(--line); background: var(--fill); font-variant-numeric: tabular-nums; } .sets input::placeholder { color: var(--ink-3); } .was { text-align: center; font-size: 14px; color: var(--ink-2); }
+.over { position: relative; display: inline-grid; place-items: center; } .over select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; color: var(--dark); background: #fff; } .over:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.tag { height: 44px; border-radius: 11px; font-weight: 600; background: var(--fill); } .tag.warmup { color: var(--warn); } .tag.dropset { color: var(--violet); } .tag.failure { color: var(--other); }
+.tick { height: 44px; border-radius: 11px; border: 1px solid var(--line); font-size: 19px; color: rgba(255, 255, 255, .55); transition: transform .12s ease-out; } .tick:active { transform: scale(.94); } .tick[aria-pressed=true] { background: var(--good); border-color: var(--good); color: var(--dark); font-weight: 700; }
+.line { width: 100%; margin-top: 12px; font-size: 16px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line); background: none; } .line::placeholder { color: var(--ink-3); }
+.row.move { grid-template-columns: 1fr auto; min-height: 52px; } .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 20px; }
+.rest { position: fixed; right: 24px; bottom: 20px; width: min(400px, calc(100vw - 20px)); padding: 10px 12px 12px; z-index: 6; background: rgba(14, 22, 38, .88); } .rest > div:first-child { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; } .rest b { flex: 1; font-size: 24px; font-weight: 500; } .rest .btn { min-height: 44px; } .resting main { padding-bottom: 130px; }
+@media (max-width: 640px) { .rest { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } .resting main { padding-bottom: 210px; } .sets { grid-template-columns: 40px minmax(0, 1fr) 70px 58px 50px; gap: 7px 6px; } }
 </style>
 </head>
 <body>
@@ -142,6 +154,7 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 <nav class="nav glass" aria-label="Pages">
   <div class="logo" aria-label="Magni"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V5l8 8 8-8v15"/></svg></div>
   <a href="#today" aria-label="Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg><span aria-hidden="true">Home</span></a>
+  <a href="#log" aria-label="Log a workout"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/></svg><span aria-hidden="true">Log a workout</span></a>
   <a href="#health" aria-label="Health"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"/><path d="M7 11.5h2.5L11 9l2 4.5 1.3-2H17"/></svg><span aria-hidden="true">Health</span></a>
   <a href="#workouts" aria-label="Workouts"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="5" r="1.8"/><path d="m7 11 3-2.8 3.4 1.3L11.5 14l3 2.6L13 21M11.5 14 9.5 17 5.5 17.5M13.4 9.5l1.8 2.3h3"/></svg><span aria-hidden="true">Workouts</span></a>
   <a href="#session" aria-label="Workout analyzer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h2.5L8 7l3 8 1.5-3"/><circle cx="16" cy="14.5" r="3.5"/><path d="m18.6 17.1 2.4 2.4"/></svg><span aria-hidden="true">Workout analyzer</span></a>
@@ -157,6 +170,8 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
   <div class="top"><span class="demo" id="status" role="status">Loading…</span><button class="btn quiet small" id="sync" hidden>Update</button><button class="btn small" id="openCoach">Ask Mimir</button><button class="btn quiet small" id="import" data-import hidden>Import from Hevy</button><input type="file" id="file" accept=".csv,text/csv" hidden aria-label="Hevy export file"></div>
   <div id="page" tabindex="-1" style="outline:0"></div>
 </main>
+
+<div class="rest glass" id="rest" role="timer" aria-label="Rest" hidden><div><b class="num" id="restLeft"></b><button class="btn quiet small" data-do="rest" data-by="-15" aria-label="15 seconds less">−15</button><button class="btn quiet small" data-do="rest" data-by="15" aria-label="15 seconds more">+15</button><button class="btn small" data-do="rest" data-by="0">Skip</button></div><div class="bar"><i id="restBar"></i></div></div>
 
 <aside class="coach glass" id="coach" role="dialog" aria-label="Mimir, your coach">
   <div class="head" style="margin:0"><h2>Mimir</h2><button class="btn quiet" id="closeCoach">Close</button></div>
@@ -273,17 +288,17 @@ const planCard = () => {
   const { session: p, status } = S.plan;
   return `<div class="head"><h2>Today: ${esc(p.title)}</h2><span class="note">About ${p.minutes} min</span></div>
     <div class="rows">${p.exercises.map(e => `<div><span>${esc(e.exercise)}<small>${[e.last && `Last best: ${esc(e.last)}`, esc(e.note)].filter(Boolean).join('. ')}</small>${e.heavy ? '<small class="behind">! Heavier than your estimated max suggests. Check it first.</small>' : ''}</span><span class="num right">${work(e)}</span></div>`).join('')}</div>
-    <div class="actions">${!S.demo && !S.has.hevy ? '<button class="btn" data-copy>Copy session</button>' : `<button class="btn" data-save="${esc(S.plan.id)}" ${status === 'saved' || syncing === 'save' ? 'disabled' : ''}>${syncing === 'save' ? 'Saving…' : status === 'saved' ? `✓ Saved to Hevy${S.demo ? ' (demo)' : ''}` : status === 'unsure' ? 'Save again' : 'Save to Hevy'}</button>`}<button class="btn quiet" data-ask="Make today's session shorter.">Make it shorter</button></div>
+    <div class="actions"><button class="btn" data-do="plan">Start workout</button>${!S.demo && !S.has.hevy ? '<button class="btn quiet" data-copy>Copy session</button>' : `<button class="btn quiet" data-save="${esc(S.plan.id)}" ${status === 'saved' || syncing === 'save' ? 'disabled' : ''}>${syncing === 'save' ? 'Saving…' : status === 'saved' ? `✓ Saved to Hevy${S.demo ? ' (demo)' : ''}` : status === 'unsure' ? 'Save again' : 'Save to Hevy'}</button>`}<button class="btn quiet" data-ask="Make today's session shorter.">Make it shorter</button></div>
     ${status === 'unsure' ? '<p class="note" style="margin-top:10px">Hevy never confirmed the last save. Check your routines there first, or you may get two copies.</p>' : ''}
     <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"><h2>Why this session</h2><p style="color:var(--ink-2);max-width:62ch;margin-top:4px">${esc(p.why)}</p></div>`;
 };
 
 const setup = () => {
   const need = [['garmin', 'Garmin key', 'https://connect.garmin.com/app/settings/personalApiToken'], ['claude', 'Claude key', 'https://platform.claude.com/settings/keys']].filter(([k]) => S.demo || !S.has[k]);
-  const lifting = S.demo || !(S.has.hevy || S.imported);
+  const lifting = S.demo || !(S.has.hevy || S.imported || S.log.length);
   if (!need.length && !lifting) return '';
   return `<section class="card glass setup"><h2>${S.demo ? 'Connect your own data' : 'Still to connect'}</h2>
-    ${lifting ? '<p><b>Lifting:</b> in Hevy, go to Profile, Settings, Export & Import Data, then Export Workouts. Save the file and press Import from Hevy on the Strength page. Import a fresh file whenever you want newer sets.</p><p>With Hevy Pro you can skip the files and add a <a href="https://developers.hevy.com/api-key" target="_blank" rel="noreferrer">Hevy key</a> instead.</p>' : ''}
+    ${lifting ? '<p><b>Lifting:</b> log it here with the plus button. To bring your history from Hevy, go to Profile, Settings, Export & Import Data, then Export Workouts. Save the file and press Import from Hevy on the Strength page. Import a fresh file whenever you want newer sets.</p><p>With Hevy Pro you can skip the files and add a <a href="https://developers.hevy.com/api-key" target="_blank" rel="noreferrer">Hevy key</a> instead.</p>' : ''}
     ${need.length ? `<p><b>Keys:</b> open settings.env in the Magni folder (in data on the Pi), paste each key after its = sign, save, and reload this page.</p><p class="links">${need.map(([, n, u]) => `<a href="${u}" target="_blank" rel="noreferrer">${n}</a>`).join('')}</p>` : ''}</section>`;
 };
 
@@ -308,7 +323,213 @@ const BODY = [[['shoulders', 19, 48, 7, 8], ['chest', 8.5, 56, 8, 7], ['abdomina
   [['traps', 0, 42, 8, 6], ['shoulders', 19, 48, 7, 8], ['upper_back', 8.5, 56, 8, 7], ['lats', 10, 73, 7, 10], ['lower_back', 0, 88, 7, 8], ['triceps', 24, 66, 4.5, 10], ['forearms', 28, 89, 4, 11], ['glutes', 8.500, 106, 8.500, 8], ['hamstrings', 9, 134, 7, 18], ['calves', 9, 170, 6, 17]]];
 const figure = sets => { const most = Math.max(1, ...Object.values(sets)); return `<svg viewBox="0 8 138 198" role="img" aria-label="Sets per muscle, front and back" style="width:100%;max-height:430px;margin:auto 0">${BODY.map((side, k) => `<g transform="translate(${34 + 70 * k} 0)"><ellipse cy="22" rx="8" ry="10.500" fill="rgba(255,255,255,.22)"/>${side.map(([m, x, y, rx, ry]) => (x ? [-x, x] : [0]).map(cx => `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity="${sets[m] ? .32 + .66 * sets[m] / most : .15}"><title>${cap(m)}: ${plural(sets[m] || 0, 'set')}</title></ellipse>`).join('')).join('')}<text y="202" text-anchor="middle" fill="#fff" font-size="9">${k ? 'Back' : 'Front'}</text></g>`).join('')}</svg>`; };
 
+/* ---------- logging a workout: everything is kept on the phone until Magni has answered ---------- */
+const KIND = { normal: 'Normal set', warmup: 'Warm-up', dropset: 'Drop set', failure: 'To failure' }, REST = 120, secsNow = () => Date.now() / 1000;
+const MOVES = { weight_reps: 'Weight and reps', bodyweight_reps: 'Bodyweight', bodyweight_assisted_reps: 'Assisted (kg is the help)', duration: 'Time' };
+const MUSCLE = ['chest', 'lats', 'upper_back', 'shoulders', 'traps', 'biceps', 'triceps', 'forearms', 'abdominals', 'lower_back', 'glutes', 'quadriceps', 'hamstrings', 'calves', 'other'];
+let draft = null, picking = null, look = '', finished = '', stuck = '', carry = '', flushing = false, again = false, saved = false, follow = [], sound, lock, locking = false;
+
+const shelf = k => `magni.${k}${S.demo ? '.demo' : ''}`; // the demo must never send off or swallow a real workout
+const kept = k => { try { return JSON.parse(localStorage.getItem(shelf(k))); } catch { return null; } };
+const keep = (k, v) => { try { v == null ? localStorage.removeItem(shelf(k)) : localStorage.setItem(shelf(k), JSON.stringify(v)); return true; } catch { return false; } };
+const outbox = () => kept('outbox') || [];
+const keepDraft = () => { if (!keep('draft', draft)) note = "This phone can't store the workout. Keep this page open until it's finished and sent."; };
+
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return n >= 0 && n < 1e5 ? n : null; }; // Norwegian keyboards type a comma
+const setText = ([, w, r, t]) => r ? w ? `${+(+w).toFixed(2)} × ${r}` : `${r} reps` : t ? mmss(t) : '–';
+const markText = ([, k, v]) => k === 'Longest' ? mmss(v) : k === 'Most reps' ? `${v} reps` : `${+v.toFixed(2)} kg`;
+const counts = s => s.done && (s.reps || s.secs);
+const lifts = () => { const waiting = outbox(); return [...waiting.map(w => ({ ...w, date: iso(new Date(w.start * 1000)), source: 'Magni', waiting: true })), ...S.log.filter(l => !waiting.some(w => w.id === l.id))].sort((a, b) => b.start - a.start); };
+const moves = () => { const own = {}; for (const e of [...outbox(), draft].flatMap(w => w?.exercises || [])) if (e.type) own[e.title] = { type: e.type, muscle: e.muscle, timed: e.type === 'duration', best: {}, last: [] }; return { ...own, ...S.exercises }; };
+const lastSets = title => lifts().find(w => w.id !== draft?.id && (!draft || w.start < draft.start) && w.exercises.some(e => e.title === title))?.exercises.find(e => e.title === title).sets || (draft?.edit ? [] : S.exercises[title]?.last || []);
+const sameSet = (e, j, last) => last.filter(s => s[0] === e.sets[j].kind)[e.sets.slice(0, j).filter(s => s.kind === e.sets[j].kind).length]; // the second warm-up belongs with last time's second warm-up
+const loose = ([kind, w, r, t], done = false) => ({ kind, kg: w, reps: r, secs: t, done });
+const move = (title, sets, more) => { const m = moves()[title] || {}; return { title, timed: !!m.timed, note: '', rest: REST, sets: sets.length ? sets : [loose(['normal', null, null, null])], ...(S.exercises[title] ? {} : { type: m.type, muscle: m.muscle }), ...more }; };
+
+function begin(name, exercises, more) {
+  if (draft) note = 'You already have a workout going. Finish or discard it first.';
+  else {
+    draft = { id: [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''), name, note: '', start: secsNow(), exercises, ...more };
+    note = finished = look = ''; picking = null; keepDraft(); navigator.storage?.persist?.();
+  }
+  if (location.hash === '#log') { paint(); scrollTo(0, 0); } else { carry = note; location.hash = 'log'; }
+}
+const beginPlan = () => begin(S.plan.session.title, S.plan.session.exercises.map(e => move(e.exercise, [...Array(e.sets)].map(() => loose(['normal', e.weight_kg, e.reps, e.seconds])), { timed: !!e.seconds, rest: e.rest_seconds || REST, tip: e.note })));
+const repeat = w => begin(w.name, w.exercises.map(e => { const m = move(e.title, e.sets.map(s => loose(s))), last = lastSets(e.title); m.sets = m.sets.map((s, j) => loose(sameSet(m, j, last) || [s.kind, s.kg, s.reps, s.secs])); return m; }));
+const change = w => begin(w.name, w.exercises.map(e => move(e.title, e.sets.map(s => loose(s, true)), { note: e.note || '' })), { id: w.id, note: w.note || '', start: w.start, end: w.end, edit: true });
+
+function finish() {
+  const all = draft.exercises.flatMap(e => e.sets), left = all.filter(s => !counts(s)).length;
+  if (left === all.length) { note = 'Mark at least one set as done first.'; return paint(); }
+  if (left && !confirm(`${plural(left, 'set')} not marked as done will be left out. ${draft.edit ? 'Save' : 'Finish'} anyway?`)) return;
+  const last = Math.max(0, ...all.map(s => s.at || 0)), now = secsNow(), end = draft.edit ? draft.end : Math.min(draft.start + 86400, Math.max(draft.start + 1, last && now - last > 1800 ? last : now)); // forgot to press Finish: stop at the last set
+  const w = { id: draft.id, rev: Date.now(), name: draft.name.trim() || 'Workout', note: draft.note, start: draft.start, end,
+    exercises: draft.exercises.map(e => ({ title: e.title, note: e.note, type: e.type, muscle: e.muscle, sets: e.sets.filter(counts).map(s => [s.kind, s.kg, s.reps, s.secs]) })).filter(e => e.sets.length) };
+  if (!keep('outbox', [...outbox().filter(x => x.id !== w.id), w])) { note = "This phone has no room to store the workout, so it isn't finished yet. Free some space and try again."; return paint(); }
+  finished = w.id; draft = null; note = ''; keepDraft(); paint(); scrollTo(0, 0); flush();
+}
+
+async function flush() { // sends what's waiting. A workout only leaves the phone once Magni has saved that exact version
+  if (flushing) { again = true; return; }
+  if (!S || !outbox().length) return;
+  flushing = true; stuck = '';
+  for (const w of outbox()) {
+    const e = await send('/api/workout', w);
+    if (e) stuck = e; else { const rest = outbox().filter(x => x.id !== w.id || x.rev !== w.rev); keep('outbox', rest.length ? rest : null); }
+  }
+  flushing = false; render();
+  if (again) { again = false; flush(); }
+}
+async function refresh() { // back online: swap the saved copy for live data
+  try { const r = await fetch('/api/state'); if (!r.ok || r.headers.get('X-Saved')) return; S = await r.json(); saved = false; note = ''; render(); } catch { /* still away */ }
+}
+const retry = async () => { if (!S || document.hidden) return; if (saved) await refresh(); flush(); };
+setInterval(retry, 30000); addEventListener('online', retry);
+document.addEventListener('visibilitychange', () => { retry(); wake(); });
+addEventListener('storage', e => { if (S && e.key === shelf('draft')) { draft = kept('draft'); render(); } }); // the same workout open in two tabs
+
+async function wake() { // only browsers on HTTPS can do this
+  const want = draft && !draft.edit && location.hash === '#log' && !document.hidden;
+  if (!want) { lock?.release(); lock = null; } else if (navigator.wakeLock && !locking && (!lock || lock.released)) {
+    locking = true; try { lock = await navigator.wakeLock.request('screen'); } catch { /* low battery */ } locking = false;
+  }
+}
+const unmute = () => { try { sound ||= new AudioContext(); sound.resume(); } catch { /* no sound, the bar still shows it */ } }; // phones only allow sound after a tap
+function beep() {
+  navigator.vibrate?.([200, 100, 200]);
+  if (sound?.state === 'running') [0, .25, .5].forEach(t => { const o = sound.createOscillator(), g = sound.createGain(), at = sound.currentTime + t; o.frequency.value = 880; g.gain.setValueAtTime(.3, at); g.gain.exponentialRampToValueAtTime(.001, at + .2); o.connect(g).connect(sound.destination); o.start(at); o.stop(at + .2); });
+}
+function tick() {
+  const r = draft?.rest, bar = $('#rest'); bar.hidden = !r || location.hash !== '#log'; document.body.classList.toggle('resting', !bar.hidden);
+  if ($('#elapsed') && draft) $('#elapsed').textContent = mmss(secsNow() - draft.start);
+  if (!r) return;
+  const left = r.until - secsNow();
+  $('#restLeft').textContent = left > 0 ? mmss(Math.ceil(left)) : 'Next set'; $('#restBar').style.width = `${Math.max(0, Math.min(1, left / r.len)) * 100}%`;
+  if (left <= 0 && !r.rang) { r.rang = true; keepDraft(); if (left > -5) beep(); }
+}
+setInterval(tick, 250);
+const paint = () => { document.activeElement?.blur?.(); render(); };
+
+function pickPage() {
+  const all = moves(), names = Object.keys(all).sort((a, b) => (all[b].date || '').localeCompare(all[a].date || '') || a.localeCompare(b)), swap = picking.swap != null;
+  return title('Log', swap ? `Swap ${esc(draft.exercises[picking.swap].title)}.` : 'Add an exercise.', '', []) + `<div class="grid"><section class="card glass c7">
+    <div class="ask" style="margin:0 0 10px"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Find an exercise" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="unpick">Cancel</button></div>
+    ${names.map(n => `<button class="row move" data-do="pick" data-name="${esc(n)}"><span>${esc(n)}<small>${cap(all[n].muscle)}${all[n].date ? `, last ${short(all[n].date)}` : ''}</small></span><span class="num right">${all[n].last?.length ? setText(best(all[n].last)) : ''}</span></button>`).join('') || empty('No exercises yet. Make your first one here.')}</section>
+    <section class="card glass c5"><form class="form" id="moveForm"><h2>New exercise</h2><label>Name<input name="title" required maxlength="100" autocomplete="off"></label><label>Type<select name="type">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label><label>Main muscle<select name="muscle">${MUSCLE.map(m => `<option value="${m}">${cap(m)}</option>`).join('')}</select></label><button class="btn">Add it</button></form></section></div>`;
+}
+const best = sets => [...sets].sort((a, b) => (b[0] !== 'warmup') - (a[0] !== 'warmup') || (b[1] || 0) - (a[1] || 0) || (b[2] || b[3] || 0) - (a[2] || a[3] || 0))[0];
+
+function lookPage() {
+  const m = moves()[look] || { best: {} }, seen = lifts().flatMap(w => w.exercises.filter(e => e.title === look).map(e => ({ w, e }))), tops = seen.map(({ w, e }) => [w.date, best(e.sets)]).filter(x => x[1][1]).reverse();
+  return title('Exercise', esc(look), '', [cap(m.muscle || 'other'), plural(seen.length, 'workout')]) + `<div class="actions" style="margin:-6px 0 12px"><button class="btn small" data-do="unlook">${draft ? 'Back to the workout' : 'Back'}</button></div><div class="grid">
+    ${card('c5', 'Your best', '', Object.keys(m.best).length ? facts(Object.entries(m.best).map(([k, v]) => [k, markText([, k, v])])) : empty('No records for this one yet.'))}
+    ${tops.length > 1 ? card('c7', 'Heaviest set each time', `Last ${tops.length}`, chart(`${look}, heaviest set each time`, trend(tops.map(t => t[1][1]), tops.map(t => short(t[0])), (v, i) => `${setText(tops[i][1])}`, { H: 120 }), ['Day', 'kg'], tops.map(t => [short(t[0]), t[1][1]]))) : ''}
+    ${card('c12', 'Every time', '', facts(seen.map(({ w, e }) => [dated(w.date), e.sets.map(setLine).join(', '), [esc(w.name), esc(e.note)].filter(Boolean).join('. ')])).replace(/class="num right"/g, 'class="num right" style="white-space:normal;font-weight:500"') )}</div>`;
+}
+const setLine = s => (s[0] === 'normal' ? '' : `${{ warmup: 'W', dropset: 'D', failure: 'F' }[s[0]]} `) + setText(s);
+
+function workoutPage() {
+  const box = (i, j, f, label, v) => `<input data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${label}, set ${j + 1}" value="${v ?? ''}" placeholder="–">`;
+  return `<p class="eyebrow">${draft.edit ? `Changing ${day(iso(new Date(draft.start * 1000)))}` : `Workout, <b class="num" id="elapsed">${mmss(secsNow() - draft.start)}</b>`}</p>
+    <label class="sr" for="wname">Workout name</label><input class="wname" id="wname" data-f="name" maxlength="80" autocomplete="off" enterkeyhint="done" value="${esc(draft.name)}">
+    ${!isSecureContext && !draft.edit ? '<p class="sub">The screen may turn off between sets. Magni can only stop that over HTTPS: the README shows how.</p>' : ''}
+    ${draft.edit ? `<section class="card glass" style="margin-bottom:12px"><div class="form" style="grid-template-columns:1fr 110px"><label>Started<input type="datetime-local" data-f="start" value="${new Date(draft.start * 1000).toLocaleString('sv').slice(0, 16).replace(' ', 'T')}"></label><label>Minutes<input data-f="mins" inputmode="numeric" value="${Math.round((draft.end - draft.start) / 60)}"></label></div></section>` : ''}
+    <div class="grid">${draft.exercises.map((e, i) => { const last = lastSets(e.title); let n = 0;
+      return `<section class="card glass c6 lift" aria-label="${esc(e.title)}"><div class="head"><button class="name" data-do="look" data-name="${esc(e.title)}">${esc(e.title)}</button><span class="over btn quiet small">More<select data-menu="${i}" aria-label="More for ${esc(e.title)}"><option value="">More</option>${i ? '<option value="up">Move up</option>' : ''}${i < draft.exercises.length - 1 ? '<option value="down">Move down</option>' : ''}<option value="swap">Swap for another</option><option value="look">See history</option><option value="drop">Remove</option></select></span></div>
+        ${e.tip ? `<p class="note" style="margin:-6px 0 10px">Mimir: ${esc(e.tip)}</p>` : ''}
+        <div class="sets ${e.timed ? 'timed' : ''}"><small>Set</small><small>Last time</small>${e.timed ? '<small>Seconds</small>' : '<small>kg</small><small>Reps</small>'}<small>Done</small>
+        ${e.sets.map((s, j) => { const was = sameSet(e, j, last), tag = s.kind === 'normal' ? ++n : { warmup: 'W', dropset: 'D', failure: 'F' }[s.kind];
+          return `<span class="over tag ${s.kind}">${tag}<select data-kind="${i},${j}" aria-label="Type of set ${j + 1}">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${t}</option>`).join('')}<option value="drop">Remove this set</option></select></span><span class="num was">${was ? setText(was) : '–'}</span>${e.timed ? box(i, j, 'secs', 'Seconds', s.secs) : box(i, j, 'kg', 'Kilos', s.kg) + box(i, j, 'reps', 'Reps', s.reps)}<button class="tick" data-do="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Set ${j + 1} done">✓</button>`; }).join('')}</div>
+        <div class="actions" style="margin-top:10px"><button class="btn quiet small" data-do="more" data-i="${i}">Add a set</button></div>
+        <label class="sr" for="n${i}">Note for ${esc(e.title)}</label><input class="line" id="n${i}" data-f="enote" data-i="${i}" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Note" value="${esc(e.note)}"></section>`; }).join('')}
+      <section class="card glass c12"><button class="btn quiet" data-do="add">Add an exercise</button><label class="sr" for="wnote">Workout note</label><input class="line" id="wnote" data-f="wnote" maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Note about the workout" value="${esc(draft.note)}">
+        <div class="actions"><button class="btn" data-do="finish">${draft.edit ? 'Save changes' : 'Finish workout'}</button><button class="btn quiet" data-do="discard">${draft.edit ? 'Cancel' : 'Discard'}</button></div></section></div>`;
+}
+
+function logPage() {
+  if (look) return lookPage();
+  if (draft) return picking ? pickPage() : workoutPage();
+  const all = lifts(), waiting = outbox(), done = all.find(w => w.id === finished), seen = S.all.find(s => s.id === finished), known = S.exercises, names = Object.keys(known).filter(n => known[n].date).sort((a, b) => known[b].date.localeCompare(known[a].date));
+  const vol = w => sum(w.exercises.flatMap(e => /assisted/i.test(moves()[e.title]?.type || '') ? [] : e.sets.filter(s => s[0] !== 'warmup').map(s => (s[1] || 0) * (s[2] || 0))));
+  return title('Log', done ? 'Well done.' : 'Ready to lift?', done ? done.waiting ? "It's safe on this phone." : "It's saved." : '', [S.demo && "This is the demo: workouts you log here aren't kept", !done && all[0] && `Last time: ${esc(all[0].name)}, ${short(all[0].date)}`]) + `<div class="grid">
+    ${done ? `<section class="card glass c12"><div class="head"><h2>${esc(done.name)}</h2>${pill(done.waiting ? 'Waiting to send' : 'Saved')}</div><div class="three"><span>Time<b class="num">${mins((done.end - done.start) / 60)}</b></span><span>Lifted<b class="num">${n0(seen ? seen.vol : vol(done))} kg</b></span><span>Sets<b class="num">${sum(done.exercises.map(e => e.sets.length))}</b></span></div>${seen && !done.waiting ? seen.prs.length ? `<h2 style="margin:16px 0 4px">New records</h2>${facts(seen.prs.map(p => [esc(p[0]), markText(p), p[1]]))}` : '' : '<p class="note" style="margin-top:12px">Records show up once Magni has it.</p>'}</section>` : ''}
+    ${waiting.length ? card('c12', 'Waiting to send', plural(waiting.length, 'workout'), `<p class="note">Kept on this phone and sent as soon as Magni answers.${stuck ? ` Last try: ${esc(stuck)}` : ''}</p><div class="rows">${waiting.map(w => `<div><span>${esc(w.name)}<small>${day(iso(new Date(w.start * 1000)))}</small></span><span><button class="btn quiet small" data-do="change" data-id="${w.id}">Change</button> <button class="btn quiet small" data-do="forget" data-id="${w.id}">Delete</button></span></div>`).join('')}</div><div class="actions"><button class="btn small" data-do="send">Try now</button></div>`) : ''}
+    <section class="card glass c5"><div class="head"><h2>Start</h2></div>${S.plan ? `<p style="font-size:17px;font-weight:500">${esc(S.plan.session.title)}</p><p class="note">Mimir's session for today, ${plural(S.plan.session.exercises.length, 'exercise')}</p>` : empty('Repeat an earlier workout, or start with nothing and add as you go.')}<div class="actions">${S.plan ? '<button class="btn" data-do="plan">Start this workout</button>' : ''}<button class="btn ${S.plan ? 'quiet' : ''}" data-do="empty">Start empty</button></div></section>
+    ${card('c7', 'Do one again', '', all.length ? `<div class="rows">${all.slice(0, 8).map(w => `<div><span>${esc(w.name)}<small>${day(w.date)}: ${w.exercises.map(e => esc(e.title)).join(', ')}</small></span><button class="btn quiet small" style="flex:none;align-self:center" data-do="repeat" data-id="${esc(w.id)}" aria-label="Repeat ${esc(w.name)} from ${day(w.date)}">Repeat</button></div>`).join('')}</div>` : empty('Your workouts show up here once you have some.'))}
+    ${names.length ? card('c12', 'Your exercises', plural(names.length, 'exercise'), `<div class="moves">${names.slice(0, 60).map(n => `<button class="row move" data-do="look" data-name="${esc(n)}"><span>${esc(n)}<small>Last ${dated(known[n].date)}</small></span><span class="num right">${setText(best(known[n].last))}</span></button>`).join('')}</div>`) : ''}</div>`;
+}
+
+const DO = {
+  plan: beginPlan, empty: () => begin('Workout', []), repeat: d => repeat(lifts().find(w => w.id === d.id)), change: d => change(lifts().find(w => w.id === d.id)), send: () => flush(), finish,
+  discard() { if (confirm(draft.edit ? 'Leave the workout as it was?' : 'Discard this workout? Its sets will be gone.')) { draft = null; note = ''; keepDraft(); paint(); } },
+  forget(d) { if (confirm("Delete this workout? Magni doesn't have it yet, so it will be gone.")) { const rest = outbox().filter(w => w.id !== d.id); keep('outbox', rest.length ? rest : null); paint(); } },
+  async erase(d) { if (!confirm('Delete this workout from Magni?')) return; note = await send('/api/workout', { remove: d.id }) || ''; if (!note) pickedId = null; render(true); },
+  add() { picking = {}; paint(); scrollTo(0, 0); }, unpick() { picking = null; paint(); },
+  look(d) { look = d.name; paint(); scrollTo(0, 0); }, unlook() { look = ''; paint(); scrollTo(0, 0); },
+  pick: d => put(d.name),
+  more(d) { const e = draft.exercises[d.i], s = e.sets.at(-1); e.sets.push({ ...(s || loose(['normal', null, null, null])), at: 0, done: !!draft.edit }); keepDraft(); paint(); },
+  tick(d) {
+    const e = draft.exercises[d.i], s = e.sets[d.j];
+    if (!s.done && !(s.reps || s.secs)) return $(`[data-f="${e.timed ? 'secs' : 'reps'}"][data-i="${d.i}"][data-j="${d.j}"]`).focus();
+    s.done = !s.done; s.at = s.done ? secsNow() : 0;
+    if (!draft.edit) { draft.rest = s.done ? { until: secsNow() + e.rest, len: e.rest, i: +d.i } : null; unmute(); }
+    note = ''; keepDraft(); paint(); tick(); $(`[data-do="tick"][data-i="${d.i}"][data-j="${d.j}"]`).focus({ preventScroll: true });
+  },
+  rest(d) { // also remembered for the exercise's next sets
+    const r = draft.rest, e = draft.exercises[r.i], by = +d.by; if (!by) draft.rest = null; else { r.until = Math.max(r.until, by > 0 ? secsNow() : 0) + by; r.len = Math.max(15, r.len + by); r.rang = r.until <= secsNow(); if (e) e.rest = r.len; }
+    keepDraft(); tick();
+  }
+};
+function put(name, type, muscle) {
+  const at = picking.swap, old = draft.exercises[at], own = type && !S.exercises[name] ? { type, muscle, timed: type === 'duration' } : {}, e = move(name, lastSets(name).map(s => loose(s)), own);
+  if (!old) draft.exercises.push(e);
+  else if (old.sets.some(counts)) { old.sets = old.sets.filter(counts); draft.exercises.splice(at + 1, 0, e); } // sets already done stay with the exercise they were done on
+  else draft.exercises[at] = e;
+  if (draft.rest) draft.rest.i = -1;
+  picking = null; note = ''; keepDraft(); paint(); document.querySelectorAll('.lift')[old ? at : draft.exercises.length - 1]?.scrollIntoView({ block: 'center' });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && S) DO[b.dataset.do](b.dataset); });
+document.addEventListener('focusin', e => {
+  const { f, i, j } = e.target.dataset; if (!draft || !['kg', 'reps', 'secs'].includes(f)) return;
+  e.target.select(); setTimeout(() => document.activeElement === e.target && !e.target.dataset.typed && e.target.select()); delete e.target.dataset.typed; const sets = draft.exercises[i].sets, s = sets[j]; // later sets that still match follow along
+  follow = sets.map((x, k) => k).filter(k => k > j && !s.done && !sets[k].done && sets[k].kind === s.kind && sets[k][f] === s[f]);
+});
+document.addEventListener('input', e => {
+  const { f, i, j } = e.target.dataset, v = e.target.value; if (!f) return; e.target.dataset.typed = 1;
+  if (f === 'find') return document.querySelectorAll('[data-do=pick]').forEach(b => { b.hidden = !v.toLowerCase().split(/\s+/).every(w => b.dataset.name.toLowerCase().includes(w)); });
+  if (!draft) return;
+  if (f === 'name') draft.name = v; else if (f === 'wnote') draft.note = v; else if (f === 'enote') draft.exercises[i].note = v;
+  else if (f === 'start') { const t = new Date(v) / 1000; if (t > 1e9) { draft.end += t - draft.start; draft.start = t; } }
+  else if (f === 'mins') { const m = num(v); if (m) draft.end = draft.start + Math.min(m, 1440) * 60; }
+  else {
+    const n = num(v), value = f === 'kg' ? n : Math.round(n || 0) || null;
+    for (const k of [+j, ...follow]) { draft.exercises[i].sets[k][f] = value; if (k !== +j) $(`[data-f="${f}"][data-i="${i}"][data-j="${k}"]`).value = value ?? ''; }
+  }
+  keepDraft();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.f) e.target.blur(); });
+document.addEventListener('change', e => {
+  const { menu, kind: at } = e.target.dataset, v = e.target.value; if (!draft || !(menu || at)) return;
+  const list = draft.exercises;
+  if (at) { const [i, j] = at.split(','), sets = list[i].sets; if (v !== 'drop') sets[j].kind = v; else if (sets.length > 1) sets.splice(j, 1); else sets[0] = loose(['normal', null, null, null]); }
+  else {
+    const i = +menu, to = v === 'up' ? i - 1 : i + 1; e.target.value = '';
+    if (v === 'look') return DO.look({ name: list[i].title });
+    if (v === 'swap') { picking = { swap: i }; paint(); return scrollTo(0, 0); }
+    if (v === 'drop') { if (list[i].sets.some(counts) && !confirm(`Remove ${list[i].title} and its finished sets?`)) return; list.splice(i, 1); }
+    else [list[i], list[to]] = [list[to], list[i]];
+    if (draft.rest) draft.rest.i = -1;
+  }
+  keepDraft(); paint();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'moveForm') return; e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target)), name = d.title.trim(), same = Object.keys(moves()).find(n => n.toLowerCase() === name.toLowerCase()); if (name) put(same || name, d.type, d.muscle);
+});
+
 const PAGES = {
+  log: logPage,
+
   today() {
     const now = S.readiness, R = S.older.recovery, r = R?.readiness || now, words = { good: ["You're recovered.", 'Train as planned.'], ok: ['Train today.', 'Keep a bit in reserve.'], low: ['Take it easy.', "You're not recovered yet."] }[now.level] || ['Good to see you.', 'No recovery score yet.'];
     const mon = monday(S.today), days = [...Array(7)].map((_, i) => plus(mon, i)), hours = days.map(d => sum(doneOn(d).map(s => s.secs / 3600))), last = S.all[0], shape = S.shape.slice(-28), end = shape.at(-1), form = Math.round(end.fitness - end.fatigue);
@@ -346,11 +567,11 @@ const PAGES = {
   },
 
   workouts() {
-    if (!S.all.length) return title('Workouts', 'No workouts yet.', '', ['They appear once Garmin or Hevy has something to send']);
+    if (!S.all.length) return title('Workouts', 'No workouts yet.', '', ['Log one, or wait for Garmin to send some']);
     const P = S.older.workouts || S, until = S.older.workouts?.until, labels = P.weeks.map(short), shown = S.all.filter(s => filter === 'all' || s.type === filter).slice(0, 120), from = plus(S.today, -27), recent = S.all.filter(s => s.date >= from);
     const lately = recent.length ? recent : S.all.slice(0, 12), when = recent.length ? '28 days' : 'Latest 12', mix = Object.entries(lately.reduce((a, s) => (a[s.sport] = (a[s.sport] || 0) + s.load, a), {})).sort((a, b) => b[1] - a[1]), all = sum(mix.map(m => m[1])) || 1;
     const zones = [0, 1, 2, 3, 4].map(i => sum(lately.map(s => s.zones?.[i]))), lifts = S.all.find(s => s.sets.length && s.vol);
-    return title(`Workouts · since ${dated(S.all.at(-1).date)}`, `${S.all.length} sessions.`, 'Every one logged.', ['Garmin and Hevy, counted once', `Last one ${short(S.all[0].date)}`]) + `<div class="grid">
+    return title(`Workouts · since ${dated(S.all.at(-1).date)}`, `${S.all.length} sessions.`, 'Every one logged.', ['From every source, counted once', `Last one ${short(S.all[0].date)}`]) + `<div class="grid">
       <section class="card glass c5 r2"><div class="head"><h2>Recent</h2><div class="seg" role="group" aria-label="Show">${[['all', 'All'], ['run', 'Runs'], ['lift', 'Lifting'], ['other', 'Other']].map(([k, n]) => `<button data-filter="${k}" aria-pressed="${k === filter}">${n}</button>`).join('')}</div></div><div class="scroll list">${shown.map(sessionRow).join('') || empty('None of these yet.')}</div></section>
       <section class="card glass c7"><div class="head"><h2>Hours per week</h2><div class="legend">${[['lift', 'Lifting'], ['run', 'Running'], ['other', 'Other']].map(([k, n]) => `<span><b style="background:${COLOR[k]}"></b>${n}</span>`).join('')}</div></div><div class="push">${chart(`Training hours per week, 12 weeks${until ? ` to ${dated(until)}` : ''}`, bars(P.hours.map(h => h.map((v, i) => [v, Object.values(COLOR)[i]])), labels, ([a, b, c], i) => `<b>${hm(a[0] + b[0] + c[0])}</b>, week of ${labels[i]}<br>Run ${hm(a[0])}, lift ${hm(b[0])}, other ${hm(c[0])}`, 190), ['Week of', 'Running', 'Lifting', 'Other'], P.hours.map((h, i) => [labels[i], ...h.map(hm)]))}</div></section>
       <div class="c7 grid">
@@ -361,8 +582,8 @@ const PAGES = {
   },
 
   session() {
-    if (!S.all.length) return title('Workout analyzer', 'Nothing to look at yet.', '', ['Workouts appear once Garmin or Hevy has something to send']);
-    const p = S.all.find(s => s.id === pickedId) || S.all[0], T = p.gid && tracks[p.gid], run = p.type === 'run', pts = T?.points || [], moving = p.km > .5, near = S.sessions.slice(0, 12).some(s => s.id === p.id);
+    if (!S.all.length) return title('Workout analyzer', 'Nothing to look at yet.', '', ['Log a workout, or wait for Garmin to send one']);
+    const p = S.all.find(s => s.id === pickedId) || S.all[0], T = p.gid && tracks[p.gid], run = p.type === 'run', pts = T?.points || [], moving = p.km > .5, near = S.sessions.slice(0, 12).some(s => s.id === p.id), full = S.log.find(w => w.id === p.id);
     if (p.gid && !T) loadTrack(p.gid);
     const drift = run ? T?.drift : null, says = drift == null ? [esc(p.name) + '.', ''] : drift < 5 ? ['Steady effort.', 'Your heart rate held.'] : drift < 10 ? ['Solid run.', 'Your heart rate crept up.'] : ['Tough finish.', 'Your heart rate climbed.'];
     const speed = new Map(pts.map((q, k) => [q, avg(pts.slice(Math.max(0, k - 3), k + 4).map(x => x[3]))])), pace = q => speed.get(q) > .4 ? 1000 / speed.get(q) : null, // GPS jumps about, so average a minute or so
@@ -370,16 +591,16 @@ const PAGES = {
     const splits = moving && T?.splits || [], slow = Math.max(...splits.map(k => k.pace), 1), i = S.all.indexOf(p);
     return title(`Workout analyzer · ${day(p.date)} · ${p.sport}`, ...says, [says[1] && esc(p.name), p.km > 0 && `${p.km.toFixed(2)} km`, mins(p.secs / 60), run && p.km > 0 && `${mmss(p.secs / p.km)} /km`, p.hr && `${Math.round(p.hr)} bpm`, p.up > 5 && `${Math.round(p.up)} m climbed`]) + `<div class="actions" style="margin:-6px 0 12px"><label class="sr" for="pick">Workout</label><select class="pick" id="pick">${S.all.slice(0, 200).map(s => `<option value="${esc(s.id)}" ${s === p ? 'selected' : ''}>${short(s.date)}: ${esc(s.name)}</option>`).join('')}</select><button class="btn quiet small" data-step="1" ${i === S.all.length - 1 ? 'disabled' : ''}>Older</button><button class="btn quiet small" data-step="-1" ${i ? '' : 'disabled'}>Newer</button></div>
     <div class="grid">
-      ${card('c9', series.length ? series.map(x => x.name).join(', ') : 'Through the workout', p.gid ? 'From your watch' : '', !p.gid ? empty('Your watch has no recording of this one, only Hevy.') : !T ? empty('Fetching the recording from Garmin…') : T.error ? empty(esc(T.error)) : series.length ? `<div class="legend" style="margin-bottom:6px">${series.map(x => `<span><b style="background:${x.color}"></b>${x.name}</span>`).join('')}</div>` + chart('Heart rate, pace and height through the workout', lanes(pts, series), ['Time', 'Heart rate', 'Pace', 'Height'], pts.filter((_, k) => k % 12 === 0).map(q => [mmss(q[0]), q[2] ?? '–', pace(q) ? mmss(pace(q)) : '–', q[4] ?? '–'])) : empty('The recording has no heart rate or distance.'))}
+      ${card('c9', series.length ? series.map(x => x.name).join(', ') : 'Through the workout', p.gid ? 'From your watch' : '', !p.gid ? empty('Your watch has no recording of this one.') : !T ? empty('Fetching the recording from Garmin…') : T.error ? empty(esc(T.error)) : series.length ? `<div class="legend" style="margin-bottom:6px">${series.map(x => `<span><b style="background:${x.color}"></b>${x.name}</span>`).join('')}</div>` + chart('Heart rate, pace and height through the workout', lanes(pts, series), ['Time', 'Heart rate', 'Pace', 'Height'], pts.filter((_, k) => k % 12 === 0).map(q => [mmss(q[0]), q[2] ?? '–', pace(q) ? mmss(pace(q)) : '–', q[4] ?? '–'])) : empty('The recording has no heart rate or distance.'))}
       ${card('c3', 'The read', '', drift != null ? `<div class="big num">${drift}<small>% drift</small></div><p style="margin-top:10px;color:var(--ink-2)">How much more your heart had to work for the same speed in the second half. ${drift < 5 ? 'Under 5% means you had the endurance for this effort.' : 'Under 5% is steady. Heat, hills or starting fast push it up.'}</p>` : facts([['Load', p.load, 'Minutes times heart-rate zone'], ['Highest heart rate', p.max && `${Math.round(p.max)} bpm`], ['Calories', p.kcal && n0(p.kcal)], ['Lifted', p.vol > 0 && `${tonnes(p.vol)} t`]].filter(x => x[1]))) .replace('</section>', near ? `<div class="actions push"><button class="btn small" data-ask="How did my session on ${p.date} go?">Ask Mimir about it</button></div></section>` : '</section>')}
-      ${p.sets.length ? card('c5', 'Exercises', plural(sum(p.sets.map(x => x[1])), 'set'), facts(p.sets.map(([n, c, t]) => [esc(n), esc(t) || '–', plural(c, 'set')]))) : splits.length ? card('c5', 'Kilometres', plural(splits.length, 'split'), `<div class="meter" style="grid-template-columns:auto auto 1fr auto auto">${splits.map((k, n) => `<span class="num">${k.km < .95 ? k.km.toFixed(1) : n + 1}</span><b class="num">${mmss(k.pace)}</b><div class="bar"><i style="width:${k.pace / slow * 100}%"></i></div><span class="num" style="text-align:right">${k.hr ? `${k.hr} bpm` : ''}</span><span class="num" style="text-align:right;color:var(--ink-3)">${k.climb == null ? '' : `${k.climb > 0 ? '+' : ''}${k.climb} m`}</span>`).join('')}</div>`) : ''}
+      ${p.prs.length ? card('c4', 'New records', '', facts(p.prs.map(x => [esc(x[0]), markText(x), x[1]]))) : ''}${full ? card('c5', 'Exercises', plural(sum(p.sets.map(x => x[1])), 'set'), `<div class="rows">${full.exercises.map(e => `<div><span>${esc(e.title)}${e.note ? `<small>${esc(e.note)}</small>` : ''}</span><span class="num right">${e.sets.map(setLine).join('<br>')}</span></div>`).join('')}</div>${full.note ? `<p style="margin-top:8px">${esc(full.note)}</p>` : ''}<div class="actions push"><button class="btn small" data-do="repeat" data-id="${esc(p.id)}">Do it again</button>${full.source.startsWith('Magni') ? `<button class="btn quiet small" data-do="change" data-id="${esc(p.id)}">Change</button><button class="btn quiet small" data-do="erase" data-id="${esc(p.id)}">Delete</button>` : ''}</div>`) : p.sets.length ? card('c5', 'Exercises', plural(sum(p.sets.map(x => x[1])), 'set'), facts(p.sets.map(([n, c, t]) => [esc(n), esc(t) || '–', plural(c, 'set')]))) : splits.length ? card('c5', 'Kilometres', plural(splits.length, 'split'), `<div class="meter" style="grid-template-columns:auto auto 1fr auto auto">${splits.map((k, n) => `<span class="num">${k.km < .95 ? k.km.toFixed(1) : n + 1}</span><b class="num">${mmss(k.pace)}</b><div class="bar"><i style="width:${k.pace / slow * 100}%"></i></div><span class="num" style="text-align:right">${k.hr ? `${k.hr} bpm` : ''}</span><span class="num" style="text-align:right;color:var(--ink-3)">${k.climb == null ? '' : `${k.climb > 0 ? '+' : ''}${k.climb} m`}</span>`).join('')}</div>`) : ''}
       ${has(p.zones || []) ? card('c4', 'Time in zones', S.zones && `Hard from ${S.zones[3]} bpm`, zoneRows(p.zones)) : ''}
       ${p.cadence || p.stride ? card('c3', 'Running form', '', facts([['Steps a minute', p.cadence && Math.round(p.cadence)], ['Step length', p.stride && `${(p.stride / 100).toFixed(2)} m`], ['Ground contact', p.ground && `${Math.round(p.ground)} ms`], ['Vertical ratio', p.bounce && `${p.bounce.toFixed(1)}%`]].filter(x => x[1]))) : ''}</div>`;
   },
 
   strength() {
     const P = S.older.strength || S, until = S.older.strength?.until, vol = P.volume, names = Object.keys(P.lifts); if (!P.lifts[lift]) lift = names[0];
-    if (!lift) return title('Strength', 'No lifts yet.', 'They come from Hevy.', []) + `<div class="grid"><section class="card glass c12">${planCard()}</section></div>`;
+    if (!lift) return title('Strength', 'No lifts yet.', 'Log a workout, or import from Hevy.', []) + `<div class="grid"><section class="card glass c12">${planCard()}</section></div>`;
     const top = k => Math.round(latest(P.lifts[k])), change = k => { const a = P.lifts[k].filter(v => v != null); return a.length > 1 ? Math.round(a.at(-1) - a[0]) : null; }, sign = c => c == null ? 'First week' : `${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)} kg`;
     const labels = P.weeks.map(short), sets = Object.fromEntries(P.muscles), most = Math.max(1, ...Object.values(sets)), span = until ? `To ${dated(until)}` : '12 weeks', w28 = until ? `28 days to ${short(until)}` : '28 days', lw = vol.findLastIndex(Boolean);
     return title(`Strength · ${until ? `12 weeks to ${dated(until)}` : 'last 12 weeks'}`, esc(lift), `${top(lift)} kg for a single.`, ['Estimated from your best set each week', `${plural(S.all.filter(s => s.vol).length, 'lifting session')} on record`]) + `<div class="grid">
@@ -396,7 +617,7 @@ const PAGES = {
     const first = monday(`${month}-01`), cells = [...Array(42)].map((_, i) => plus(first, i)).filter((d, i) => i < 35 || d.slice(0, 7) === month || plus(first, 35).slice(0, 7) === month), mon = monday(S.today), week = [...Array(7)].map((_, i) => plus(mon, i));
     const done = sum(week.flatMap(d => doneOn(d).map(s => s.secs / 60))), want = sum(week.flatMap(d => plannedOn(d).map(p => p.minutes))), next = S.planned.filter(p => p.date > S.today).sort((a, b) => a.date < b.date ? -1 : 1), step = n => iso(new Date(+month.slice(0, 4), +month.slice(5) - 1 + n, 1, 12)).slice(0, 7);
     const words = plannedOn(S.today).length ? ['Today:', plannedOn(S.today).map(p => esc(p.title)).join(' and ') + '.'] : next.length ? ['Next up:', `${esc(next[0].title)}, ${weekday(next[0].date)}.`] : ['Nothing planned yet.', 'Ask Mimir, or pick a day.'];
-    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [want && `${mins(done)} of ${mins(want)} done this week`, 'Green dots come from Garmin and Hevy']) + `<div class="grid">
+    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [want && `${mins(done)} of ${mins(want)} done this week`, 'Green dots are workouts you did']) + `<div class="grid">
       <section class="card glass c9 r2"><div class="head"><h2>${date(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><span><button class="x" data-month="${step(-1)}" aria-label="Month before">←</button> ${pill('Planned and done')} <button class="x" data-month="${step(1)}" aria-label="Month after">→</button></span></div>
         <div class="cal">${week.map(d => `<small>${weekday(d)}</small>`).join('')}${cells.map(d => { const did = doneOn(d), plans = plannedOn(d); return `<button class="day ${d.slice(0, 7) === month ? '' : 'out'} ${d === S.today ? 'now' : ''}" data-day="${d}" aria-pressed="${d === planDay}" aria-label="${full(d)}"><header><b>${+d.slice(8)}</b>${did.length ? `<span><i class="dot"></i><span class="long">${mins(sum(did.map(s => s.secs / 60)))}</span></span>` : plans.length && d < S.today ? '<span class="long" style="color:var(--ink-3)">Not logged</span>' : ''}</header>${plans.length ? plans.slice(0, 3).map(plannedLine).join('') : did.slice(0, 2).map(s => `<p title="${esc(s.name)}"><span class="chip">${s.sport === 'Strength' ? 'Lift' : s.sport}</span>${esc(s.name)}</p>`).join('')}</button>`; }).join('')}</div></section>
       ${card('c3', 'This week', want ? `${Math.round(Math.min(1, done / want) * 100)}%` : '', `<div class="big num">${hm(done / 60).replace('h ', ':').replace('m', '')}<small>${want ? `of ${hm(want / 60).replace('h ', ':').replace('m', '')} planned` : 'hours done'}</small></div>${want ? `<div class="bar" style="margin:12px 0"><i style="width:${Math.min(1, done / want) * 100}%"></i></div>` : ''}${next.length ? facts(next.slice(0, 4).map(p => [esc(p.title), `${p.minutes} min`, day(p.date)])) : ''}<div class="actions push"><button class="btn small" data-ask="Plan my training for the next 7 days.">Plan my week</button></div>${watchBox()}`)}
@@ -481,7 +702,7 @@ const goalForm = () => {
   const names = Object.keys(S.maxes), tomorrow = new Date(+date(S.today) + DAY).toLocaleDateString('sv');
   return `<form id="goalForm" class="form"><h2>Add a goal</h2>
     <label>Type<select name="kind">${[['lift', 'Lift a weight once'], ['run', 'Run a distance in a time'], ['weekly', 'Train a number of times a week']].map(([k, n]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    ${kind === 'lift' ? `<label>Exercise${names.length ? `<select name="exercise">${names.sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>` : '<input name="exercise" required maxlength="100" placeholder="Exactly as Hevy writes it">'}</label><label>Weight in kg<input name="to" type="number" min="1" max="600" step="0.5" required></label>`
+    ${kind === 'lift' ? `<label>Exercise${names.length ? `<select name="exercise">${names.sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>` : '<input name="exercise" required maxlength="100" placeholder="Exactly as you log it">'}</label><label>Weight in kg<input name="to" type="number" min="1" max="600" step="0.5" required></label>`
       : kind === 'run' ? `<label>Distance<select name="km"><option value="5">5K</option><option value="10">10K</option><option value="21.0975">Half marathon</option><option value="42.195">Marathon</option></select></label><label>Time in minutes<input name="minutes" type="number" min="10" max="600" step="any" required></label>`
       : '<label>Sessions a week<input name="to" type="number" min="1" max="14" required></label>'}
     ${kind === 'weekly' ? '' : `<label>By<input name="by" type="date" min="${tomorrow}" required></label>`}
@@ -489,16 +710,16 @@ const goalForm = () => {
 };
 
 const stale = page => { // an old watch or file otherwise looks like Magni is broken
-  const old = d => d && date(S.today) - date(d) > 7 * DAY, { garmin, hevy } = S.latest, lines = [];
+  const old = d => d && date(S.today) - date(d) > 7 * DAY, { garmin, lift: lifted } = S.latest, lines = [];
   if (S.demo || syncing) return '';
   if (S.has.garmin && old(garmin) && ['today', 'health'].includes(page)) lines.push(`<b>Garmin has nothing newer than ${dated(garmin)}.</b> Sync your watch in the Garmin Connect app, then press Update.`);
-  if (old(hevy) && page === 'strength') lines.push(`Newest Hevy workout: ${dated(hevy)}${S.has.hevy ? '' : '. Lifted since? Import a new file.'}`);
+  if (old(lifted) && page === 'strength') lines.push(`Newest lifting workout: ${dated(lifted)}.${S.has.hevy ? '' : ' Lifted since? Log it, or import a new file from Hevy.'}`);
   return lines.length ? `<div class="stale" role="status">${lines.map(l => `<p>${l}</p>`).join('')}</div>` : '';
 };
 
 function render(focus) {
-  if (!S) return;
-  const name = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'today', scroll = $('.list')?.scrollTop, typed = [...document.querySelectorAll('#page input[id], #page select[id]:not(#pick)')].map(i => [i.id, i.value]), at = document.activeElement?.id;
+  if (!S || !focus && document.activeElement?.closest('#page [data-f]')) return; // new data mustn't close the keyboard halfway through a set
+  const name = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'today', scroll = $('.list')?.scrollTop, typed = [...document.querySelectorAll('#page input[id]:not([data-f]), #page select[id]:not(#pick)')].map(i => [i.id, i.value]), at = document.activeElement?.id;
   const errors = [note, ...Object.values(S.errors)].filter(Boolean);
   queue.length = 0;
   $('#page').innerHTML = (errors.length ? `<div class="card glass alert" role="alert">${errors.map(e => `<p>! ${esc(e)}</p>`).join('')}</div>` : '') + PAGES[name]().replace('<div class="grid">', () => stale(name) + '<div class="grid">') + (name === 'today' ? setup() : '');
@@ -507,21 +728,22 @@ function render(focus) {
   const here = $(`.nav a[href="#${name}"]`); document.title = `${here.getAttribute('aria-label')} · Magni`; if (focus) here.scrollIntoView({ block: 'nearest', inline: 'center' });
   document.querySelectorAll('.nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#dot').classList.toggle('off', !!Object.keys(S.errors).length);
-  $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : syncing === 'import' ? 'Importing…' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : S.imported ? `Hevy file from ${dated(new Date(S.imported.at * 1000).toLocaleDateString('sv'))}` : 'Not updated yet';
+  $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : syncing === 'import' ? 'Importing…' : saved ? 'No connection, showing saved data' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : S.imported ? `Hevy file from ${dated(new Date(S.imported.at * 1000).toLocaleDateString('sv'))}` : 'Not updated yet';
   $('#import').hidden = name !== 'strength' || S.has.hevy && !S.demo; $('#sync').hidden = S.demo || !(S.has.garmin || S.has.hevy); $('#sync').disabled = !!syncing;
-  draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
+  tick(); wake(); draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
   if (focus) { scrollTo(0, 0); $('#page').focus({ preventScroll: true }); }
 }
 const draw = () => { queue.forEach(c => c.draw($('#' + c.id))); if ($('#web')) drawWeb($('#web')); };
-addEventListener('hashchange', () => { note = ''; render(true); }); addEventListener('resize', draw);
+addEventListener('hashchange', () => { note = carry; carry = look = ''; render(true); }); addEventListener('resize', draw);
 
 /* ---------- talking to the local server ---------- */
 async function send(path, data) { // returns an error to show, or nothing
   try {
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }), out = await r.json();
-    if (r.ok) S = out; else { if (out.state) S = out.state; return out.error; }
+    if (r.ok) { S = out; saved = false; copyState(); } else { if (out.state) S = out.state; return out.error; }
   } catch { return "Can't reach Magni. Check that it's running, and that Tailscale is on if it's on the Pi."; }
 }
+const copyState = () => { if (!S.demo && navigator.serviceWorker?.controller) caches.open('magni').then(c => c.put('/api/state', new Response(JSON.stringify(S)))).catch(() => {}); }; // so opening without signal shows the newest workout too
 async function copy(text) {
   if (navigator.clipboard) return navigator.clipboard.writeText(text).then(() => true, () => false);
   const t = document.createElement('textarea');  // the clipboard API is missing on plain http, which is how the Pi serves this
@@ -601,7 +823,11 @@ document.addEventListener('click', async e => {
   render(); if (sel) $(sel)?.focus({ preventScroll: true });
 });
 
-fetch('/api/state').then(r => r.json()).then(s => { S = s; render(); if (Date.now() / 1000 - (S.synced || 0) > 600) sync(); })
+fetch('/api/state').then(r => { saved = !!r.headers.get('X-Saved'); return r.json(); }).then(s => {
+  S = s; draft = kept('draft'); if (draft && !location.hash) history.replaceState(null, '', '#log'); // straight back to a workout in progress
+  render(true); flush(); if (!S.demo) navigator.serviceWorker?.register('/sw.js').catch(() => {});
+  if (!saved && Date.now() / 1000 - (S.synced || 0) > 600) sync();
+})
   .catch(() => { $('#page').innerHTML = "<h1>Can't reach Magni.</h1><p class=\"sub\">Check that it's running, and that Tailscale is on if it's on the Pi. Then reload.</p>"; });
 </script>
 </body>
