@@ -496,7 +496,8 @@ KINDS = ("weight_reps", "bodyweight_reps", "bodyweight_assisted_reps", "duration
 
 def exercises(store):
     """Every exercise Magni knows, by title: Hevy's ids change between its file and its API, titles don't."""
-    return {**LIBRARY, **{t["title"]: t for t in store.get("templates", {}).values()}, **store.get("exercises", {})}
+    # the library beats Hevy: types from a Hevy file are only guesses
+    return {**{t["title"]: t for t in store.get("templates", {}).values()}, **LIBRARY, **store.get("exercises", {})}
 
 
 def check_workout(d, known, now, blank=False):

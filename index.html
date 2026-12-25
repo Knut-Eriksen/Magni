@@ -9,7 +9,7 @@
   --ink: #fff; --ink-2: rgba(255, 255, 255, .94); --ink-3: rgba(255, 255, 255, .9);
   --card: rgba(12, 24, 48, .42); --line: rgba(255, 255, 255, .24); --fill: rgba(255, 255, 255, .15);
   --run: #62a8ff; --lift: #fff; --other: #f0a070; --blue: #4d6bfe; --cyan: #7fe0f0; --violet: #b9a2ff; --good: #8ff0b4; --warn: #ffd166; --dark: #101a2e;
-  --surface: #4a566c;
+  --surface: #4a566c; --out: cubic-bezier(.23, 1, .32, 1);
 }
 * { box-sizing: border-box; margin: 0; }
 html { color-scheme: dark; background: #0c1528; }
@@ -136,17 +136,39 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 @media (max-width: 1180px) { .grid { grid-auto-flow: dense; } } @media (max-width: 640px) { .body { grid-template-columns: 1fr; gap: 14px; } .muscle { min-height: 0; } .chips button { min-height: 40px; padding: 4px 13px; } }
 [hidden] { display: none !important; }
 html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-action: manipulation; } button { user-select: none; -webkit-user-select: none; }
-.wname { display: block; width: 100%; font-size: clamp(26px, 3vw, 38px); font-weight: 500; letter-spacing: -.025em; padding: 0 0 4px; margin-bottom: 14px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
-.name { font-size: 17px; font-weight: 600; text-align: left; padding: 4px 0; flex: 1; min-width: 0; overflow-wrap: anywhere; } .lift .head { flex-wrap: nowrap; }
-.sets { display: grid; grid-template-columns: 44px minmax(0, 1fr) 76px 64px 52px; gap: 7px 8px; align-items: center; } .sets.timed { grid-template-columns: 44px minmax(0, 1fr) 148px 52px; } .sets > small { font-size: 12px; color: var(--ink-3); text-align: center; }
-.sets input { width: 100%; height: 44px; font-size: 18px; text-align: center; border-radius: 11px; border: 1px solid var(--line); background: var(--fill); font-variant-numeric: tabular-nums; } .sets input::placeholder { color: var(--ink-3); } .was { text-align: center; font-size: 14px; color: var(--ink-2); }
+.wname { display: block; width: 100%; font-size: clamp(28px, 3vw, 40px); font-weight: 500; letter-spacing: -.025em; padding: 0; margin-bottom: 12px; background: none; border: 0; border-radius: 0; text-shadow: 0 1px 14px rgba(8, 16, 34, .65); }
+.lifting .top { display: none; } .shade::after { content: ''; position: absolute; inset: 0; background: rgba(8, 14, 28, .5); opacity: 0; transition: opacity .4s ease; } .lifting .shade::after { opacity: 1; }
+.name { font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; text-align: left; padding: 0; min-width: 0; overflow-wrap: anywhere; }
 .over { position: relative; display: inline-grid; place-items: center; } .over select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; color: var(--dark); background: #fff; } .over:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
-.tag { height: 44px; border-radius: 11px; font-weight: 600; background: var(--fill); } .tag.warmup { color: var(--warn); } .tag.dropset { color: var(--violet); } .tag.failure { color: var(--other); }
-.tick { height: 44px; border-radius: 11px; border: 1px solid var(--line); font-size: 19px; color: rgba(255, 255, 255, .55); transition: transform .12s ease-out; } .tick:active { transform: scale(.94); } .tick[aria-pressed=true] { background: var(--good); border-color: var(--good); color: var(--dark); font-weight: 700; }
+.wbar { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 4; padding: 10px 10px 11px 16px; margin-bottom: 12px; border-radius: 18px; background: rgba(14, 22, 38, .72); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.wbar > div:first-child { display: flex; align-items: center; gap: 20px; } .wbar span { font-size: 12px; line-height: 1.3; color: var(--ink-2); } .wbar b { display: block; font-size: 19px; line-height: 1.2; font-weight: 600; color: #fff; } .wbar .btn { margin-left: auto; min-height: 44px; }
+.segs { display: flex; gap: 8px; margin: 10px 6px 0 0; } .segs span { display: flex; gap: 3px; } .segs i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); } .segs i.on { background: var(--good); }
+.stack { display: grid; gap: 10px; align-content: start; } .side { align-self: start; position: sticky; top: 104px; } .side .fig { max-height: 300px; margin: 0 0 4px; }
+.lift { display: block; scroll-margin: 100px 0 200px; padding: 18px; } .lift .head { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 14px; } .lift .head small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
+.btn.dots { padding: 0; width: 44px; height: 36px; flex: none; margin: -5px -8px 0 0; border-radius: 11px; font-size: 22px; line-height: 1; }
+.fold { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 13px; align-items: center; text-align: left; min-height: 68px; padding: 12px 16px; font-size: 16px; font-weight: 600; transition: transform .16s var(--out); } .fold:active { transform: scale(.985); } .fold small { display: block; font-size: 13.5px; font-weight: 400; color: var(--ink-2); } .fold svg.i { opacity: .7; }
+.ringed { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: radial-gradient(closest-side, #1b2740 84%, transparent 86%), conic-gradient(var(--good) calc(var(--p) * 1%), rgba(255, 255, 255, .25) 0); } .ringed.full { background: var(--good); color: var(--dark); font-size: 18px; }
+.set { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 4px 10px 4px 9px; border-radius: 13px; text-align: left; font-size: 17px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; } .set small { font-size: 13px; font-weight: 400; color: var(--ink-2); } .set small.up { color: var(--good); font-weight: 600; }
+.mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; font-weight: 600; border: 1.5px solid rgba(255, 255, 255, .4); } .set.done { color: #fff; background: rgba(143, 240, 180, .13); } .set.done .mark { background: var(--good); border-color: var(--good); color: var(--dark); }
+.sets { display: grid; gap: 5px; } .warmup .mark { color: var(--warn); border-color: var(--warn); } .dropset .mark { color: var(--violet); border-color: var(--violet); } .failure .mark { color: var(--other); border-color: var(--other); }
+.hero { margin: 5px 0; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, .13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 10px 30px rgba(4, 10, 24, .25); scroll-margin: 110px 0 210px; } .hero > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.kind { padding: 5px 12px; border-radius: 99px; background: var(--fill); font-weight: 600; color: #fff; } .kind.warmup { color: var(--warn); } .kind.dropset { color: var(--violet); } .kind.failure { color: var(--other); }
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 18px; margin: 10px 0 12px; } .dial { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; } .dial button { width: 56px; height: 56px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; transition: transform .14s var(--out), background .14s; } .dial button:active { transform: scale(.92); background: rgba(255, 255, 255, .34); }
+.dial label { display: grid; justify-items: center; cursor: text; } .dial input { width: 100%; height: 46px; padding: 0; border: 0; border-radius: 12px; background: none; text-align: center; font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .dial input::placeholder { color: rgba(255, 255, 255, .5); } .dial input:focus { outline: 0; background: rgba(255, 255, 255, .14); } .dial small { font-size: 13px; color: var(--ink-2); }
+.go { width: 100%; min-height: 56px; border-radius: 16px; font-size: 18px; } .hero .actions { margin-top: 8px; } .hero .actions .btn { flex: 1; min-height: 44px; } .btn.good { background: var(--good); }
+.extra { display: flex; align-items: center; gap: 6px; margin-top: 10px; } .extra .line { margin: 0; flex: 1; min-width: 0; border-color: transparent; } .extra .line:focus { border-color: var(--line); } .extra .btn { min-height: 40px; }
+.ready { justify-content: space-between; } .ready h3, .won h3 { font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; } .ready .rows > * { padding: 8px 0; } .ready .head { flex-wrap: nowrap; align-items: center; } .ready .btn.go { margin-top: 14px; } .ready .rows span:last-child { white-space: nowrap; }
+.ready .head > span { display: flex; align-items: center; gap: 6px; } .btn.cross { width: 40px; height: 40px; padding: 0; margin: -4px -10px -4px 0; display: grid; place-items: center; background: none; color: var(--ink-2); } .btn.cross:hover { background: var(--fill); } .btn.cross svg { width: 18px; height: 18px; }
+.won { text-align: center; align-items: center; padding: 28px 18px 22px; } .won .tickmark { width: 68px; height: 68px; border-radius: 50%; background: var(--good); color: var(--dark); display: grid; place-items: center; margin-bottom: 14px; } .tickmark svg { width: 34px; height: 34px; stroke-width: 2.6; } .won .three { width: 100%; max-width: 440px; margin-top: 18px; } .won .three b { font-size: 26px; font-weight: 500; letter-spacing: -.03em; line-height: 1.3; }
+.search { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 3; margin: -6px -8px 10px; padding: 8px; border-radius: 16px; background: rgba(20, 30, 50, .9); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); } .search .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 8px; } .search .chips button { flex: none; } .search .chips button[aria-pressed=true] { background: #fff; color: var(--dark); font-weight: 600; }
+.sure { margin: auto; width: min(400px, calc(100vw - 28px)); padding: 0; color: var(--ink); background: rgba(20, 30, 50, .94); opacity: 1; transform: none; transition: opacity .2s ease, transform .32s cubic-bezier(.32, .72, 0, 1); } .sure::backdrop { background: rgba(6, 10, 20, .6); } .sure div { padding: 22px 20px 18px; } .sure h3 { font-size: 20px; line-height: 1.25; font-weight: 600; } .sure p { margin-top: 6px; color: var(--ink-2); } .sure .actions { padding: 0; } .sure .btn { flex: 1; min-height: 50px; } @starting-style { .sure { opacity: 0; transform: translateY(24px) scale(.98); } }
+@media (max-width: 640px) { .sure { margin-bottom: max(14px, env(safe-area-inset-bottom)); } .lift { padding: 16px 14px; } }
+@media (prefers-reduced-motion: no-preference) { .fresh { animation: rise .28s var(--out); } .set.fresh .mark, .won .tickmark { animation: pop .34s var(--out); } } @keyframes rise { from { opacity: 0; transform: translateY(8px); } } @keyframes pop { from { opacity: 0; transform: scale(.7); } 60% { transform: scale(1.08); } }
 .line { width: 100%; margin-top: 12px; font-size: 16px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line); background: none; } .line::placeholder { color: var(--ink-3); }
-.row.move { grid-template-columns: 1fr auto; min-height: 52px; } .group + .group { margin-top: 18px; } .group h2 { margin-bottom: 4px; } .group:not(:has(.move:not([hidden]))) { display: none; } .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 20px; }
-.rest { position: fixed; right: 24px; bottom: 20px; width: min(400px, calc(100vw - 20px)); padding: 10px 12px 12px; z-index: 6; background: rgba(14, 22, 38, .88); } .rest > div:first-child { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; } .rest b { flex: 1; font-size: 24px; font-weight: 500; } .rest .btn { min-height: 44px; } .resting main { padding-bottom: 130px; }
-@media (max-width: 640px) { .rest { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } .resting main { padding-bottom: 210px; } .sets { grid-template-columns: 40px minmax(0, 1fr) 70px 58px 50px; gap: 7px 6px; } }
+.row.move { grid-template-columns: 1fr auto; min-height: 52px; } .group + .group { margin-top: 18px; } .group h2 { margin-bottom: 4px; } .group h2 { color: var(--ink-2); } .group:not(:has(.move:not([hidden]))) { display: none; } .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 20px; }
+.rest { position: fixed; right: 24px; bottom: 20px; width: min(420px, calc(100vw - 20px)); padding: 10px 12px; z-index: 6; display: flex; align-items: center; gap: 8px; background: rgba(14, 22, 38, .82); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); transition: transform .32s cubic-bezier(.32, .72, 0, 1), opacity .2s ease, background .3s ease; } @starting-style { .rest { opacity: 0; transform: translateY(24px); } }
+.rest svg { width: 46px; height: 46px; flex: none; transform: rotate(-90deg); fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: 4; } #restBar { stroke: var(--good); stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset .25s linear; } .rest > span { flex: 1; min-width: 0; margin-left: 4px; } .rest b { display: block; font-size: 25px; line-height: 1.1; font-weight: 500; letter-spacing: -.02em; } .rest small { display: block; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rest .btn { min-height: 44px; padding: 6px 11px; } .rest.up { background: rgba(28, 92, 62, .92); } .resting main { padding-bottom: 130px; }
+@media (max-width: 640px) { .rest { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } .resting main { padding-bottom: 210px; } }
 </style>
 </head>
 <body>
@@ -188,7 +210,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
   <div id="page" tabindex="-1" style="outline:0"></div>
 </main>
 
-<div class="rest glass" id="rest" role="timer" aria-label="Rest" hidden><div><b class="num" id="restLeft"></b><button class="btn quiet small" data-do="rest" data-by="-15" aria-label="15 seconds less">−15</button><button class="btn quiet small" data-do="rest" data-by="15" aria-label="15 seconds more">+15</button><button class="btn small" data-do="rest" data-by="0">Skip</button></div><div class="bar"><i id="restBar"></i></div></div>
+<div class="rest glass" id="rest" role="timer" aria-label="Rest" hidden><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20"/><circle id="restBar" cx="23" cy="23" r="20" pathLength="1"/></svg><span><b class="num" id="restLeft"></b><small id="restNext"></small></span><button class="btn quiet small" data-do="rest" data-by="-15" aria-label="15 seconds less">−15</button><button class="btn quiet small" data-do="rest" data-by="15" aria-label="15 seconds more">+15</button><button class="btn small" data-do="rest" data-by="0">Skip</button></div>
 
 <aside class="coach glass" id="coach" role="dialog" aria-label="Mimir, your coach">
   <div class="head" style="margin:0"><h2>Mimir</h2><button class="btn quiet" id="closeCoach">Close</button></div>
@@ -461,7 +483,7 @@ const body = size => {
 const KIND = { normal: 'Normal set', warmup: 'Warm-up', dropset: 'Drop set', failure: 'To failure' }, REST = 120, secsNow = () => Date.now() / 1000;
 const MOVES = { weight_reps: 'Weight and reps', bodyweight_reps: 'Bodyweight', bodyweight_assisted_reps: 'Assisted (kg is the help)', duration: 'Time' };
 const MUSCLE = ['chest', 'lats', 'upper_back', 'shoulders', 'traps', 'biceps', 'triceps', 'forearms', 'abdominals', 'lower_back', 'glutes', 'quadriceps', 'hamstrings', 'calves', 'other'];
-let draft = null, picking = null, look = '', finished = '', stuck = '', carry = '', flushing = false, again = false, saved = false, follow = [], sound, lock, locking = false;
+let draft = null, picking = null, look = '', finished = '', stuck = '', carry = '', flushing = false, again = false, saved = false, follow = [], sound, lock, locking = false, spot = null, fresh = '';
 
 const shelf = k => `magni.${k}${S.demo ? '.demo' : ''}`; // the demo must never send off or swallow a real workout
 const kept = k => { try { return JSON.parse(localStorage.getItem(shelf(k))); } catch { return null; } };
@@ -480,33 +502,55 @@ const sameSet = (e, j, last) => last.filter(s => s[0] === e.sets[j].kind)[e.sets
 const loose = ([kind, w, r, t], done = false) => ({ kind, kg: w, reps: r, secs: t, done });
 const helpers = (on = []) => `<fieldset class="helps"><legend>Also trains, half a set each</legend>${MUSCLE.filter(m => m !== 'other').map(m => `<label><input type="checkbox" name="helps" value="${m}" ${on.includes(m) ? 'checked' : ''}>${cap(m)}</label>`).join('')}</fieldset>`;
 const mainMuscle = on => `<label>Main muscle<select name="muscle">${MUSCLE.map(m => `<option value="${m}" ${m === on ? 'selected' : ''}>${cap(m)}</option>`).join('')}</select></label>`;
+const raw = s => [s.kind, s.kg, s.reps, s.secs], glyph = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, PLUS = 'M12 5v14M5 12h14', MINUS = 'M5 12h14', CHECK = 'M5 12.5l4.5 4.5L19 7.5', NEXT = 'M9 6l6 6-6 6';
+const gist = all => { const work = all.filter(s => s[0] !== 'warmup'), sets = work.length ? work : all, [, kg, reps, secs] = sets[0], same = sets.every(s => s[1] === kg && s[2] === reps && s[3] === secs); // "3 × 5 at 40 kg"
+  return !same ? `${plural(sets.length, 'set')}, best ${setText(best(sets))}` : reps || secs ? `${sets.length} × ${reps || mmss(secs)}${kg ? ` at ${+kg} kg` : ''}` : plural(sets.length, 'set'); };
+const kilos = list => sum(list.flatMap(e => /bodyweight|duration/.test(moves()[e.title]?.type || '') ? [] : e.sets.filter(s => s[0] !== 'warmup').map(s => (s[1] || 0) * (s[2] || 0))));
+const worked = list => { const sets = {}, all = moves(); for (const e of list) { const m = all[e.title], n = e.sets.filter(s => s[0] !== 'warmup').length; if (!m || !n) continue; sets[m.muscle] = (sets[m.muscle] || 0) + n; for (const h of m.helps || []) sets[h] = (sets[h] || 0) + n / 2; } return sets; };
+const doneSets = () => draft.exercises.map(e => ({ title: e.title, sets: e.sets.filter(counts).map(raw) }));
+const upNext = () => { // [exercise, set] to do now: what you tapped, else the next set that isn't done, starting where you last were
+  const list = draft.exercises, open = e => e.sets.findIndex(s => !s.done);
+  if (spot && list[spot[0]]) return spot[1] < list[spot[0]].sets.length ? spot : [spot[0], -1];
+  if (draft.edit) return [0, -1];
+  const last = Math.max(0, ...list.flatMap(e => e.sets.map(s => s.done && s.at || 0))), from = Math.max(0, list.findIndex(e => last && e.sets.some(s => s.done && s.at === last)));
+  for (let k = 0; k < list.length; k++) { const i = (from + k) % list.length, j = open(list[i]); if (j >= 0) return [i, j]; }
+  return [-1, -1];
+};
+const stepOf = (title, f) => f === 'kg' ? /cable|machine|pushdown|pec deck/i.test(title) ? 1.25 : 2.5 : f === 'secs' ? 5 : 1;
+const sure = (head, text, yes, no = 'Cancel') => new Promise(answer => {
+  const d = document.createElement('dialog'), end = yes => { answer(yes); d.close(); d.remove(); }; d.className = 'sure glass'; d.setAttribute('aria-label', head);
+  d.innerHTML = `<div><h3>${esc(head)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<div class="actions"><button class="btn quiet" value="">${no}</button><button class="btn" value="yes">${yes}</button></div></div>`;
+  d.onclick = e => { const b = e.target.closest('button'); if (b || e.target === d) { e.stopPropagation(); end(b?.value === 'yes'); } }; d.onclose = () => end(false); // Escape and the back button mean no
+  document.body.append(d); d.showModal();
+});
 const move = (title, sets, more) => { const m = moves()[title] || {}; return { title, timed: !!m.timed, note: '', rest: REST, sets: sets.length ? sets : [loose(['normal', null, null, null])], ...(S.exercises[title] ? {} : { type: m.type, muscle: m.muscle, helps: m.helps }), ...more }; };
 
 function begin(name, exercises, more) {
   if (draft) note = 'You already have a workout going. Finish or discard it first.';
   else {
     draft = { id: [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''), name, note: '', start: secsNow(), exercises, ...more };
-    note = finished = look = ''; picking = null; keepDraft(); navigator.storage?.persist?.();
+    note = finished = look = ''; picking = spot = null; keepDraft(); navigator.storage?.persist?.();
   }
   if (location.hash === '#log') { paint(); scrollTo(0, 0); } else { carry = note; location.hash = 'log'; }
 }
 const beginPlan = () => begin(S.plan.session.title, S.plan.session.exercises.map(e => move(e.exercise, [...Array(e.sets)].map(() => loose(['normal', e.weight_kg, e.reps, e.seconds])), { timed: !!e.seconds, rest: e.rest_seconds || REST, tip: e.note })));
 const repeat = w => begin(w.name, w.exercises.map(e => { const m = move(e.title, e.sets.map(s => loose(s))), last = lastSets(e.title); m.sets = m.sets.map((s, j) => loose(sameSet(m, j, last) || [s.kind, s.kg, s.reps, s.secs])); return m; }));
-const startSaved = t => begin(t.name, t.exercises.map(e => { // weights you've lifted since it was saved beat the saved ones
+const fillIn = t => t.exercises.map(e => { // weights you've lifted since it was saved beat the saved ones
   const last = lifts().some(w => w.start > t.at && w.exercises.some(x => x.title === e.title)) ? lastSets(e.title) : [], m = move(e.title, e.sets.map(s => loose(s)), { note: e.note || '' });
   m.sets = m.sets.map((s, j) => loose(sameSet(m, j, last) || [s.kind, s.kg, s.reps, s.secs])); return m;
-}), { saved: t.id, note: t.note || '' });
+});
+const startSaved = t => begin(t.name, fillIn(t), { saved: t.id, note: t.note || '' });
 const change = w => begin(w.name, w.exercises.map(e => move(e.title, e.sets.map(s => loose(s, true)), { note: e.note || '' })), { id: w.id, note: w.note || '', start: w.start, end: w.end, edit: true });
 
-function finish() {
+async function finish() {
   const all = draft.exercises.flatMap(e => e.sets), left = all.filter(s => !counts(s)).length;
   if (left === all.length) { note = 'Mark at least one set as done first.'; return paint(); }
-  if (left && !confirm(`${plural(left, 'set')} not marked as done will be left out. ${draft.edit ? 'Save' : 'Finish'} anyway?`)) return;
+  if (left && !await sure(draft.edit ? 'Save anyway?' : 'Finish now?', `${plural(left, 'set')} not marked as done will be left out.`, draft.edit ? 'Save' : 'Finish', 'Keep going') || !draft) return;
   const last = Math.max(0, ...all.map(s => s.at || 0)), now = secsNow(), end = draft.edit ? draft.end : Math.min(draft.start + 86400, Math.max(draft.start + 1, last && now - last > 1800 ? last : now)); // forgot to press Finish: stop at the last set
   const w = { id: draft.id, rev: Date.now(), name: draft.name.trim() || 'Workout', note: draft.note, start: draft.start, end,
     exercises: draft.exercises.map(e => ({ title: e.title, note: e.note, type: e.type, muscle: e.muscle, helps: e.helps, sets: e.sets.filter(counts).map(s => [s.kind, s.kg, s.reps, s.secs]) })).filter(e => e.sets.length) };
   if (!keep('outbox', [...outbox().filter(x => x.id !== w.id), w])) { note = "This phone has no room to store the workout, so it isn't finished yet. Free some space and try again."; return paint(); }
-  finished = w.id; draft = null; note = ''; keepDraft(); paint(); scrollTo(0, 0); flush();
+  finished = w.id; draft = spot = null; note = ''; keepDraft(); paint(); scrollTo(0, 0); flush();
 }
 
 async function flush() { // sends what's waiting. A workout only leaves the phone once Magni has saved that exact version
@@ -544,16 +588,18 @@ function tick() {
   if ($('#elapsed') && draft) $('#elapsed').textContent = mmss(secsNow() - draft.start);
   if (!r) return;
   const left = r.until - secsNow();
-  $('#restLeft').textContent = left > 0 ? mmss(Math.ceil(left)) : 'Next set'; $('#restBar').style.width = `${Math.max(0, Math.min(1, left / r.len)) * 100}%`;
+  const [i, j] = upNext(), e = draft.exercises[i], s = e?.sets[j]; bar.classList.toggle('up', left <= 0);
+  $('#restLeft').textContent = left > 0 ? mmss(Math.ceil(left)) : 'Go'; $('#restBar').style.strokeDashoffset = 1 - Math.max(0, Math.min(1, left / r.len));
+  $('#restNext').textContent = !s ? 'Rest' : i === r.i ? `Next: ${setText(raw(s)) === '–' ? `set ${j + 1}` : setText(raw(s))}` : e.title;
   if (left <= 0 && !r.rang) { r.rang = true; keepDraft(); if (left > -5) beep(); }
 }
 setInterval(tick, 250);
 const paint = () => { document.activeElement?.blur?.(); render(); };
 
 function pickPage() {
-  const all = moves(), names = Object.keys(all).sort((a, b) => (all[b].date || '').localeCompare(all[a].date || '') || a.localeCompare(b)), swap = picking.swap != null;
+  const all = moves(), names = Object.keys(all).filter(n => !picking.only || all[n].muscle === picking.only).sort((a, b) => (all[b].date || '').localeCompare(all[a].date || '') || a.localeCompare(b)), swap = picking.swap != null;
   return title('Log', swap ? `Swap ${esc(draft.exercises[picking.swap].title)}.` : 'Add an exercise.', '', []) + `<div class="grid"><section class="card glass c7">
-    <div class="ask" style="margin:0 0 10px"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Name or muscle" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="make">New</button><button class="btn quiet" data-do="unpick">Cancel</button></div>
+    <div class="search"><div class="ask" style="margin:0"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Name or muscle" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="make">New</button><button class="btn quiet" data-do="unpick">Cancel</button></div><div class="chips" role="group" aria-label="Show one muscle">${MUSCLE.filter(m => Object.values(all).some(x => x.muscle === m)).map(m => `<button data-do="only" data-m="${m}" aria-pressed="${picking.only === m}">${cap(m)}</button>`).join('')}</div></div>
     ${[['Done before', names.filter(n => all[n].date)], ...MUSCLE.map(m => [cap(m), names.filter(n => !all[n].date && all[n].muscle === m)])].filter(g => g[1].length).map(([head, list]) => `<div class="group"><h2>${head}</h2>${list.map(n => `<button class="row move" data-do="pick" data-name="${esc(n)}" data-find="${esc(`${n} ${[all[n].muscle, ...(all[n].helps || [])].join(' ').replace(/_/g, ' ')}`.toLowerCase())}"><span>${esc(n)}<small>${all[n].date ? `${cap(all[n].muscle)}, last ${short(all[n].date)}` : all[n].helps?.length ? `Also ${all[n].helps.map(m => m.replace('_', ' ')).join(', ')}` : ''}</small></span><span class="num right">${all[n].last?.length ? setText(best(all[n].last)) : ''}</span></button>`).join('')}</div>`).join('')}</section>
     <section class="card glass c5"><form class="form" id="moveForm"><h2>New exercise</h2><label>Name<input name="title" required maxlength="100" autocomplete="off"></label><label>Type<select name="type">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>${mainMuscle()}${helpers()}<p class="note">Pick none, and Magni judges the helping muscles by the name.</p><button class="btn">Add it</button></form></section></div>`;
 }
@@ -569,33 +615,50 @@ function lookPage() {
 }
 const setLine = s => (s[0] === 'normal' ? '' : `${{ warmup: 'W', dropset: 'D', failure: 'F' }[s[0]]} `) + setText(s);
 
+function setRow(e, i, j, was) {
+  const s = e.sets[j], n = e.sets.slice(0, j + 1).filter(x => x.kind === 'normal').length, up = s.done && was && !e.timed && (s.kg || 0) >= (was[1] || 0) && s.reps >= was[2] && ((s.kg || 0) > (was[1] || 0) || s.reps > was[2]) && !/assisted/i.test(moves()[e.title]?.type || '');
+  return `<button class="set ${s.kind} ${s.done ? 'done' : ''} ${fresh === `${i},${j}` ? 'fresh' : ''}" data-do="spot" data-i="${i}" data-j="${j}" aria-label="Set ${j + 1}, ${s.done ? 'done' : 'not done'}. Change it"><span class="mark">${s.done ? '✓' : s.kind === 'normal' ? n : { warmup: 'W', dropset: 'D', failure: 'F' }[s.kind]}</span><span>${setText(raw(s))}</span><small class="${up ? 'up' : ''}">${up ? '↑ from ' : was ? 'Last ' : ''}${was ? setText(was) : ''}</small></button>`;
+}
+function setNow(e, i, j, was) {
+  const s = e.sets[j], type = moves()[e.title]?.type || '', kgName = /assisted/.test(type) ? 'kg help' : /bodyweight/.test(type) ? 'kg added' : 'kg';
+  const dial = (f, unit, label) => `<div class="dial"><button data-do="step" data-f2="${f}" data-by="-1" aria-label="Less ${label}">${glyph(MINUS)}</button><label><input data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${label}, set ${j + 1}" value="${s[f] ?? ''}" placeholder="${f === 'kg' && kgName !== 'kg' ? '0' : '–'}"><small>${unit}</small></label><button data-do="step" data-f2="${f}" data-by="1" aria-label="More ${label}">${glyph(PLUS)}</button></div>`;
+  return `<div class="hero ${fresh ? 'fresh' : ''}"><div><span class="over kind ${s.kind}">${s.kind === 'normal' ? `Set ${j + 1} of ${e.sets.length}` : KIND[s.kind]} ▾<select data-kind="${i},${j}" aria-label="Type of set ${j + 1}">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${t}</option>`).join('')}<option value="drop">Remove this set</option></select></span><span class="num">${was ? `Last time ${setText(was)}` : ''}</span></div>
+    <div class="dials">${e.timed ? dial('secs', 'seconds', 'Seconds') : (kgName === 'kg' ? [dial('kg', kgName, 'Kilos'), dial('reps', 'reps', 'Reps')] : [dial('reps', 'reps', 'Reps'), dial('kg', kgName, 'Kilos')]).join('')}</div>
+    ${s.done ? `<button class="btn go" data-do="shut">OK</button>${draft.edit ? '' : `<div class="actions"><button class="btn quiet" data-do="tick" data-i="${i}" data-j="${j}">Mark as not done</button></div>`}` : `<button class="btn go good" data-do="tick" data-i="${i}" data-j="${j}">Done</button>`}</div>`;
+}
+function liftCard(e, i, now) {
+  const done = e.sets.filter(s => s.done).length, all = done === e.sets.length;
+  if (i !== now[0]) return `<button class="card glass fold" data-do="open" data-i="${i}" aria-label="${esc(e.title)}, ${done} of ${plural(e.sets.length, 'set')} done. Open"><span class="ringed num ${all && !draft.edit ? 'full' : ''}" style="--p:${done / e.sets.length * 100}">${draft.edit ? e.sets.length : all ? '✓' : `${done}/${e.sets.length}`}</span><span>${esc(e.title)}<small class="num">${gist(e.sets.map(raw))}</small></span>${glyph(NEXT)}</button>`;
+  const last = lastSets(e.title), known = S.exercises[e.title], muscles = moves()[e.title]?.muscle;
+  return `<section class="card glass lift ${fresh === 'open' ? 'fresh' : ''}" aria-label="${esc(e.title)}"><div class="head"><button class="name" data-do="look" data-name="${esc(e.title)}">${esc(e.title)}<small style="font-weight:400;letter-spacing:0">${[muscles && cap(muscles), !draft.edit && known?.date && `last ${near(known.date)}`].filter(Boolean).join(', ')}</small></button><span class="over btn quiet dots">⋯<select data-menu="${i}" aria-label="More for ${esc(e.title)}"><option value="">More</option>${i ? '<option value="up">Move up</option>' : ''}${i < draft.exercises.length - 1 ? '<option value="down">Move down</option>' : ''}<option value="swap">Swap for another</option><option value="look">See history</option><option value="drop">Remove</option></select></span></div>
+    ${e.tip ? `<p class="note" style="margin:-6px 0 12px">Mimir: ${esc(e.tip)}</p>` : ''}
+    <div class="sets">${e.sets.map((s, j) => (j === now[1] ? setNow : setRow)(e, i, j, sameSet(e, j, last))).join('')}</div>
+    <div class="extra"><button class="btn quiet small" data-do="more" data-i="${i}">Add a set</button><label class="sr" for="n${i}">Note for ${esc(e.title)}</label><input class="line" id="n${i}" data-f="enote" data-i="${i}" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Add a note" value="${esc(e.note)}"></div></section>`;
+}
 function workoutPage() {
-  const box = (i, j, f, label, v) => `<input data-f="${f}" data-i="${i}" data-j="${j}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" aria-label="${label}, set ${j + 1}" value="${v ?? ''}" placeholder="–">`;
-  return `<p class="eyebrow">${draft.edit ? `Changing ${day(iso(new Date(draft.start * 1000)))}` : `Workout, <b class="num" id="elapsed">${mmss(secsNow() - draft.start)}</b>`}</p>
+  const list = draft.exercises, now = upNext(), sets = list.flatMap(e => e.sets), done = sets.filter(counts).length, all = done && done === sets.length;
+  return `<p class="eyebrow">${draft.edit ? `Changing ${day(iso(new Date(draft.start * 1000)))}` : all ? 'Every set is done' : done ? 'Workout' : 'Ready when you are'}</p>
     <label class="sr" for="wname">Workout name</label><input class="wname" id="wname" data-f="name" maxlength="80" autocomplete="off" enterkeyhint="done" value="${esc(draft.name)}">
     ${!isSecureContext && !draft.edit ? '<p class="sub">The screen may turn off between sets. Magni can only stop that over HTTPS: the README shows how.</p>' : ''}
-    ${draft.edit ? `<section class="card glass" style="margin-bottom:12px"><div class="form" style="grid-template-columns:1fr 110px"><label>Started<input type="datetime-local" data-f="start" value="${new Date(draft.start * 1000).toLocaleString('sv').slice(0, 16).replace(' ', 'T')}"></label><label>Minutes<input data-f="mins" inputmode="numeric" value="${Math.round((draft.end - draft.start) / 60)}"></label></div></section>` : ''}
-    <div class="grid">${draft.exercises.map((e, i) => { const last = lastSets(e.title); let n = 0;
-      return `<section class="card glass c6 lift" aria-label="${esc(e.title)}"><div class="head"><button class="name" data-do="look" data-name="${esc(e.title)}">${esc(e.title)}</button><span class="over btn quiet small">More<select data-menu="${i}" aria-label="More for ${esc(e.title)}"><option value="">More</option>${i ? '<option value="up">Move up</option>' : ''}${i < draft.exercises.length - 1 ? '<option value="down">Move down</option>' : ''}<option value="swap">Swap for another</option><option value="look">See history</option><option value="drop">Remove</option></select></span></div>
-        ${e.tip ? `<p class="note" style="margin:-6px 0 10px">Mimir: ${esc(e.tip)}</p>` : ''}
-        <div class="sets ${e.timed ? 'timed' : ''}"><small>Set</small><small>Last time</small>${e.timed ? '<small>Seconds</small>' : '<small>kg</small><small>Reps</small>'}<small>Done</small>
-        ${e.sets.map((s, j) => { const was = sameSet(e, j, last), tag = s.kind === 'normal' ? ++n : { warmup: 'W', dropset: 'D', failure: 'F' }[s.kind];
-          return `<span class="over tag ${s.kind}">${tag}<select data-kind="${i},${j}" aria-label="Type of set ${j + 1}">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${t}</option>`).join('')}<option value="drop">Remove this set</option></select></span><span class="num was">${was ? setText(was) : '–'}</span>${e.timed ? box(i, j, 'secs', 'Seconds', s.secs) : box(i, j, 'kg', 'Kilos', s.kg) + box(i, j, 'reps', 'Reps', s.reps)}<button class="tick" data-do="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Set ${j + 1} done">✓</button>`; }).join('')}</div>
-        <div class="actions" style="margin-top:10px"><button class="btn quiet small" data-do="more" data-i="${i}">Add a set</button></div>
-        <label class="sr" for="n${i}">Note for ${esc(e.title)}</label><input class="line" id="n${i}" data-f="enote" data-i="${i}" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Note" value="${esc(e.note)}"></section>`; }).join('')}
-      <section class="card glass c12"><button class="btn quiet" data-do="add">Add an exercise</button><label class="sr" for="wnote">Workout note</label><input class="line" id="wnote" data-f="wnote" maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Note about the workout" value="${esc(draft.note)}">
-        <div class="actions"><button class="btn" data-do="finish">${draft.edit ? 'Save changes' : 'Finish workout'}</button>${!draft.edit && draft.exercises.length && !draft.exercises.some(e => e.sets.some(s => s.done)) ? '<button class="btn quiet" data-do="later">Save for later</button>' : ''}<button class="btn quiet" data-do="discard">${draft.edit ? 'Cancel' : 'Discard'}</button></div></section></div>`;
+    ${list.length ? `<div class="wbar glass"><div>${draft.edit ? '' : `<span><b class="num" id="elapsed">${mmss(secsNow() - draft.start)}</b>Time</span>`}<span><b class="num">${done}/${sets.length}</b>Sets</span><span><b class="num">${n0(kilos(doneSets()))}</b>kg lifted</span><button class="btn ${all || draft.edit ? '' : 'quiet'}" data-do="finish">${draft.edit ? 'Save' : 'Finish'}</button></div>${draft.edit ? '' : `<div class="segs" aria-hidden="true">${list.map(e => `<span style="flex:${e.sets.length}">${e.sets.map(s => `<i class="${s.done ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</div>`}</div>` : ''}
+    <div class="grid"><div class="stack ${list.length ? 'c7' : 'c12'}">${draft.edit ? `<section class="card glass"><div class="form" style="grid-template-columns:1fr 110px"><label>Started<input type="datetime-local" data-f="start" value="${new Date(draft.start * 1000).toLocaleString('sv').slice(0, 16).replace(' ', 'T')}"></label><label>Minutes<input data-f="mins" inputmode="numeric" value="${Math.round((draft.end - draft.start) / 60)}"></label></div></section>` : ''}
+      ${list.map((e, i) => liftCard(e, i, now)).join('')}
+      ${list.length ? '<button class="btn quiet go" data-do="add">Add an exercise</button>' : `<section class="card glass won"><h3>What's first?</h3><p class="note" style="margin:6px 0 18px">Pick an exercise. Kg and reps are filled in from last time.</p><button class="btn go" style="max-width:320px" data-do="add">Add an exercise</button></section>`}</div>
+      <section class="card glass side ${list.length ? 'c5' : 'c12'}">${list.length ? `<div class="head"><h2>${done ? 'Muscles so far' : 'Muscles in this workout'}</h2></div>${trained(worked(done ? doneSets() : list.map(e => ({ title: e.title, sets: e.sets.map(raw) }))))}` : ''}<label class="sr" for="wnote">Workout note</label><input class="line" id="wnote" data-f="wnote" maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Note about the workout" value="${esc(draft.note)}">
+        <div class="actions">${list.length ? `<button class="btn" data-do="finish">${draft.edit ? 'Save changes' : 'Finish workout'}</button>` : ''}${!draft.edit && list.length && !sets.some(s => s.done) ? '<button class="btn quiet" data-do="later">Save for later</button>' : ''}<button class="btn quiet" data-do="discard">${draft.edit ? 'Cancel' : 'Discard'}</button></div></section></div>`;
 }
 
 function logPage() {
   if (look) return lookPage();
   if (draft) return picking ? pickPage() : workoutPage();
   const all = lifts(), waiting = outbox(), done = all.find(w => w.id === finished), seen = S.all.find(s => s.id === finished), known = S.exercises, names = Object.keys(known).filter(n => known[n].date).sort((a, b) => known[b].date.localeCompare(known[a].date));
-  const vol = w => sum(w.exercises.flatMap(e => /assisted/i.test(moves()[e.title]?.type || '') ? [] : e.sets.filter(s => s[0] !== 'warmup').map(s => (s[1] || 0) * (s[2] || 0))));
-  return title('Log', done ? 'Well done.' : 'Ready to lift?', done ? done.waiting ? "It's safe on this phone." : "It's saved." : '', [S.demo && "This is the demo: workouts you log here aren't kept", !done && all[0] && `Last time: ${esc(all[0].name)}, ${short(all[0].date)}`]) + `<div class="grid">
-    ${done ? `<section class="card glass c12"><div class="head"><h2>${esc(done.name)}</h2>${pill(done.waiting ? 'Waiting to send' : 'Saved')}</div><div class="three"><span>Time<b class="num">${mins((done.end - done.start) / 60)}</b></span><span>Lifted<b class="num">${n0(seen ? seen.vol : vol(done))} kg</b></span><span>Sets<b class="num">${sum(done.exercises.map(e => e.sets.length))}</b></span></div>${seen && !done.waiting ? seen.prs.length ? `<h2 style="margin:16px 0 4px">New records</h2>${facts(seen.prs.map(p => [esc(p[0]), markText(p), p[1]]))}` : '' : '<p class="note" style="margin-top:12px">Records show up once Magni has it.</p>'}</section>` : ''}
+  const planned = plannedOn(S.today), isToday = t => planned.some(p => p.title.toLowerCase().startsWith(t.name.toLowerCase())), ready = [...S.saved || []].sort((a, b) => isToday(b) - isToday(a));
+  return title('Log', done ? '' : 'Ready to lift?', '', [S.demo && "This is the demo: workouts you log here aren't kept", !done && all[0] && `Last time: ${esc(all[0].name)}, ${short(all[0].date)}`]) + `<div class="grid">
+    ${done ? `<section class="card glass won c12"><span class="tickmark">${glyph(CHECK)}</span><h3>Well done.</h3><p style="color:var(--ink-2)">${esc(done.name)}. ${done.waiting ? "Safe on this phone, waiting to send." : "It's saved."}</p><div class="three"><span><b class="num">${mins((done.end - done.start) / 60)}</b>Time</span><span><b class="num">${n0(seen ? seen.vol : kilos(done.exercises))} kg</b>Lifted</span><span><b class="num">${sum(done.exercises.map(e => e.sets.length))}</b>Sets</span></div></section>
+      ${seen?.prs.length && !done.waiting ? card('c12', 'New records', plural(seen.prs.length, 'record'), facts(seen.prs.map(p => [esc(p[0]), markText(p), p[1]]))) : ''}
+      ${card('c7', 'What you did', '', facts(done.exercises.map(e => [esc(e.title), gist(e.sets), esc(e.note)])))}${card('c5', 'Muscles you trained', '', trained(worked(done.exercises)))}` : ''}
     ${waiting.length ? card('c12', 'Waiting to send', plural(waiting.length, 'workout'), `<p class="note">Kept on this phone and sent as soon as Magni answers.${stuck ? ` Last try: ${esc(stuck)}` : ''}</p><div class="rows">${waiting.map(w => `<div><span>${esc(w.name)}<small>${day(iso(new Date(w.start * 1000)))}</small></span><span><button class="btn quiet small" data-do="change" data-id="${w.id}">Change</button> <button class="btn quiet small" data-do="forget" data-id="${w.id}">Delete</button></span></div>`).join('')}</div><div class="actions"><button class="btn small" data-do="send">Try now</button></div>`) : ''}
-    ${S.saved?.length ? card('c12', 'Saved for later', plural(S.saved.length, 'workout'), `<div class="rows">${S.saved.map(t => `<div><span>${esc(t.name)}<small>${t.exercises.map(e => { const [, kg, reps, secs] = e.sets[0]; return `${esc(e.title)} ${e.sets.length}${reps ? ` × ${reps}` : secs ? ` × ${mmss(secs)}` : plural(e.sets.length, ' set').slice(1)}${kg ? ` at ${+kg} kg` : ''}`; }).join(', ')}</small></span><span style="flex:none;align-self:center"><button class="btn small" data-do="start" data-id="${esc(t.id)}" aria-label="Start ${esc(t.name)}">Start</button> <button class="btn quiet small" data-do="unsave" data-id="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></span></div>`).join('')}</div>`) : ''}
+    ${ready.map(t => `<section class="card glass ready c6"><div><div class="head"><h3>${esc(t.name)}</h3><span>${isToday(t) ? pill('Planned today') : ''} <button class="btn cross" data-do="unsave" data-id="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">${glyph('M7 7l10 10M17 7L7 17')}</button></span></div><div class="rows">${fillIn(t).map(e => `<div><span>${esc(e.title)}</span><span class="num">${gist(e.sets.map(raw))}</span></div>`).join('')}</div></div><button class="btn go" data-do="start" data-id="${esc(t.id)}">Start ${esc(t.name)}</button></section>`).join('')}
     <section class="card glass c5"><div class="head"><h2>Start</h2></div>${S.plan ? `<p style="font-size:17px;font-weight:500">${esc(S.plan.session.title)}</p><p class="note">Mimir's session for today, ${plural(S.plan.session.exercises.length, 'exercise')}</p>` : empty('Repeat an earlier workout, or start with nothing and add as you go. Before the first set is done you can also save it for later.')}<div class="actions">${S.plan ? '<button class="btn" data-do="plan">Start this workout</button>' : ''}<button class="btn ${S.plan ? 'quiet' : ''}" data-do="empty">Start empty</button></div></section>
     ${body('c7 r2')}
     ${card(S.fatigue ? 'c5' : 'c7', 'Do one again', '', all.length ? `<div class="rows">${all.slice(0, 5).map(w => `<div><span>${esc(w.name)}<small>${day(w.date)}: ${w.exercises.map(e => esc(e.title)).join(', ')}</small></span><button class="btn quiet small" style="flex:none;align-self:center" data-do="repeat" data-id="${esc(w.id)}" aria-label="Repeat ${esc(w.name)} from ${day(w.date)}">Repeat</button></div>`).join('')}</div>` : empty('Your workouts show up here once you have some.'))}
@@ -604,25 +667,33 @@ function logPage() {
 
 const DO = {
   plan: beginPlan, empty: () => begin('Workout', []), repeat: d => repeat(lifts().find(w => w.id === d.id)), change: d => change(lifts().find(w => w.id === d.id)), send: () => flush(), finish,
-  discard() { if (confirm(draft.edit ? 'Leave the workout as it was?' : 'Discard this workout? Its sets will be gone.')) { draft = null; note = ''; keepDraft(); paint(); } },
-  forget(d) { if (confirm("Delete this workout? Magni doesn't have it yet, so it will be gone.")) { const rest = outbox().filter(w => w.id !== d.id); keep('outbox', rest.length ? rest : null); paint(); } },
-  async erase(d) { if (!confirm('Delete this workout from Magni?')) return; note = await send('/api/workout', { remove: d.id }) || ''; if (!note) pickedId = null; render(true); },
+  async discard() { if (!draft.exercises.length || await sure(draft.edit ? 'Leave the workout as it was?' : 'Discard this workout?', draft.edit ? '' : 'Its sets will be gone.', draft.edit ? 'Leave it' : 'Discard', 'Keep going')) { draft = spot = null; note = ''; keepDraft(); paint(); } },
+  async forget(d) { if (await sure('Delete this workout?', "Magni doesn't have it yet, so it will be gone.", 'Delete')) { const rest = outbox().filter(w => w.id !== d.id); keep('outbox', rest.length ? rest : null); paint(); } },
+  async erase(d) { if (!await sure('Delete this workout?', 'It will be gone from Magni.', 'Delete')) return; note = await send('/api/workout', { remove: d.id }) || ''; if (!note) pickedId = null; render(true); },
   start: d => startSaved(S.saved.find(t => t.id === d.id)),
+  spot(d) { spot = [+d.i, +d.j]; paint(); }, shut() { spot = [upNext()[0], -1]; if (!draft.edit) spot = null; paint(); },
+  open(d) { spot = [+d.i, draft.edit ? -1 : draft.exercises[d.i].sets.findIndex(s => !s.done)]; fresh = 'open'; paint(); fresh = ''; document.querySelector('.lift')?.scrollIntoView({ block: 'nearest', behavior: glide() }); },
+  only(d) { picking.only = picking.only === d.m ? '' : d.m; const at = $('.search .chips').scrollLeft; paint(); $('.search .chips').scrollLeft = at; },
+  step(d) { // later sets that still match follow along, like when you type
+    const [i, j] = upNext(), e = draft.exercises[i], s = e?.sets[j], f = d.f2; if (!s) return; const was = s[f], v = Math.max(0, +((was || 0) + d.by * stepOf(e.title, f)).toFixed(2)) || (f === 'kg' && was != null ? 0 : null);
+    e.sets.forEach((x, k) => { if (k === j || k > j && !s.done && !x.done && x.kind === s.kind && x[f] === was) x[f] = v; }); keepDraft(); shown(i, j); tick();
+  },
   async later() {
     note = await send('/api/saved', { id: draft.saved || draft.id, name: draft.name.trim() || 'Workout', note: draft.note, exercises: draft.exercises.map(e => ({ title: e.title, note: e.note, type: e.type, muscle: e.muscle, helps: e.helps, sets: e.sets.map(s => [s.kind, s.kg, s.reps, s.secs]) })) }) || '';
-    if (!note) { draft = null; keepDraft(); } paint(); scrollTo(0, 0);
+    if (!note) { draft = spot = null; keepDraft(); } paint(); scrollTo(0, 0);
   },
-  async unsave(d) { if (!confirm('Delete this saved workout? Workouts you did with it stay.')) return; note = await send('/api/saved', { remove: d.id }) || ''; paint(); },
+  async unsave(d) { if (!await sure('Delete this saved workout?', 'Workouts you did with it stay.', 'Delete')) return; note = await send('/api/saved', { remove: d.id }) || ''; paint(); },
   add() { picking = {}; paint(); scrollTo(0, 0); }, unpick() { picking = null; paint(); }, make() { const name = $('#moveForm [name=title]'); name.value ||= $('#find').value; name.focus(); },
   look(d) { look = d.name; paint(); scrollTo(0, 0); }, unlook() { look = ''; paint(); scrollTo(0, 0); },
   pick: d => put(d.name),
-  more(d) { const e = draft.exercises[d.i], s = e.sets.at(-1); e.sets.push({ ...(s || loose(['normal', null, null, null])), at: 0, done: !!draft.edit }); keepDraft(); paint(); },
+  more(d) { const e = draft.exercises[d.i], s = e.sets.at(-1); e.sets.push({ ...(s || loose(['normal', null, null, null])), at: 0, done: !!draft.edit }); spot = [+d.i, draft.edit ? e.sets.length - 1 : e.sets.findIndex(x => !x.done)]; keepDraft(); paint(); },
   tick(d) {
-    const e = draft.exercises[d.i], s = e.sets[d.j];
-    if (!s.done && !(s.reps || s.secs)) return $(`[data-f="${e.timed ? 'secs' : 'reps'}"][data-i="${d.i}"][data-j="${d.j}"]`).focus();
-    s.done = !s.done; s.at = s.done ? secsNow() : 0;
-    if (!draft.edit) { draft.rest = s.done ? { until: secsNow() + e.rest, len: e.rest, i: +d.i } : null; unmute(); }
-    note = ''; keepDraft(); paint(); tick(); $(`[data-do="tick"][data-i="${d.i}"][data-j="${d.j}"]`).focus({ preventScroll: true });
+    const i = +d.i, j = +d.j, e = draft.exercises[i], s = e.sets[j];
+    if (!s.done && !(s.reps || s.secs)) return $(`[data-f="${e.timed ? 'secs' : 'reps'}"]`).focus();
+    s.done = !s.done; s.at = s.done ? secsNow() : 0; spot = s.done ? null : [i, j]; const next = upNext();
+    draft.rest = s.done && next[0] >= 0 ? { until: secsNow() + e.rest, len: e.rest, i } : null; unmute(); if (s.done) navigator.vibrate?.(15);
+    note = ''; fresh = `${i},${j}`; keepDraft(); paint(); fresh = '';
+    const to = $('.hero') || $('.wbar'); to?.scrollIntoView({ block: 'nearest', behavior: glide() }); $('.hero .go, .wbar .btn')?.focus({ preventScroll: true });
   },
   rest(d) { // also remembered for the exercise's next sets
     const r = draft.rest, e = draft.exercises[r.i], by = +d.by; if (!by) draft.rest = null; else { r.until = Math.max(r.until, by > 0 ? secsNow() : 0) + by; r.len = Math.max(15, r.len + by); r.rang = r.until <= secsNow(); if (e) e.rest = r.len; }
@@ -635,9 +706,20 @@ function put(name, type, muscle, helps) {
   else if (old.sets.some(counts)) { old.sets = old.sets.filter(counts); draft.exercises.splice(at + 1, 0, e); } // sets already done stay with the exercise they were done on
   else draft.exercises[at] = e;
   if (draft.rest) draft.rest.i = -1;
-  picking = null; note = ''; keepDraft(); paint(); document.querySelectorAll('.lift')[old ? at : draft.exercises.length - 1]?.scrollIntoView({ block: 'center' });
+  spot = [draft.exercises.indexOf(e), 0];
+  picking = null; note = ''; keepDraft(); paint(); $('.lift')?.scrollIntoView({ block: 'nearest' });
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && S) DO[b.dataset.do](b.dataset); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && S && !(held && b.dataset.do === 'step')) DO[b.dataset.do](b.dataset); });
+const glide = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const shown = (i, j) => { // after a change: the numbers in place, without drawing the page again
+  const e = draft.exercises[i], last = lastSets(e.title);
+  for (const f of ['kg', 'reps', 'secs']) { const box = $(`[data-f="${f}"][data-i="${i}"][data-j="${j}"]`); if (box && box !== document.activeElement) box.value = e.sets[j][f] ?? ''; }
+  e.sets.forEach((s, k) => { const row = $(`.set[data-i="${i}"][data-j="${k}"]`); if (row) row.outerHTML = setRow(e, i, k, sameSet(e, k, last)); });
+};
+let hold, held = false; // keep − or + pressed to run through the numbers
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-do="step"]'); held = false; if (!b || e.button) return; hold = setTimeout(() => { held = true; hold = setInterval(() => b.isConnected ? DO.step(b.dataset) : clearInterval(hold), 90); }, 420); });
+for (const up of ['pointerup', 'pointercancel', 'blur']) addEventListener(up, () => { clearTimeout(hold); clearInterval(hold); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-do="step"]')) e.preventDefault(); });
 document.addEventListener('focusin', e => {
   const { f, i, j } = e.target.dataset; if (!draft || !['kg', 'reps', 'secs'].includes(f)) return;
   e.target.select(); setTimeout(() => document.activeElement === e.target && !e.target.dataset.typed && e.target.select()); delete e.target.dataset.typed; const sets = draft.exercises[i].sets, s = sets[j]; // later sets that still match follow along
@@ -652,12 +734,12 @@ document.addEventListener('input', e => {
   else if (f === 'mins') { const m = num(v); if (m) draft.end = draft.start + Math.min(m, 1440) * 60; }
   else {
     const n = num(v), value = f === 'kg' ? n : Math.round(n || 0) || null;
-    for (const k of [+j, ...follow]) { draft.exercises[i].sets[k][f] = value; if (k !== +j) $(`[data-f="${f}"][data-i="${i}"][data-j="${k}"]`).value = value ?? ''; }
+    for (const k of [+j, ...follow]) draft.exercises[i].sets[k][f] = value; shown(+i, +j);
   }
   keepDraft();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.f) e.target.blur(); });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
   const { menu, kind: at } = e.target.dataset, v = e.target.value; if (!draft || !(menu || at)) return;
   const list = draft.exercises;
   if (at) { const [i, j] = at.split(','), sets = list[i].sets; if (v !== 'drop') sets[j].kind = v; else if (sets.length > 1) sets.splice(j, 1); else sets[0] = loose(['normal', null, null, null]); }
@@ -665,8 +747,8 @@ document.addEventListener('change', e => {
     const i = +menu, to = v === 'up' ? i - 1 : i + 1; e.target.value = '';
     if (v === 'look') return DO.look({ name: list[i].title });
     if (v === 'swap') { picking = { swap: i }; paint(); return scrollTo(0, 0); }
-    if (v === 'drop') { if (list[i].sets.some(counts) && !confirm(`Remove ${list[i].title} and its finished sets?`)) return; list.splice(i, 1); }
-    else [list[i], list[to]] = [list[to], list[i]];
+    if (v === 'drop') { if (list[i].sets.some(counts) && !await sure(`Remove ${list[i].title}?`, 'Its finished sets go too.', 'Remove')) return; list.splice(i, 1); spot = null; }
+    else { [list[i], list[to]] = [list[to], list[i]]; spot = [to, draft.edit ? -1 : list[to].sets.findIndex(s => !s.done)]; }
     if (draft.rest) draft.rest.i = -1;
   }
   keepDraft(); paint();
@@ -884,7 +966,7 @@ function render(focus) {
   $('#dot').classList.toggle('off', !!Object.keys(S.errors).length);
   $('#status').textContent = syncing === 'sync' ? 'Fetching new data…' : syncing === 'import' ? 'Importing…' : saved ? 'No connection, showing saved data' : S.demo ? 'Demo with made-up data' : S.synced ? `Updated ${new Date(S.synced * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : S.imported ? `Hevy file from ${dated(new Date(S.imported.at * 1000).toLocaleDateString('sv'))}` : 'Not updated yet';
   $('#import').hidden = name !== 'strength' || S.has.hevy && !S.demo; $('#sync').hidden = S.demo || !(S.has.garmin || S.has.hevy); $('#sync').disabled = !!syncing;
-  tick(); wake(); draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
+  document.body.classList.toggle('lifting', name === 'log' && !!draft); tick(); wake(); draw(); if (scroll && $('.list')) $('.list').scrollTop = scroll;
   if (focus) { scrollTo(0, 0); $('#page').focus({ preventScroll: true }); }
 }
 const draw = () => { queue.forEach(c => c.draw($('#' + c.id))); if ($('#web')) drawWeb($('#web')); };
@@ -958,8 +1040,8 @@ document.addEventListener('click', async e => {
   else if (d.step) { pickedId = S.all[S.all.findIndex(s => s.id === (S.all.find(x => x.id === pickedId) || S.all[0]).id) + +d.step].id; sel = `[data-step="${d.step}"]`; }
   else if (d.month) { sel = `[aria-label="${b.getAttribute('aria-label')}"]`; month = d.month; }
   else if (d.day) { planDay = d.day; sel = `[data-day="${d.day}"]`; }
-  else if (d.unplan) { if (!confirm('Remove this session from the plan?')) return; note = await send('/api/planned', { remove: d.unplan }) || ''; sel = '#pt'; }
-  else if (d.forget) { if (!confirm('Forget this note?')) return; note = await send('/api/note', { remove: d.forget }) || ''; sel = '#noteText'; }
+  else if (d.unplan) { if (!await sure('Remove this session from the plan?', '', 'Remove')) return; note = await send('/api/planned', { remove: d.unplan }) || ''; sel = '#pt'; }
+  else if (d.forget) { if (!await sure('Forget this note?', '', 'Forget')) return; note = await send('/api/note', { remove: d.forget }) || ''; sel = '#noteText'; }
   else if (d.year) { year = d.year; sel = `[data-year="${year}"]`; }
   else if ('import' in d) return $('#file').click();
   else if ('coach' in d) return toggle(true);
@@ -972,7 +1054,7 @@ document.addEventListener('click', async e => {
   }
   else if ('watch' in d) { if (syncing) return; syncing = 'watch'; render(); const err = await send('/api/watch', { send: true }); syncing = false; note = err || ''; sel = '[data-watch]'; }
   else if ('show' in d) { toggle(false); location.hash = 'today'; }
-  else if (d.remove) { if (!confirm('Remove this goal?')) return; note = await send('/api/goal', { remove: d.remove }) || ''; sel = '[data-add]'; }
+  else if (d.remove) { if (!await sure('Remove this goal?', '', 'Remove')) return; note = await send('/api/goal', { remove: d.remove }) || ''; sel = '[data-add]'; }
   else if (d.save) { if (syncing) return; syncing = 'save'; render(); const err = await send('/api/save', { id: d.save }); syncing = false; note = err || ''; sel = '[data-save]'; }
   else return;
   render(); if (sel) $(sel)?.focus({ preventScroll: true });

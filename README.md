@@ -20,7 +20,7 @@ Each one is optional. The first Garmin update fetches all your workouts and a ye
 
 ### Log your lifting
 
-Press the plus button. Start Mimir's session, repeat an earlier workout, or start empty. Kg and reps are filled in from last time. Mark each set as done to save it and start the rest timer. Tap a set's number to make it a warm-up, drop or failure set, or to remove it.
+Press the plus button. Start Mimir's session, repeat an earlier workout, or start empty. Kg and reps are filled in from last time. The set you're on is big, with − and + (hold to go faster) or tap the number to type. Press Done to save it and start the rest timer, and the next set opens by itself. Tap any other set or exercise to jump to it. Tap "Set 1 of 3" to make it a warm-up, drop or failure set, or to remove it.
 
 Everything is kept on your phone first. A finished workout waits there until Magni has saved it, so a bad signal costs you nothing. An unfinished workout is only on the phone you started it on.
 
