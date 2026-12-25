@@ -151,7 +151,7 @@ def main():
     assert y["2026"]["streak"] == (2, "2026-01-02") and y["2026"]["count"] == 4 and y["2026"]["far"][1] == 9 and y["2026"]["months"][:3] == [3, 0, 1] and y["2025"]["hours"] == 1
     c = magni.shape_curve([{"date": str(TODAY - timedelta(i)), "load": 50} for i in range(200)], TODAY)
     assert c[-1]["fatigue"] == 50 and 48 < c[-1]["fitness"] < 50 and len(c) == 42
-    assert dict(w["races"]["times"])["5K"] < dict(w["races"]["times"])["10K"] and w["zones"][-1] == 195 and w["weights"][-1] == ("2026-12-23", 79.4)
+    assert dict(w["races"]["times"])["5K"] < dict(w["races"]["times"])["10K"] and w["zones"][-1] == 195 and w["weights"][-1] == ("2026-12-23", 79.4) and w["vo2"][-1] == ("2026-12-21", 48.6) and len(w["vo2"]) == 22
 
     one = lambda i, d, **b: {"id": i, "date": d, "type": "run", "best": b}
     r = magni.records([one(1, "2025-09-13", **{"5": 1744, "21.0975": 7630}), one(2, "2026-05-27", **{"5": 1540, "10": None}), {"id": 3, "date": "2026-01-01", "type": "lift"}])

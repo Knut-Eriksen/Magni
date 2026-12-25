@@ -65,7 +65,7 @@ class Demo:
             yield {"activityId": day.toordinal(), "activityName": name if km else "Strength", "activityType": {"typeKey": kind}, "startTimeLocal": local.strftime("%F %T"),
                    "startTimeGMT": local.astimezone(timezone.utc).strftime("%F %T"), "duration": mins * 60, "elapsedDuration": mins * 60, "distance": km * 1000, "averageHR": hr,
                    "maxHR": hr + 22, "elevationGain": km * 9, "calories": mins * 9, "aerobicTrainingEffect": 3.1, **{f"hrTimeInZone_{i + 1}": mins * 60 * z for i, z in enumerate((.2, .5, .2, .08, .02))},
-                   **({"averageRunningCadenceInStepsPerMinute": 166, "avgStrideLength": 104, "avgGroundContactTime": 252, "avgVerticalRatio": 8.4, "fastestSplit_1000": mins / km * 57, "fastestSplit_5000": mins / km * 297, "fastestSplit_10000": mins / km * 598 if km >= 10 else None, "vO2MaxValue": 47 + w // 4} if kind == "running" else {})}
+                   **({"averageRunningCadenceInStepsPerMinute": 166, "avgStrideLength": 104, "avgGroundContactTime": 252, "avgVerticalRatio": 8.4, "fastestSplit_1000": mins / km * 57, "fastestSplit_5000": mins / km * 297, "fastestSplit_10000": mins / km * 598 if km >= 10 else None} if kind == "running" else {})}
 
     def file(self, path):
         a = next(a for a in self.activities() if str(a["activityId"]) == path.split("/")[-1])
@@ -91,12 +91,14 @@ class Demo:
             return {"hrvSummaries": [{"calendarDate": d, "lastNightAvg": HRV[i]} for d, i in self.nights(*path.split("/")[-2:])]}
         if "weight" in path:
             return {"dailyWeightSummaries": [{"summaryDate": str(self.today - timedelta(3 * i)), "latestWeight": {"weight": 79400 + 60 * i + i % 3 * 200}} for i in range(24)]}
+        if "maxmet" in path:
+            return [{"generic": {"calendarDate": str(self.today - timedelta(7 * i + 2)), "vo2MaxPreciseValue": round(48.6 - .22 * i + i % 3 * .3, 1)}, "cycling": None} for i in range(22)][::-1]
         if "Zones" in path:
             return [{"sport": "DEFAULT", "zone1Floor": 98, "zone2Floor": 117, "zone3Floor": 137, "zone4Floor": 156, "zone5Floor": 176, "maxHeartRateUsed": 195}]
         if "fitnessage" in path:
             return {"fitnessAge": 27.0}
         return {"data": [{"calendarDate": d, "stress": {"avgLevel": 22 + i * 7 % 26}, "movement": {"steps": {"value": 5200 + i * 1370 % 8000, "goal": 8000}},
-                          "intensityMinutes": {"moderate": 10, "vigorous": i * 5 % 30}, "heartRate": {"restingValue": 51 + i % 3 - (i == 13)}, "bodyBattery": {"maxValue": 60 + i, "minValue": 14 + i % 9}}
+                          "heartRate": {"restingValue": 51 + i % 3 - (i == 13)}, "bodyBattery": {"maxValue": 60 + i, "minValue": 14 + i % 9}}
                          for d, i in self.nights(p["startDate"], p["endDate"])]}
 
     def pages(self, path, field, size, **p):

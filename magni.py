@@ -184,7 +184,7 @@ def garmin_item(a):
             "km": (a.get("distance") or 0) / 1000, "hr": a.get("averageHR"), "sport": next((n for k, n in SPORTS if k in kind), "Other"),
             "zones": [a.get(f"hrTimeInZone_{i}") or 0 for i in range(1, 6)],
             **{k: a.get(v) for k, v in {"max": "maxHR", "kcal": "calories", "up": "elevationGain", "cadence": "averageRunningCadenceInStepsPerMinute", "stride": "avgStrideLength",
-                                        "ground": "avgGroundContactTime", "bounce": "avgVerticalRatio", "vo2": "vO2MaxValue", "effect": "aerobicTrainingEffect"}.items()},
+                                        "ground": "avgGroundContactTime", "bounce": "avgVerticalRatio", "effect": "aerobicTrainingEffect"}.items()},
             "best": {str(km): a.get(f"fastestSplit_{m}") for km, m in ((1, 1000), (5, 5000), (10, 10000), (21.0975, 21098), (42.195, 42195))}}
 
 
@@ -230,12 +230,13 @@ def sync_garmin(store, api, today):
         part = lambda name: s.get(name) or {}
         steps = part("movement").get("steps") or {}
         for key, value in (("rhr", part("heartRate").get("restingValue")), ("battery", part("bodyBattery").get("maxValue")), ("low", part("bodyBattery").get("minValue")),
-                           ("stress", part("stress").get("avgLevel")), ("steps", steps.get("value")), ("step_goal", steps.get("goal")),
-                           ("active", (part("intensityMinutes").get("moderate") or 0) + 2 * (part("intensityMinutes").get("vigorous") or 0))):
+                           ("stress", part("stress").get("avgLevel")), ("steps", steps.get("value")), ("step_goal", steps.get("goal"))):
             if value and value > 0:
                 days[s["calendarDate"]][key] = value
     weights = {w["summaryDate"]: round(w["latestWeight"]["weight"] / 1000, 1) for w in
                (api.extra(f"/weight-service/weight/range/{first}/{today}") or {}).get("dailyWeightSummaries") or [] if (w.get("latestWeight") or {}).get("weight")}
+    # Garmin's own list, as on the watch. The figure on a single workout can differ, above all on walks. At most a year per request.
+    vo2 = {v["calendarDate"]: v["vo2MaxPreciseValue"] for v in ((x.get("generic") or {}) for x in api.extra(f"/metrics-service/metrics/maxmet/daily/{today - timedelta(364)}/{today}") or []) if v.get("vo2MaxPreciseValue")}
     zones = next((z for z in api.extra("/biometric-service/heartRateZones/v2") or [] if z.get("sport") == "DEFAULT"), None)
     age = (api.extra(f"/fitnessage-service/fitnessage/v2/{today}") or {}).get("fitnessAge")
     items = [garmin_item(a) for a in activities]
@@ -247,6 +248,7 @@ def sync_garmin(store, api, today):
         for d, v in days.items():
             store.put("day", {**old.get(d, {}), **v, "id": d, "date": d})
         store.set("weights", {**store.get("weights", {}), **weights})
+        store.set("vo2", {**store.get("vo2", {}), **vo2})
         if zones:
             store.set("zones", [zones[f"zone{i}Floor"] for i in range(1, 6)] + [zones["maxHeartRateUsed"]])
         if age:
@@ -772,7 +774,7 @@ def build(store, today, look_back=True):
     # Goals, forecasts and recovery stay about today: old training says little about them.
     days = {d["id"]: d for d in store.since("day", today - timedelta(28))}
     night = look_back and not any(d > str(today - timedelta(14)) for d in days) and store.newest("day")
-    keys = ("sleep", "deep", "rem", "light", "awake", "score", "hrv", "rhr", "battery", "low", "stress", "steps", "step_goal", "active")
+    keys = ("sleep", "deep", "rem", "light", "awake", "score", "hrv", "rhr", "battery", "low", "stress", "steps", "step_goal")
     lifted, trained = look_back and not best and store.newest("hevy", "magni"), look_back and not sessions and store.newest("garmin", "hevy", "magni")
     old = {"strength": older(store, lifted, ("lifts", "maxes", "last", "volume", "muscles")) if lifted else None,
            "workouts": older(store, trained, ("sessions", "hours")) if trained else None,
@@ -799,7 +801,7 @@ def extras(store, today, everything):
     return {"all": [{k: s.get(k) for k in ("id", "gid", "date", "at", "type", "sport", "name", "secs", "km", "hr", "max", "zones", "load", "vol", "sets", "prs", "source", "kcal", "up",
                                            "cadence", "stride", "ground", "bounce", "effect")} for s in reversed(everything)],
             "shape": shape_curve(everything, today), "races": race_guess(everything), "records": records(everything), "years": year_review(everything),
-            "vo2": next(([s["vo2"], s["date"]] for s in reversed(everything) if s.get("vo2")), None), "fitness_age": store.get("fitness_age"),
+            "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"),
             "weights": sorted(weights.items())[-60:], "zones": store.get("zones"),
             "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", [])}
 
