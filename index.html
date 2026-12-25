@@ -131,6 +131,7 @@ select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; bo
 .fig { display: block; width: 100%; max-height: 440px; margin: auto 0; } .fig [data-muscle] { cursor: pointer; } .fig [data-level="3"] { filter: drop-shadow(0 0 5px rgba(255, 95, 87, .6)); } .fig .on { stroke: #fff; stroke-width: 1.6; } .fig .on[data-level="0"] { opacity: .75; }
 .body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; } .muscle { min-height: 150px; } .muscle h3 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; } .muscle p { color: var(--ink-2); margin: 2px 0 6px; } .muscle .row { grid-template-columns: 1fr auto; margin: 0 -8px; width: calc(100% + 16px); }
 .scale { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); } .scale i, .chips i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.helps { border: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; } .helps legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; color: var(--ink-2); } .form .helps label { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; cursor: pointer; } .form .helps label:hover { background: var(--fill); } .form .helps input { position: absolute; opacity: 0; width: 1px; height: 1px; } .form .helps label:has(:checked) { background: #fff; color: var(--dark); font-weight: 600; } .form .helps label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; } @media (max-width: 640px) { .form .helps label { min-height: 40px; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .chips button { min-height: 32px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); } .chips button:hover { background: var(--fill); } .chips button[aria-pressed=true] { background: rgba(255, 255, 255, .26); color: #fff; }
 @media (max-width: 1180px) { .grid { grid-auto-flow: dense; } } @media (max-width: 640px) { .body { grid-template-columns: 1fr; gap: 14px; } .muscle { min-height: 0; } .chips button { min-height: 40px; padding: 4px 13px; } }
 [hidden] { display: none !important; }
@@ -473,11 +474,13 @@ const setText = ([, w, r, t]) => r ? w ? `${+(+w).toFixed(2)} × ${r}` : `${r} r
 const markText = ([, k, v]) => k === 'Longest' ? mmss(v) : k === 'Most reps' ? `${v} reps` : `${+v.toFixed(2)} kg`;
 const counts = s => s.done && (s.reps || s.secs);
 const lifts = () => { const waiting = outbox(); return [...waiting.map(w => ({ ...w, date: iso(new Date(w.start * 1000)), source: 'Magni', waiting: true })), ...S.log.filter(l => !waiting.some(w => w.id === l.id))].sort((a, b) => b.start - a.start); };
-const moves = () => { const own = {}; for (const e of [...outbox(), draft].flatMap(w => w?.exercises || [])) if (e.type) own[e.title] = { type: e.type, muscle: e.muscle, timed: e.type === 'duration', best: {}, last: [] }; return { ...own, ...S.exercises }; };
+const moves = () => { const own = {}; for (const e of [...outbox(), draft].flatMap(w => w?.exercises || [])) if (e.type) own[e.title] = { type: e.type, muscle: e.muscle, helps: e.helps, timed: e.type === 'duration', best: {}, last: [] }; return { ...own, ...S.exercises }; };
 const lastSets = title => lifts().find(w => w.id !== draft?.id && (!draft || w.start < draft.start) && w.exercises.some(e => e.title === title))?.exercises.find(e => e.title === title).sets || (draft?.edit ? [] : S.exercises[title]?.last || []);
 const sameSet = (e, j, last) => last.filter(s => s[0] === e.sets[j].kind)[e.sets.slice(0, j).filter(s => s.kind === e.sets[j].kind).length]; // the second warm-up belongs with last time's second warm-up
 const loose = ([kind, w, r, t], done = false) => ({ kind, kg: w, reps: r, secs: t, done });
-const move = (title, sets, more) => { const m = moves()[title] || {}; return { title, timed: !!m.timed, note: '', rest: REST, sets: sets.length ? sets : [loose(['normal', null, null, null])], ...(S.exercises[title] ? {} : { type: m.type, muscle: m.muscle }), ...more }; };
+const helpers = (on = []) => `<fieldset class="helps"><legend>Also trains, half a set each</legend>${MUSCLE.filter(m => m !== 'other').map(m => `<label><input type="checkbox" name="helps" value="${m}" ${on.includes(m) ? 'checked' : ''}>${cap(m)}</label>`).join('')}</fieldset>`;
+const mainMuscle = on => `<label>Main muscle<select name="muscle">${MUSCLE.map(m => `<option value="${m}" ${m === on ? 'selected' : ''}>${cap(m)}</option>`).join('')}</select></label>`;
+const move = (title, sets, more) => { const m = moves()[title] || {}; return { title, timed: !!m.timed, note: '', rest: REST, sets: sets.length ? sets : [loose(['normal', null, null, null])], ...(S.exercises[title] ? {} : { type: m.type, muscle: m.muscle, helps: m.helps }), ...more }; };
 
 function begin(name, exercises, more) {
   if (draft) note = 'You already have a workout going. Finish or discard it first.';
@@ -497,7 +500,7 @@ function finish() {
   if (left && !confirm(`${plural(left, 'set')} not marked as done will be left out. ${draft.edit ? 'Save' : 'Finish'} anyway?`)) return;
   const last = Math.max(0, ...all.map(s => s.at || 0)), now = secsNow(), end = draft.edit ? draft.end : Math.min(draft.start + 86400, Math.max(draft.start + 1, last && now - last > 1800 ? last : now)); // forgot to press Finish: stop at the last set
   const w = { id: draft.id, rev: Date.now(), name: draft.name.trim() || 'Workout', note: draft.note, start: draft.start, end,
-    exercises: draft.exercises.map(e => ({ title: e.title, note: e.note, type: e.type, muscle: e.muscle, sets: e.sets.filter(counts).map(s => [s.kind, s.kg, s.reps, s.secs]) })).filter(e => e.sets.length) };
+    exercises: draft.exercises.map(e => ({ title: e.title, note: e.note, type: e.type, muscle: e.muscle, helps: e.helps, sets: e.sets.filter(counts).map(s => [s.kind, s.kg, s.reps, s.secs]) })).filter(e => e.sets.length) };
   if (!keep('outbox', [...outbox().filter(x => x.id !== w.id), w])) { note = "This phone has no room to store the workout, so it isn't finished yet. Free some space and try again."; return paint(); }
   finished = w.id; draft = null; note = ''; keepDraft(); paint(); scrollTo(0, 0); flush();
 }
@@ -548,16 +551,17 @@ function pickPage() {
   return title('Log', swap ? `Swap ${esc(draft.exercises[picking.swap].title)}.` : 'Add an exercise.', '', []) + `<div class="grid"><section class="card glass c7">
     <div class="ask" style="margin:0 0 10px"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Find an exercise" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="unpick">Cancel</button></div>
     ${names.map(n => `<button class="row move" data-do="pick" data-name="${esc(n)}"><span>${esc(n)}<small>${cap(all[n].muscle)}${all[n].date ? `, last ${short(all[n].date)}` : ''}</small></span><span class="num right">${all[n].last?.length ? setText(best(all[n].last)) : ''}</span></button>`).join('') || empty('No exercises yet. Make your first one here.')}</section>
-    <section class="card glass c5"><form class="form" id="moveForm"><h2>New exercise</h2><label>Name<input name="title" required maxlength="100" autocomplete="off"></label><label>Type<select name="type">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label><label>Main muscle<select name="muscle">${MUSCLE.map(m => `<option value="${m}">${cap(m)}</option>`).join('')}</select></label><button class="btn">Add it</button></form></section></div>`;
+    <section class="card glass c5"><form class="form" id="moveForm"><h2>New exercise</h2><label>Name<input name="title" required maxlength="100" autocomplete="off"></label><label>Type<select name="type">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>${mainMuscle()}${helpers()}<p class="note">Pick none, and Magni judges the helping muscles by the name.</p><button class="btn">Add it</button></form></section></div>`;
 }
 const best = sets => [...sets].sort((a, b) => (b[0] !== 'warmup') - (a[0] !== 'warmup') || (b[1] || 0) - (a[1] || 0) || (b[2] || b[3] || 0) - (a[2] || a[3] || 0))[0];
 
 function lookPage() {
   const m = moves()[look] || { best: {} }, seen = lifts().flatMap(w => w.exercises.filter(e => e.title === look).map(e => ({ w, e }))), tops = seen.map(({ w, e }) => [w.date, best(e.sets)]).filter(x => x[1][1]).reverse();
-  return title('Exercise', esc(look), '', [cap(m.muscle || 'other'), plural(seen.length, 'workout')]) + `<div class="actions" style="margin:-6px 0 12px"><button class="btn small" data-do="unlook">${draft ? 'Back to the workout' : 'Back'}</button></div><div class="grid">
+  return title('Exercise', esc(look), '', [cap(m.muscle || 'other') + (m.helps?.length ? `, also ${m.helps.map(h => h.replace('_', ' ')).join(', ')}` : ''), plural(seen.length, 'workout')]) + `<div class="actions" style="margin:-6px 0 12px"><button class="btn small" data-do="unlook">${draft ? 'Back to the workout' : 'Back'}</button></div><div class="grid">
     ${card('c5', 'Your best', '', Object.keys(m.best).length ? facts(Object.entries(m.best).map(([k, v]) => [k, markText([, k, v])])) : empty('No records for this one yet.'))}
     ${tops.length > 1 ? card('c7', 'Heaviest set each time', `Last ${tops.length}`, chart(`${look}, heaviest set each time`, trend(tops.map(t => t[1][1]), tops.map(t => short(t[0])), (v, i) => `${setText(tops[i][1])}`, { H: 120, dates: tops.map(t => t[0]) }), ['Day', 'kg'], tops.map(t => [short(t[0]), t[1][1]]))) : ''}
-    ${card('c12', 'Every time', '', facts(seen.map(({ w, e }) => [dated(w.date), e.sets.map(setLine).join(', '), [esc(w.name), esc(e.note)].filter(Boolean).join('. ')])).replace(/class="num right"/g, 'class="num right" style="white-space:normal;font-weight:500"') )}</div>`;
+    ${S.exercises[look] ? card('c5', 'Muscles', '', `<form class="form" id="muscleForm">${mainMuscle(m.muscle)}${helpers(m.helps)}<button class="btn quiet">Save muscles</button></form><p class="note" style="margin-top:10px">Workouts you've already logged are counted the new way too.</p>`) : ''}
+    ${card(S.exercises[look] ? 'c7' : 'c12', 'Every time', '', facts(seen.map(({ w, e }) => [dated(w.date), e.sets.map(setLine).join(', '), [esc(w.name), esc(e.note)].filter(Boolean).join('. ')])).replace(/class="num right"/g, 'class="num right" style="white-space:normal;font-weight:500"') )}</div>`;
 }
 const setLine = s => (s[0] === 'normal' ? '' : `${{ warmup: 'W', dropset: 'D', failure: 'F' }[s[0]]} `) + setText(s);
 
@@ -614,8 +618,8 @@ const DO = {
     keepDraft(); tick();
   }
 };
-function put(name, type, muscle) {
-  const at = picking.swap, old = draft.exercises[at], own = type && !S.exercises[name] ? { type, muscle, timed: type === 'duration' } : {}, e = move(name, lastSets(name).map(s => loose(s)), own);
+function put(name, type, muscle, helps) {
+  const at = picking.swap, old = draft.exercises[at], own = type && !S.exercises[name] ? { type, muscle, helps, timed: type === 'duration' } : {}, e = move(name, lastSets(name).map(s => loose(s)), own);
   if (!old) draft.exercises.push(e);
   else if (old.sets.some(counts)) { old.sets = old.sets.filter(counts); draft.exercises.splice(at + 1, 0, e); } // sets already done stay with the exercise they were done on
   else draft.exercises[at] = e;
@@ -656,9 +660,11 @@ document.addEventListener('change', e => {
   }
   keepDraft(); paint();
 });
-document.addEventListener('submit', e => {
-  if (e.target.id !== 'moveForm') return; e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target)), name = d.title.trim(), same = Object.keys(moves()).find(n => n.toLowerCase() === name.toLowerCase()); if (name) put(same || name, d.type, d.muscle);
+document.addEventListener('submit', async e => {
+  if (!['moveForm', 'muscleForm'].includes(e.target.id)) return; e.preventDefault();
+  const form = new FormData(e.target), d = Object.fromEntries(form), helps = form.getAll('helps').filter(m => m !== d.muscle);
+  if (e.target.id === 'muscleForm') { note = await send('/api/muscles', { title: look, muscle: d.muscle, helps }) || ''; render(); const b = $('#muscleForm .btn'); if (b) { b.focus({ preventScroll: true }); if (!note) b.textContent = '✓ Saved'; } return; }
+  const name = d.title.trim(), same = Object.keys(moves()).find(n => n.toLowerCase() === name.toLowerCase()); if (name) put(same || name, d.type, d.muscle, helps.length ? helps : undefined);
 });
 
 const SPORT = { Run: 'run', Hike: 'hike', Walk: 'walk', Bike: 'ride', Ski: 'ski trip', Swim: 'swim', Strength: 'workout' };

@@ -293,7 +293,7 @@ def main():
     assert after(0, *[hard] * 9)["score"] == fresh["score"] - 60 and magni.readiness({}, TODAY, [hard], 1e6)["score"] is None
 
     # fatigue: hard sets and time on your legs add to it, and it halves every HALF hours
-    hour, day0 = 3600, 1.79e9; main = lambda e: {"Bench Press (Barbell)": "chest", "Mystery": "other"}[e["title"]]
+    hour, day0 = 3600, 1.79e9; main = lambda e: magni.shares(e["title"], {"Bench Press (Barbell)": "chest", "Mystery": "other"}[e["title"]])
     gym = lambda n, kind="normal", title="Bench Press (Barbell)", **k: {"id": "g", "name": "Push", "date": "2026-09-21", "type": "lift", "sport": "Strength", "secs": 3600, "load": 90, "end": day0, "exercises": [{"title": title, "sets": [["warmup", 40, 8, None]] + [[kind, 80, 5, None]] * n}], **k}
     tired = lambda sessions, hours=0: magni.fatigue(sessions, main, day0 + hours * hour); points = lambda *a: {m: o["points"] for m, o in tired(*a)["muscles"].items()}
     assert points([gym(8)]) == {"chest": 8, "triceps": 4, "shoulders": 4} and points([gym(8)], magni.HALF) == {"chest": 4, "triceps": 2, "shoulders": 2}, "warm-ups don't count, helpers get half"
@@ -332,6 +332,15 @@ def main():
     assert f["exercises"]["Dead hang"]["timed"] and dict(f["muscles"])["forearms"] == 1 and "Dead hang" not in f["maxes"]
     m.store.set("templates", {"x1": {"title": "Bench Press (Barbell)", "type": "weight_reps", "muscle": "chest"}}); f = magni.build(m.store, TODAY)
     assert f["exercises"]["Dead hang"]["muscle"] == "forearms" and dict(f["muscles"])["chest"], "new Hevy ids don't break exercises already logged"
+    # muscles you choose yourself beat the guess, for new and existing exercises
+    carry = {"title": "Bag carry", "type": "duration", "muscle": "forearms", "helps": ["traps", "abdominals", "traps", "forearms"], "sets": [["normal", None, None, 45]]}
+    m.workout(logged(id="ce" * 12, start=at + 3 * 86400 + 9700, end=at + 3 * 86400 + 9900, exercises=[carry])); g = magni.build(m.store, TODAY); count = lambda s, k: dict(s["muscles"]).get(k, 0)
+    assert g["exercises"]["Bag carry"]["helps"] == ["traps", "abdominals"] and count(g, "traps") - count(f, "traps") == .5 and count(g, "forearms") - count(f, "forearms") == 1
+    assert g["exercises"]["Bench Press (Barbell)"]["helps"] == ["triceps", "shoulders"], "still judged by name"
+    m.muscles({"title": "Bench Press (Barbell)", "muscle": "triceps", "helps": []}); h = magni.build(m.store, TODAY)
+    assert h["exercises"]["Bench Press (Barbell)"]["helps"] == [] and count(h, "chest") < count(g, "chest") and not count(h, "shoulders") and h["maxes"] == g["maxes"], "logged workouts are counted again"
+    for bad in ({"title": "Nope"}, {"muscle": "tail"}, {"helps": ["tail"]}, {"helps": "traps"}, {"helps": [[]]}, {"title": []}): refused(m.muscles, {"title": "Bag carry", "muscle": "chest", "helps": [], **bad})
+    m.workout({"remove": "ce" * 12}); m.muscles({"title": "Bench Press (Barbell)", "muscle": "chest"})
     assert "Dead hang" in refused(lambda: magni.routine({"title": "", "why": "", "exercises": [{"exercise": "Dead hang"}]}, m.store.get("templates")))
     told = json.dumps(magni.brief(f)); assert "Edited twice" in told and "secret" not in told and "Felt good" not in told
     kept = len(m.store.since("magni", "0")); one = ["normal", 80, 5, None]

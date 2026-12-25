@@ -373,17 +373,29 @@ MUSCLES = [("hamstrings", "leg curl|romanian|rdl|good morning|nordic|stiff leg|d
            ("forearms", "wrist|forearm"), ("biceps", "curl"), ("chest", "bench|chest|incline press|push up|fly|pec")]
 
 
-# Muscles that help out, also judged by name. First match wins; they get half a set.
+# Muscles that help out, judged by name until you choose them yourself. First match wins; they get half a set.
 HELPERS = [("reverse fly|rear delt|face pull", ("upper_back",)), ("bench press|chest press|incline press|push up|dip", ("chest", "triceps", "shoulders")),
            ("overhead press|shoulder press|military|arnold", ("shoulders", "triceps")), ("deadlift|rdl|good morning", ("hamstrings", "glutes", "lower_back", "traps", "forearms")),
            ("pulldown|pull up|chin up", ("lats", "biceps", "upper_back")), ("squat|leg press|lunge|step up|step-up", ("quadriceps", "glutes", "hamstrings")),
            ("hip thrust", ("glutes", "hamstrings")), ("leg curl", ()), ("curl", ("biceps", "forearms")), ("row", ("upper_back", "lats", "biceps"))]
 
 
-def shares(name, main):
+def shares(name, main, helps=None):
     """Which muscles a set of this exercise counts for: 1 for the main one, a half for each helper."""
     low = name.lower()
-    return {**dict.fromkeys(next((m for words, m in HELPERS if any(w in low for w in words.split("|"))), ()), .5), main: 1}
+    if helps is None:
+        helps = next((m for words, m in HELPERS if any(w in low for w in words.split("|"))), ())
+    return {**dict.fromkeys(helps, .5), main: 1}
+
+
+def chosen(d):
+    """The muscles picked for an exercise. Without "helps", the helpers are judged by its name."""
+    names = {m for m, _ in MUSCLES}
+    assert d["muscle"] in {"other", *names}
+    if d.get("helps") is None:
+        return {"muscle": d["muscle"]}
+    assert isinstance(d["helps"], list) and len(d["helps"]) <= len(names) and set(d["helps"]) <= names
+    return {"muscle": d["muscle"], "helps": [m for m in dict.fromkeys(d["helps"]) if m != d["muscle"]]}
 
 
 def guess(name):
@@ -462,8 +474,8 @@ def check_workout(d, known, now):
             name = text(e["title"], 100, 1)
             if name not in known and name not in new:
                 if "type" in e:
-                    assert e["type"] in KINDS and e["muscle"] in {"other", *(m for m, _ in MUSCLES)}
-                new[name] = {"title": name, "type": e["type"], "muscle": e["muscle"]} if "type" in e else guess(name)
+                    assert e["type"] in KINDS
+                new[name] = {"title": name, "type": e["type"], **chosen(e)} if "type" in e else guess(name)
             assert isinstance(e["sets"], list) and 1 <= len(e["sets"]) <= 60
             sets = []
             for kind, kg, reps, secs in e["sets"]:
@@ -592,14 +604,14 @@ CARDIO = {"Run": {"quadriceps": 1, "calves": 1, "hamstrings": .7, "glutes": .6},
 CLIMB = {"quadriceps": .5, "glutes": .5, "calves": .3, "hamstrings": .2}  # sets per 100 m up on foot. Stands in for the way down too, which Garmin's list doesn't give
 
 
-def fatigue(sessions, main, now):
+def fatigue(sessions, split, now):
     """An estimate of how tired each muscle is right now. Hard sets and time on your legs add to it, and it fades steadily."""
     out, blind = {}, None
     for s in sessions:
         hits, sets = Counter(), Counter()
         for e in s.get("exercises", []):
             work = [x for x in e["sets"] if x[0] != "warmup"]
-            for m, share in shares(e["title"], main(e)).items():
+            for m, share in split(e).items():
                 hits[m] += share * sum(1.25 if x[0] == "failure" else 1 for x in work)
                 sets[m] += share * len(work)
         if not s.get("exercises"):
@@ -696,6 +708,8 @@ def build(store, today, look_back=True):
     everything = [s for s in merge(store.since("garmin", "0"), store.since("hevy", "0"), store.since("magni", "0")) if s["date"] <= str(today)]
     sessions = [s for s in everything if s["date"] >= str(weeks[0])]
 
+    kind = lambda e: moves.get(e["title"]) or templates.get(e["tid"], {})
+    split = lambda e: shares(e["title"], kind(e).get("muscle") or "other", kind(e).get("helps"))
     best, last, counts, muscles = defaultdict(lambda: [None] * 12), {}, Counter(), Counter()
     volume, hours = [0] * 12, [[0, 0, 0] for _ in weeks]
     marks, latest = defaultdict(dict), {}
@@ -706,13 +720,13 @@ def build(store, today, look_back=True):
         if w >= 0:
             hours[w][("run", "lift", "other").index(s["type"])] += s["secs"] / 3600
         for e in s.get("exercises", []):
-            t = moves.get(e["title"]) or templates.get(e["tid"], {})
+            t = kind(e)
             work = [x for x in e["sets"] if x[0] != "warmup"]
             # Only plain weight-and-reps exercises: on an assisted pull-up, more kilos means less work.
             loaded = [x for x in work if x[1] and x[2] and t.get("type", "weight_reps") == "weight_reps"]
             s["vol"] += sum(x[1] * x[2] for x in loaded)
             if date.fromisoformat(s["date"]) > today - timedelta(28):
-                for m, share in shares(e["title"], t.get("muscle", "other")).items():
+                for m, share in split(e).items():
                     muscles[m] += share * len(work)
             if work:
                 top = max(work, key=lambda x: (epley(x[1] or 0, x[2] or 0), x[2] or 0, x[3] or 0))
@@ -770,7 +784,7 @@ def build(store, today, look_back=True):
 
     plan = store.get("plan")
     now = time.time() if today == date.today() else datetime.combine(today + timedelta(1), datetime.min.time()).timestamp()
-    tired = fatigue(everything, lambda e: (moves.get(e["title"]) or templates.get(e["tid"], {})).get("muscle", "other"), now) if look_back else None
+    tired = fatigue(everything, split, now) if look_back else None
     # Goals, forecasts and recovery stay about today: old training says little about them.
     days = {d["id"]: d for d in store.since("day", today - timedelta(28))}
     night = look_back and not any(d > str(today - timedelta(14)) for d in days) and store.newest("day")
@@ -791,7 +805,7 @@ def build(store, today, look_back=True):
             "plan": plan if plan and plan["date"] == str(today) else None, "fatigue": tired, **(extras(store, today, everything) if look_back else {}),
             # ponytail: the newest 100 lifting workouts in full. Fetch older ones when asked if that ever feels short.
             "log": [{k: s.get(k) for k in ("id", "date", "name", "note", "source", "start", "end", "exercises")} for s in reversed(everything) if s.get("exercises")][:100],
-            "exercises": {n: {"type": t.get("type"), "muscle": t.get("muscle") or "other", "best": marks.get(n, {}), "date": latest.get(n, [None])[0], "last": latest.get(n, [None, []])[1],
+            "exercises": {n: {"type": t.get("type"), "muscle": t.get("muscle") or "other", "helps": [m for m, v in shares(n, t.get("muscle") or "other", t.get("helps")).items() if v < 1], "best": marks.get(n, {}), "date": latest.get(n, [None])[0], "last": latest.get(n, [None, []])[1],
                               "timed": "duration" in (t.get("type") or "") or n in latest and any(x[3] and not x[2] for x in latest[n][1])} for n, t in moves.items()}}
 
 
@@ -1257,6 +1271,16 @@ class App:
             if new:
                 self.store.set("exercises", {**self.store.get("exercises", {}), **new})
 
+    def muscles(self, d):
+        """Change which muscles an exercise trains. Workouts already logged are counted the new way too."""
+        with self.store.lock:
+            known = exercises(self.store)
+            try:
+                move = {**known[d["title"]], **chosen(d)}
+            except (AssertionError, KeyError, TypeError):
+                raise Problem("Magni couldn't change that exercise.") from None
+            self.store.set("exercises", {**self.store.get("exercises", {}), d["title"]: move})
+
     def move_plan(self, plan_id, allowed, status):
         with self.store.lock:
             plan = self.store.get("plan")
@@ -1371,7 +1395,7 @@ def handler(app):
                 return
             jobs = {"/api/sync": lambda d: app.sync(), "/api/ask": lambda d: app.ask(d.get("question")),
                     "/api/save": lambda d: app.save(d.get("id")), "/api/goal": app.goal,
-                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/import": lambda d: app.load(d.get("csv"))}
+                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/import": lambda d: app.load(d.get("csv"))}
             try:
                 size = int(self.headers.get("Content-Length") or 0)
                 if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/import": 30_000_000, "/api/workout": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:
