@@ -792,33 +792,37 @@ const shown = (i, j) => { // after a change: the numbers in place, without drawi
   for (const f of ['kg', 'reps', 'secs']) { const box = $(`[data-f="${f}"][data-i="${i}"][data-j="${j}"]`); if (box && box !== document.activeElement) { box.value = e.sets[j][f] ?? ''; spin(box); } }
   e.sets.forEach((s, k) => { const at = `.set[data-i="${i}"][data-j="${k}"]`, row = $(at); if (!row) return;
     const text = () => $(at + ' > span:nth-child(2)')?.firstChild, from = text()?.data; row.outerHTML = setRow(e, i, k, sameSet(e, k, last)); const node = text(), to = node?.data;
-    if (!still.matches && from && to && from !== to && from.replace(TEXT, '#') === to.replace(TEXT, '#')) tween(node, numbers(from, TEXT), to, v => { node.data = v; }, TEXT, 300); });
+    if (!still.matches && from && to && from !== to && from.replace(TEXT, '#') === to.replace(TEXT, '#')) tween(node, numbers(from, TEXT), to, v => { node.data = v; }, TEXT, 450); });
 };
-// The big numbers roll like an odometer. Every digit chases its target, so quick taps and holding the button blend into one movement.
-const spinning = new Set(); let spun = 0;
+// The big numbers roll like an odometer. Every digit is on a soft spring: it starts gently, and quick taps or holding the button blend into one movement.
+const SPRING = 12, spinning = new Set(); let spun = 0; // higher is faster: at 12, a step takes about 0.4 s
 const spin = (box, jump) => {
   const el = box.nextElementSibling, text = box.value, first = !el.cols, cols = el.cols ||= new Map(), way = +text < el.was ? -1 : 1, whole = text.split('.')[0].length; el.was = +text;
   const wide = c => { const m = document.createElement('i'); m.textContent = c; el.append(m); const w = parseFloat(getComputedStyle(m).width); m.remove(); return w; }; el.wide ||= { d: wide('0'), '.': wide('.') };
   const w = c => el.wide[c === '.' ? '.' : 'd'], seen = new Set(); let x = -sum([...text].map(w)) / 2; jump ||= first || still.matches;
   [...text].forEach((c, k) => {
     const place = c === '.' ? '.' : k < whole ? whole - 1 - k : whole - k, digit = c === '.' ? 0 : +c; seen.add(place); let col = cols.get(place); // ones, tens and so on keep their own column
-    if (!col) { const node = document.createElement('i'); node.innerHTML = c === '.' ? '<b>.</b>' : '<b></b><b></b>'; el.append(node); const d = digit - (c === '.' ? 0 : way); cols.set(place, col = { node, dot: c === '.', at: [d, x, 0], to: [d, x, 1] }); }
+    if (!col) { const node = document.createElement('i'); node.innerHTML = c === '.' ? '<b>.</b>' : '<b></b><b></b>'; el.append(node); const d = digit - (c === '.' ? 0 : way); cols.set(place, col = { node, dot: c === '.', at: [d, x, 0], to: [d, x, 1], speed: [0, 0, 0] }); }
     const old = (col.to[0] % 10 + 10) % 10; col.to = [col.to[0] + way * ((way * (digit - old) + 10) % 10), x, 1]; x += w(c);
   });
   cols.forEach((col, place) => { if (!seen.has(place)) col.to[2] = 0; });
-  if (jump) { cols.forEach(col => { col.at = [...col.to]; }); turn(el, 1); } else { if (!spinning.size) { spun = performance.now(); requestAnimationFrame(whirl); } spinning.add(el); }
+  if (jump) { cols.forEach(col => { col.at = [...col.to]; col.speed = [0, 0, 0]; }); turn(el, 0); } else { if (!spinning.size) { spun = performance.now(); requestAnimationFrame(whirl); } spinning.add(el); }
 };
-const turn = (el, f) => { // moves every column a share `f` of the way. True while something still moves
+const turn = (el, time) => { // moves every column `time` seconds on. True while something still moves
   let busy = false;
   el.cols.forEach((col, place) => {
-    col.at = col.at.map((v, k) => { const left = col.to[k] - v; if (Math.abs(left) < (k === 1 ? .1 : .004)) return col.to[k]; busy = true; return v + left * f; });
+    col.at = col.at.map((v, k) => {
+      const off = v - col.to[k], push = col.speed[k] + off * SPRING, fade = Math.exp(-SPRING * time), near = k === 1 ? .1 : .004;
+      if (Math.abs(off) < near && Math.abs(col.speed[k]) < near * SPRING) { col.speed[k] = 0; return col.to[k]; }
+      busy = true; col.speed[k] = (col.speed[k] - push * SPRING * time) * fade; return col.to[k] + (off + push * time) * fade;
+    });
     const [d, x, o] = col.at, n = Math.floor(d), [a, b] = col.node.children; if (!o && !col.to[2]) { col.node.remove(); return el.cols.delete(place); }
     if (!col.dot) { a.textContent = (n % 10 + 10) % 10; b.textContent = ((n + 1) % 10 + 10) % 10; }
     col.node.style.transform = `translate(${x}px, ${(n - d) * 46}px)`; col.node.style.opacity = o;
   });
   return busy;
 };
-const whirl = now => { const f = 1 - Math.exp(-Math.max(1, now - spun) / 60); spun = now; spinning.forEach(el => { if (!el.isConnected || !turn(el, f)) spinning.delete(el); }); if (spinning.size) requestAnimationFrame(whirl); };
+const whirl = now => { const time = Math.max(1, now - spun) / 1000; spun = now; spinning.forEach(el => { if (!el.isConnected || !turn(el, time)) spinning.delete(el); }); if (spinning.size) requestAnimationFrame(whirl); };
 document.addEventListener('focusout', e => { // after typing: what was saved, without rolling
   const { f, i, j } = e.target.dataset, s = e.target.closest('.dial') && draft?.exercises[i]?.sets[j]; if (s) { e.target.value = s[f] ?? ''; spin(e.target, true); }
 });
