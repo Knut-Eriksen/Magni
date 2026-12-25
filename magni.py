@@ -988,7 +988,7 @@ When they ask for a gym session, or to change today's, fill in "session"; otherw
 The readiness "score" is right now: "morning" is what the night gave, and training since then ("drained_by") pulled it down. It comes back with rest.
 In a session, use only exercises from the list, start from recent weights, progress in small steps, and go easier when readiness is low. "muscle_fatigue_now" is a rough estimate from recent training, and muscles not in it are fresh: build the session around fresh muscles, and give tired ones little or nothing unless asked. If "strength_session_not_logged" has a date, you don't know which muscles that session used, so say so. In the set counts, helping muscles get half a set. weight_kg is null for bodyweight work. Use either reps or seconds and set the other to null.
 
-When they ask for a plan covering several days, or to change it, fill in "week" with every session from today on, at most 28 days ahead; otherwise set it to null. It replaces the sessions you planned earlier; sessions they added themselves stay, so plan around those. Leave rest days out. For every run, fill in "steps" in whole minutes: "warm" is walking first, then "run" and "walk" are repeated "times" times, and "cool" is walking last. For a steady run, set walk to 0 and times to 1. Set "steps" to null for other sports. Build up gently from what they have actually done lately. Follow what they asked you to remember unless it's unsafe."""
+When they ask for a plan covering several days, or to change it, fill in "week" with every session from today on, at most 28 days ahead; otherwise set it to null. It replaces the sessions you planned earlier. Planned sessions marked "their_own" stay, so leave them out and plan around them. To change one, include the new version on the same day with the same sport and it takes its place. You can't move or remove one: ask them to do that in the calendar. Leave rest days out. For every run, fill in "steps" in whole minutes: "warm" is walking first, then "run" and "walk" are repeated "times" times, and "cool" is walking last. For a steady run, set walk to 0 and times to 1. Set "steps" to null for other sports. Build up gently from what they have actually done lately. Follow what they asked you to remember unless it's unsafe."""
 
 
 
@@ -1028,7 +1028,7 @@ def brief(state):
             "last_14_nights": [{k: n[k] for k in ("date", "sleep", "score", "hrv", "rhr", "stress")} for n in state["nights"][-14:]],
             "best_times_ever": [{"distance": n, "time": mmss(t), "date": d} for n, t, d, _ in state["records"] if t],
             "asked_you_to_remember": [n["text"] for n in state["notes"]], "training_load_last_7_days": state["shape"][-7:],
-            "planned_sessions": [{k: p[k] for k in ("date", "sport", "title", "minutes", "steps") if k in p} for p in state["planned"] if p["date"] >= state["today"]],
+            "planned_sessions": [{**{k: p[k] for k in ("date", "sport", "title", "minutes", "steps") if k in p}, **({} if p.get("by") == "Mimir" else {"their_own": True})} for p in state["planned"] if p["date"] >= state["today"]],
 
             "goals": [{k: g[k] for k in keep if k in g} for g in state["goals"]],
             "week_starts": state["weeks"], "estimated_max_kg_by_week": state["lifts"], "best_recent_set": state["last"],
@@ -1193,6 +1193,8 @@ class App:
             if week:
                 with self.store.tx() as db:
                     db.execute("DELETE FROM planned WHERE date>=? AND json_extract(json,'$.by')='Mimir'", (state["today"],))
+                    for p in week:  # the same sport on the same day is a new version, even of one they added
+                        db.execute("DELETE FROM planned WHERE date=? AND json_extract(json,'$.sport')=? AND json_extract(json,'$.by') IS NULL", (p["date"], p["sport"]))
                     for p in week:
                         self.store.put("planned", p)
             self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": reply, "planned": bool(session), "week": bool(week)}]

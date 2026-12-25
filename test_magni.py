@@ -200,6 +200,10 @@ def main():
         says({"reply": "Ok.", "session": None, "week": [run("2026-12-24"), run("2026-12-27")]}); a.ask("Plan my week")
         says({"reply": "Ok.", "session": None, "week": [run("2026-12-25")]}); a.ask("Change it")
         assert kept() == [("2026-12-25", "Easy"), ("2026-12-26", "With friends")], "a new plan replaces Mimir's own, never yours"
+        assert [(p["title"], p.get("their_own")) for p in magni.brief(magni.build(store, TODAY))["planned_sessions"]] == [("Easy", None), ("With friends", True)], "Mimir is told which are yours"
+        says({"reply": "Ok.", "session": None, "week": [run("2026-12-25"), run("2026-12-26"), {**run("2026-12-26"), "sport": "Hike", "title": "Shorter hike"}]}); a.ask("Shorten the hike")
+        assert sorted(kept()) == [("2026-12-25", "Easy"), ("2026-12-26", "Easy"), ("2026-12-26", "Shorter hike")], "a new version takes the place of yours, never beside it"
+        a.planned({"date": "2026-12-26", "sport": "Hike", "title": "With friends", "minutes": 120}); says({"reply": "Ok.", "session": None, "week": [run("2026-12-25")]}); a.ask("Back again")
         for wrong in ("2026-12-20", "2028-01-01", "soon"):
             says({"reply": "", "session": None, "week": [run(wrong)]}); refused(a.ask, "x")
         assert len(kept()) == 2
