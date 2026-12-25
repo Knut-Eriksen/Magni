@@ -144,7 +144,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 .tag { height: 44px; border-radius: 11px; font-weight: 600; background: var(--fill); } .tag.warmup { color: var(--warn); } .tag.dropset { color: var(--violet); } .tag.failure { color: var(--other); }
 .tick { height: 44px; border-radius: 11px; border: 1px solid var(--line); font-size: 19px; color: rgba(255, 255, 255, .55); transition: transform .12s ease-out; } .tick:active { transform: scale(.94); } .tick[aria-pressed=true] { background: var(--good); border-color: var(--good); color: var(--dark); font-weight: 700; }
 .line { width: 100%; margin-top: 12px; font-size: 16px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line); background: none; } .line::placeholder { color: var(--ink-3); }
-.row.move { grid-template-columns: 1fr auto; min-height: 52px; } .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 20px; }
+.row.move { grid-template-columns: 1fr auto; min-height: 52px; } .group + .group { margin-top: 18px; } .group h2 { margin-bottom: 4px; } .group:not(:has(.move:not([hidden]))) { display: none; } .moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 20px; }
 .rest { position: fixed; right: 24px; bottom: 20px; width: min(400px, calc(100vw - 20px)); padding: 10px 12px 12px; z-index: 6; background: rgba(14, 22, 38, .88); } .rest > div:first-child { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; } .rest b { flex: 1; font-size: 24px; font-weight: 500; } .rest .btn { min-height: 44px; } .resting main { padding-bottom: 130px; }
 @media (max-width: 640px) { .rest { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); } .resting main { padding-bottom: 210px; } .sets { grid-template-columns: 40px minmax(0, 1fr) 70px 58px 50px; gap: 7px 6px; } }
 </style>
@@ -549,8 +549,8 @@ const paint = () => { document.activeElement?.blur?.(); render(); };
 function pickPage() {
   const all = moves(), names = Object.keys(all).sort((a, b) => (all[b].date || '').localeCompare(all[a].date || '') || a.localeCompare(b)), swap = picking.swap != null;
   return title('Log', swap ? `Swap ${esc(draft.exercises[picking.swap].title)}.` : 'Add an exercise.', '', []) + `<div class="grid"><section class="card glass c7">
-    <div class="ask" style="margin:0 0 10px"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Find an exercise" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="unpick">Cancel</button></div>
-    ${names.map(n => `<button class="row move" data-do="pick" data-name="${esc(n)}"><span>${esc(n)}<small>${cap(all[n].muscle)}${all[n].date ? `, last ${short(all[n].date)}` : ''}</small></span><span class="num right">${all[n].last?.length ? setText(best(all[n].last)) : ''}</span></button>`).join('') || empty('No exercises yet. Make your first one here.')}</section>
+    <div class="ask" style="margin:0 0 10px"><label class="sr" for="find">Find an exercise</label><input id="find" data-f="find" placeholder="Name or muscle" autocomplete="off" autocorrect="off" enterkeyhint="done"><button class="btn quiet" data-do="make">New</button><button class="btn quiet" data-do="unpick">Cancel</button></div>
+    ${[['Done before', names.filter(n => all[n].date)], ...MUSCLE.map(m => [cap(m), names.filter(n => !all[n].date && all[n].muscle === m)])].filter(g => g[1].length).map(([head, list]) => `<div class="group"><h2>${head}</h2>${list.map(n => `<button class="row move" data-do="pick" data-name="${esc(n)}" data-find="${esc(`${n} ${[all[n].muscle, ...(all[n].helps || [])].join(' ').replace(/_/g, ' ')}`.toLowerCase())}"><span>${esc(n)}<small>${all[n].date ? `${cap(all[n].muscle)}, last ${short(all[n].date)}` : all[n].helps?.length ? `Also ${all[n].helps.map(m => m.replace('_', ' ')).join(', ')}` : ''}</small></span><span class="num right">${all[n].last?.length ? setText(best(all[n].last)) : ''}</span></button>`).join('')}</div>`).join('')}</section>
     <section class="card glass c5"><form class="form" id="moveForm"><h2>New exercise</h2><label>Name<input name="title" required maxlength="100" autocomplete="off"></label><label>Type<select name="type">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>${mainMuscle()}${helpers()}<p class="note">Pick none, and Magni judges the helping muscles by the name.</p><button class="btn">Add it</button></form></section></div>`;
 }
 const best = sets => [...sets].sort((a, b) => (b[0] !== 'warmup') - (a[0] !== 'warmup') || (b[1] || 0) - (a[1] || 0) || (b[2] || b[3] || 0) - (a[2] || a[3] || 0))[0];
@@ -602,7 +602,7 @@ const DO = {
   discard() { if (confirm(draft.edit ? 'Leave the workout as it was?' : 'Discard this workout? Its sets will be gone.')) { draft = null; note = ''; keepDraft(); paint(); } },
   forget(d) { if (confirm("Delete this workout? Magni doesn't have it yet, so it will be gone.")) { const rest = outbox().filter(w => w.id !== d.id); keep('outbox', rest.length ? rest : null); paint(); } },
   async erase(d) { if (!confirm('Delete this workout from Magni?')) return; note = await send('/api/workout', { remove: d.id }) || ''; if (!note) pickedId = null; render(true); },
-  add() { picking = {}; paint(); scrollTo(0, 0); }, unpick() { picking = null; paint(); },
+  add() { picking = {}; paint(); scrollTo(0, 0); }, unpick() { picking = null; paint(); }, make() { const name = $('#moveForm [name=title]'); name.value ||= $('#find').value; name.focus(); },
   look(d) { look = d.name; paint(); scrollTo(0, 0); }, unlook() { look = ''; paint(); scrollTo(0, 0); },
   pick: d => put(d.name),
   more(d) { const e = draft.exercises[d.i], s = e.sets.at(-1); e.sets.push({ ...(s || loose(['normal', null, null, null])), at: 0, done: !!draft.edit }); keepDraft(); paint(); },
@@ -634,7 +634,7 @@ document.addEventListener('focusin', e => {
 });
 document.addEventListener('input', e => {
   const { f, i, j } = e.target.dataset, v = e.target.value; if (!f) return; e.target.dataset.typed = 1;
-  if (f === 'find') return document.querySelectorAll('[data-do=pick]').forEach(b => { b.hidden = !v.toLowerCase().split(/\s+/).every(w => b.dataset.name.toLowerCase().includes(w)); });
+  if (f === 'find') return document.querySelectorAll('[data-do=pick]').forEach(b => { b.hidden = !v.toLowerCase().split(/\s+/).every(w => b.dataset.find.includes(w)); });
   if (!draft) return;
   if (f === 'name') draft.name = v; else if (f === 'wnote') draft.note = v; else if (f === 'enote') draft.exercises[i].note = v;
   else if (f === 'start') { const t = new Date(v) / 1000; if (t > 1e9) { draft.end += t - draft.start; draft.start = t; } }

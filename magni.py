@@ -398,7 +398,50 @@ def chosen(d):
     return {"muscle": d["muscle"], "helps": [m for m in dict.fromkeys(d["helps"]) if m != d["muscle"]]}
 
 
+# Ready to pick from the first day, under Hevy's names so an import lands on the same exercise.
+# Main muscle, type, helping muscles, names. Leave names in once they've been logged: their sets are counted by this list.
+LIBRARY = {name: {"title": name, "type": kind, "muscle": main, "helps": helps.split()} for main, kind, helps, names in (
+    ("chest", "weight_reps", "triceps shoulders", "Bench Press (Barbell)|Bench Press (Dumbbell)|Incline Bench Press (Barbell)|Incline Bench Press (Dumbbell)|Chest Press (Machine)|Incline Chest Press (Machine)"),
+    ("chest", "weight_reps", "", "Butterfly (Pec Deck)|Chest Fly (Machine)|Chest Fly (Dumbbell)|Cable Fly Crossovers"),
+    ("chest", "bodyweight_reps", "triceps shoulders", "Push Up|Chest Dip"),
+    ("chest", "bodyweight_assisted_reps", "triceps shoulders", "Chest Dip (Assisted)"),
+    ("lats", "weight_reps", "biceps upper_back", "Lat Pulldown (Cable)|Lat Pulldown (Machine)|Lat Pulldown - Close Grip (Cable)"),
+    ("lats", "weight_reps", "", "Straight Arm Lat Pulldown (Cable)"),
+    ("lats", "bodyweight_reps", "biceps upper_back", "Pull Up|Chin Up"),
+    ("lats", "bodyweight_assisted_reps", "biceps upper_back", "Pull Up (Assisted)|Chin Up (Assisted)"),
+    ("upper_back", "weight_reps", "lats biceps", "Bent Over Row (Barbell)|Bent Over Row (Dumbbell)|Dumbbell Row|Seated Cable Row - V Grip (Cable)|Seated Row (Machine)|T Bar Row|Chest Supported Incline Row (Dumbbell)"),
+    ("shoulders", "weight_reps", "triceps", "Overhead Press (Barbell)|Overhead Press (Dumbbell)|Shoulder Press (Dumbbell)|Seated Shoulder Press (Machine)|Arnold Press (Dumbbell)"),
+    ("shoulders", "weight_reps", "", "Lateral Raise (Dumbbell)|Lateral Raise (Cable)|Lateral Raise (Machine)|Front Raise (Dumbbell)"),
+    ("shoulders", "weight_reps", "upper_back", "Face Pull|Rear Delt Reverse Fly (Dumbbell)|Rear Delt Reverse Fly (Machine)"),
+    ("traps", "weight_reps", "forearms", "Shrug (Barbell)|Shrug (Dumbbell)"),
+    ("biceps", "weight_reps", "forearms", "Bicep Curl (Barbell)|Bicep Curl (Dumbbell)|Bicep Curl (Cable)|EZ Bar Biceps Curl|Hammer Curl (Dumbbell)|Preacher Curl (Barbell)|Preacher Curl (Machine)|Seated Incline Curl (Dumbbell)"),
+    ("triceps", "weight_reps", "", "Triceps Pushdown|Triceps Rope Pushdown|Overhead Triceps Extension (Cable)|Triceps Extension (Dumbbell)|Skullcrusher (Barbell)"),
+    ("triceps", "weight_reps", "chest shoulders", "Bench Press - Close Grip (Barbell)"),
+    ("triceps", "bodyweight_reps", "chest shoulders", "Bench Dip|Triceps Dip"),
+    ("forearms", "duration", "", "Dead Hang"),
+    ("forearms", "duration", "traps abdominals", "Farmers Walk"),
+    ("abdominals", "weight_reps", "", "Cable Crunch"),
+    ("abdominals", "bodyweight_reps", "", "Hanging Leg Raise|Hanging Knee Raise|Crunch|Sit Up|Ab Wheel|Dead Bug|Russian Twist (Bodyweight)"),
+    ("abdominals", "duration", "", "Plank|Side Plank"),
+    ("lower_back", "weight_reps", "glutes hamstrings", "Back Extension (Machine)|Back Extension (Weighted Hyperextension)"),
+    ("lower_back", "bodyweight_reps", "glutes hamstrings", "Back Extension (Hyperextension)"),
+    ("glutes", "weight_reps", "hamstrings", "Hip Thrust (Barbell)|Hip Thrust (Machine)"),
+    ("glutes", "weight_reps", "hamstrings lower_back", "Kettlebell Swing"),
+    ("glutes", "weight_reps", "", "Hip Abduction (Machine)|Glute Kickback (Machine)"),
+    ("glutes", "bodyweight_reps", "hamstrings", "Glute Bridge|Single Leg Glute Bridge"),
+    ("quadriceps", "weight_reps", "glutes hamstrings", "Squat (Barbell)|Front Squat|Goblet Squat|Hack Squat (Machine)|Leg Press (Machine)|Bulgarian Split Squat|Lunge (Barbell)|Lunge (Dumbbell)|Walking Lunge (Dumbbell)|Dumbbell Step Up"),
+    ("quadriceps", "weight_reps", "", "Leg Extension (Machine)"),
+    ("quadriceps", "duration", "glutes", "Wall Sit"),
+    ("hamstrings", "weight_reps", "glutes lower_back traps forearms", "Deadlift (Barbell)|Deadlift (Trap Bar)|Romanian Deadlift (Barbell)|Romanian Deadlift (Dumbbell)"),
+    ("hamstrings", "weight_reps", "glutes", "Single Leg Romanian Deadlift (Dumbbell)"),
+    ("hamstrings", "weight_reps", "", "Seated Leg Curl (Machine)|Lying Leg Curl (Machine)"),
+    ("calves", "weight_reps", "", "Standing Calf Raise (Machine)|Standing Calf Raise (Dumbbell)|Seated Calf Raise|Calf Press (Machine)"),
+    ("calves", "bodyweight_reps", "", "Single Leg Standing Calf Raise")) for name in names.split("|")}
+
+
 def guess(name):
+    if name in LIBRARY:
+        return dict(LIBRARY[name])
     low = name.lower()
     # On assisted or weighted bodyweight moves the kilos aren't the whole load, so they can't give an estimated max.
     return {"title": name, "type": "other" if "assisted" in low or "(weighted)" in low else "weight_reps",
@@ -453,7 +496,7 @@ KINDS = ("weight_reps", "bodyweight_reps", "bodyweight_assisted_reps", "duration
 
 def exercises(store):
     """Every exercise Magni knows, by title: Hevy's ids change between its file and its API, titles don't."""
-    return {**{t["title"]: t for t in store.get("templates", {}).values()}, **store.get("exercises", {})}
+    return {**LIBRARY, **{t["title"]: t for t in store.get("templates", {}).values()}, **store.get("exercises", {})}
 
 
 def check_workout(d, known, now):

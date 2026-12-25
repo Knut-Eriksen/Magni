@@ -327,6 +327,9 @@ def main():
     m.workout({"remove": f"{1:024x}"}); assert prs()["2"][0][1:] == ["Heaviest", 90]
     m.workout(later(4, ["normal", 60, 5, None], name="Edited")); m.workout(later(4, ["failure", 61, 6, None], name="Edited twice"))
     assert [x["name"] for x in magni.build(m.store, TODAY)["log"]][0] == "Edited twice"
+    lib = magni.LIBRARY; muscles = {x for x, _ in magni.MUSCLES}
+    assert len({n.lower() for n in lib}) == len(lib) > 80 and all(t["type"] in magni.KINDS and {t["muscle"], *t["helps"]} <= muscles and t["muscle"] not in t["helps"] for t in lib.values())
+    empty = magni.build(magni.Store(":memory:"), TODAY); assert set(empty["exercises"]) == set(lib) and not empty["muscles"] and not any(x["date"] for x in empty["exercises"].values()), "a new Magni has exercises to pick from"
     hang = {"title": "Dead hang", "type": "duration", "muscle": "forearms", "sets": [["normal", None, None, 45]]}
     m.workout(logged(id="cd" * 12, start=at + 3 * 86400 + 9000, end=at + 3 * 86400 + 9600, exercises=[hang])); f = magni.build(m.store, TODAY)
     assert f["exercises"]["Dead hang"]["timed"] and dict(f["muscles"])["forearms"] == 1 and "Dead hang" not in f["maxes"]
