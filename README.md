@@ -29,7 +29,7 @@ Workouts imported from Hevy earlier are kept and still count everywhere. Magni n
 
 ### Exercises
 
-About a hundred common gym exercises are ready to pick, with their muscles filled in. Search by name or muscle, or make your own. The list is `LIBRARY` in `magni.py`.
+About a hundred common gym exercises are ready to pick, with their muscles filled in. Search by name or muscle, or make your own. The list is `LIBRARY` in `muscles.py`.
 
 ### Workouts for later
 
@@ -37,11 +37,11 @@ On the Log page, start empty, add your exercises and press "Save for later". It 
 
 ### Muscle fatigue
 
-The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `magni.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
+The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `training.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
 
 ### Readiness
 
-Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `magni.py`.
+Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `training.py`.
 
 ### Moving planned sessions
 
@@ -117,7 +117,7 @@ If a workout stays on "Waiting to send" although you're online, your Cloudflare 
 
 ## Files
 
-`magni.py` is the server, sync, maths and coach. `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `mockup.html` is the original design.
+`magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `mockup.html` is the original design.
 
 Check everything with `.venv/bin/python test_magni.py`. It uses fake services and never touches your accounts.
 

@@ -3,6 +3,9 @@ import math, struct
 from datetime import date, datetime, timedelta, timezone
 
 import magni
+from mimir import check_session
+from store import Store
+from training import build
 
 LIFTS = {"Bench Press (Barbell)": ("chest", 84, 91), "Squat (Barbell)": ("quadriceps", 112, 125),
          "Deadlift (Barbell)": ("hamstrings", 138, 150), "Overhead Press (Barbell)": ("shoulders", 54, 57)}
@@ -104,7 +107,7 @@ class Demo:
 
 def app(today=None):
     day = today or date.today()
-    a = magni.App(magni.Store(":memory:"), demo=Demo(day), today=lambda: day)
+    a = magni.App(Store(":memory:"), demo=Demo(day), today=lambda: day)
     a.sync()
     with a.store.tx():
         for w in a.demo.workouts():
@@ -113,8 +116,8 @@ def app(today=None):
               {"kind": "run", "km": 10, "to": 3000, "by": str(day + timedelta(67))}, {"kind": "weekly", "to": 4}):
         a.goal(g)
     pick = lambda t, sets, reps, kg, note: {"exercise": t, "sets": sets, "reps": reps, "seconds": None, "weight_kg": kg, "rest_seconds": 150, "note": note}
-    state = magni.build(a.store, day)
-    session = magni.check_session({"title": "Upper body, heavy bench", "minutes": 60, "why": "Your HRV and sleep are both good, and bench is the lift your goal depends on.", "exercises": [
+    state = build(a.store, day)
+    session = check_session({"title": "Upper body, heavy bench", "minutes": 60, "why": "Your HRV and sleep are both good, and bench is the lift your goal depends on.", "exercises": [
         pick("Bench Press (Barbell)", 4, 4, 82.5, "Stop one rep before failure."), pick("Overhead Press (Barbell)", 3, 6, 47.5, ""), pick("Bent Over Row (Barbell)", 3, 8, 70, "")]},
         TITLES, state)
     a.note({"text": "I can't train on Thursdays."})
