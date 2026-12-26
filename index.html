@@ -157,7 +157,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 4px 18px; margin: 10px 0 12px; } .dial { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; } .dial button { width: 56px; height: 56px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; transition: transform .14s var(--out), background .14s; } .dial button:active { transform: scale(.92); background: rgba(255, 255, 255, .34); }
 .dial label { position: relative; display: grid; justify-items: center; cursor: text; } .dial input { width: 100%; height: 46px; padding: 0; border: 0; border-radius: 12px; background: none; text-align: center; font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .dial input::placeholder { color: rgba(255, 255, 255, .5); } .dial input:focus { outline: 0; background: rgba(255, 255, 255, .14); } .dial small { font-size: 13px; color: var(--ink-2); }
 .dial input:not(:focus) { color: transparent; } .dial input:focus + .roll { visibility: hidden; } /* the rolling digits lie on top until you type */
-.roll { position: absolute; inset: 0 0 auto; height: 46px; overflow: hidden; pointer-events: none; font-size: 40px; line-height: 46px; font-weight: 500; font-variant-numeric: tabular-nums; -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.roll { contain: strict; position: absolute; inset: 0 0 auto; height: 46px; overflow: hidden; pointer-events: none; font-size: 40px; line-height: 46px; font-weight: 500; font-variant-numeric: tabular-nums; -webkit-mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
 .roll i { position: absolute; left: 50%; top: 0; font-style: normal; letter-spacing: -.035em; will-change: transform; } .roll b { display: block; height: 46px; font-weight: inherit; }
 .go { width: 100%; min-height: 56px; border-radius: 16px; font-size: 18px; } .hero .actions { margin-top: 8px; } .hero .actions .btn { flex: 1; min-height: 44px; } .btn.good { background: var(--good); }
 .extra { display: flex; align-items: center; gap: 6px; margin-top: 10px; } .extra .line { margin: 0; flex: 1; min-width: 0; border-color: transparent; } .extra .line:focus { border-color: var(--line); } .extra .btn { min-height: 40px; }
@@ -790,12 +790,10 @@ const glide = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'au
 const shown = (i, j) => { // after a change: the numbers in place, without drawing the page again
   const e = draft.exercises[i], last = lastSets(e.title);
   for (const f of ['kg', 'reps', 'secs']) { const box = $(`[data-f="${f}"][data-i="${i}"][data-j="${j}"]`); if (box && box !== document.activeElement) { box.value = e.sets[j][f] ?? ''; spin(box); } }
-  e.sets.forEach((s, k) => { const at = `.set[data-i="${i}"][data-j="${k}"]`, row = $(at); if (!row) return;
-    const text = () => $(at + ' > span:nth-child(2)')?.firstChild, from = text()?.data; row.outerHTML = setRow(e, i, k, sameSet(e, k, last)); const node = text(), to = node?.data;
-    if (!still.matches && from && to && from !== to && from.replace(TEXT, '#') === to.replace(TEXT, '#')) tween(node, numbers(from, TEXT), to, v => { node.data = v; }, TEXT, 450); });
+  e.sets.forEach((s, k) => { const row = $(`.set[data-i="${i}"][data-j="${k}"]`), now = row && setRow(e, i, k, sameSet(e, k, last)); if (row && row.was !== now) { row.outerHTML = now; $(`.set[data-i="${i}"][data-j="${k}"]`).was = now; } });
 };
 // The big numbers roll like an odometer. Every digit is on a soft spring: it starts gently, and quick taps or holding the button blend into one movement.
-const SPRING = 12, spinning = new Set(); let spun = 0; // higher is faster: at 12, a step takes about 0.4 s
+const SPRING = 22, spinning = new Set(); let spun = 0; // higher is faster: at 22, a step takes about 0.2 s
 const spin = (box, jump) => {
   const el = box.nextElementSibling, text = box.value, first = !el.cols, cols = el.cols ||= new Map(), way = +text < el.was ? -1 : 1, whole = text.split('.')[0].length; el.was = +text;
   const wide = c => { const m = document.createElement('i'); m.textContent = c; el.append(m); const w = parseFloat(getComputedStyle(m).width); m.remove(); return w; }; el.wide ||= { d: wide('0'), '.': wide('.') };
@@ -812,12 +810,13 @@ const turn = (el, time) => { // moves every column `time` seconds on. True while
   let busy = false;
   el.cols.forEach((col, place) => {
     col.at = col.at.map((v, k) => {
-      const off = v - col.to[k], push = col.speed[k] + off * SPRING, fade = Math.exp(-SPRING * time), near = k === 1 ? .1 : .004;
+      const off = v - col.to[k], push = col.speed[k] + off * SPRING, fade = Math.exp(-SPRING * time), near = k === 1 ? .2 : .008;
       if (Math.abs(off) < near && Math.abs(col.speed[k]) < near * SPRING) { col.speed[k] = 0; return col.to[k]; }
       busy = true; col.speed[k] = (col.speed[k] - push * SPRING * time) * fade; return col.to[k] + (off + push * time) * fade;
     });
     const [d, x, o] = col.at, n = Math.floor(d), [a, b] = col.node.children; if (!o && !col.to[2]) { col.node.remove(); return el.cols.delete(place); }
-    if (!col.dot) { a.textContent = (n % 10 + 10) % 10; b.textContent = ((n + 1) % 10 + 10) % 10; }
+    // only when the digit is a new one: changing text makes the browser lay out the page again
+    if (!col.dot && col.n !== n) { col.n = n; a.textContent = (n % 10 + 10) % 10; b.textContent = ((n + 1) % 10 + 10) % 10; }
     col.node.style.transform = `translate(${x}px, ${(n - d) * 46}px)`; col.node.style.opacity = o;
   });
   return busy;
