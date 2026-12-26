@@ -12,6 +12,8 @@ Everything is kept on your phone first. A finished workout waits there until Mag
 
 Over HTTPS (see [Cloudflare](#cloudflare-optional)), Magni also keeps the screen on and opens without signal. Over plain `http://` it can't: turn off auto-lock while you train, and open the page before you lose signal. The rest timer can't ring while the phone is locked.
 
+<img src="images/phone-log.jpg" width="260" alt="Logging a bench press set on a phone">
+
 Workouts imported from Hevy earlier are kept and still count everywhere. Magni no longer talks to Hevy: a `HEVY_KEY` left in `settings.env` does nothing and can be deleted.
 
 ## Exercises
@@ -28,11 +30,13 @@ The body on Home and on the Log page shows how tired each muscle probably is rig
 
 ## Readiness
 
-Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `backend/training.py`.
+Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `backend/training.py`. Readiness, race times and estimated maxes are Magni's own estimates.
 
 ## Moving planned sessions
 
 On the Plan page, drag a session to another day. On a phone, hold it for a moment first. You can also tap the day and press Move. If a moved run is already on your watch, press "Send runs to watch" again.
+
+![The month's planned and finished sessions](images/plan.jpg)
 
 ## Runs on your watch
 
