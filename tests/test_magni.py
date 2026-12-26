@@ -139,6 +139,12 @@ def main():
     except AssertionError: pass
     else: raise SystemExit("a file that isn't FIT must be refused")
     assert training.load({"secs": 3600}) == 120 and training.load({"secs": 3600, "hr": 120, "zones": [600, 1200, 0, 0, 60]}) == 70
+    sent = lambda kind, name: garmin_.garmin_item({"activityId": 1, "activityName": name, "activityType": {"typeKey": kind}, "startTimeLocal": "2026-12-20 10:00:00", "startTimeGMT": "2026-12-20 09:00:00", "duration": 3600, "distance": 20000, "elevationGain": 900})
+    assert [sent(*x)["sport"] for x in (("other", "Tokke Cross-country"), ("other", "Tokke Cross Country"), ("other", "Skien Other"), ("running", "Cross-country"), ("other", "Tokke Slalom"), ("resort_skiing", "Tokke"))] == ["Ski", "Ski", "Other", "Run", "Slalom", "Slalom"]
+    ski = {**sent("other", "Tokke Cross-country"), "load": 120}
+    assert {"triceps", "lats", "quadriceps"} <= training.fatigue([ski], None, ski["end"])["muscles"].keys(), "a ski trip from the watch's own copy of Other tires the muscles"
+    down = {**sent("other", "Tokke Slalom"), "load": 120}; hit = training.fatigue([down], None, down["end"])["muscles"]
+    assert "quadriceps" in hit and "lats" not in hit and not down["km"] and not down["up"] and ski["km"] == 20 and ski["up"] == 900, "the lift's distance and climb don't count"
     fake_day = lambda d, **k: {"date": d, "secs": 3600, "sport": "Run", "type": "run", "vol": 0, "km": 5, **k}
     y = training.year_review([fake_day("2025-12-31"), fake_day("2026-01-01"), fake_day("2026-01-02", km=9), fake_day("2026-01-02"), fake_day("2026-03-05")])
     assert y["2026"]["streak"] == (2, "2026-01-02") and y["2026"]["count"] == 4 and y["2026"]["far"][1] == 9 and y["2026"]["months"][:3] == [3, 0, 1] and y["2025"]["hours"] == 1

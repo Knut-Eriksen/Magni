@@ -118,7 +118,8 @@ LEVELS = (1.5, 3.5, 7)  # from here on: slightly tired, tired, very tired. 1 is 
 TIRED = ("fresh", "slightly tired", "tired", "very tired")
 CARDIO = {"Run": {"quadriceps": 1, "calves": 1, "hamstrings": .7, "glutes": .6}, "Hike": {"quadriceps": .8, "calves": .7, "glutes": .7, "hamstrings": .4},
           "Walk": {"quadriceps": .3, "calves": .4, "glutes": .3}, "Bike": {"quadriceps": .8, "glutes": .5, "hamstrings": .4, "calves": .3},
-          "Ski": {"quadriceps": .6, "glutes": .6, "triceps": .6, "lats": .6, "shoulders": .4, "abdominals": .4}, "Swim": {"lats": .8, "shoulders": .8, "triceps": .5, "upper_back": .5}}
+          "Ski": {"quadriceps": .6, "glutes": .6, "triceps": .6, "lats": .6, "shoulders": .4, "abdominals": .4}, "Slalom": {"quadriceps": 1, "glutes": .7, "hamstrings": .4, "abdominals": .3},
+          "Swim": {"lats": .8, "shoulders": .8, "triceps": .5, "upper_back": .5}}
 
 CLIMB = {"quadriceps": .5, "glutes": .5, "calves": .3, "hamstrings": .2}  # sets per 100 m up on foot. Stands in for the way down too, which Garmin's list doesn't give
 
@@ -340,7 +341,7 @@ def extras(store, today, everything):
             "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", []), "saved": store.get("saved", [])}
 
 
-SPORT_NAMES = ("Run", "Strength", "Bike", "Swim", "Hike", "Walk", "Ski", "Mobility", "Other")
+SPORT_NAMES = ("Run", "Strength", "Bike", "Swim", "Hike", "Walk", "Ski", "Slalom", "Mobility", "Other")
 
 
 def check_steps(r):

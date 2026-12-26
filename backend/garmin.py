@@ -88,7 +88,7 @@ def when(text, naive=timezone.utc):
 
 
 SPORTS = (("running", "Run"), ("strength", "Strength"), ("hik", "Hike"), ("walk", "Walk"), ("cycling", "Bike"), ("biking", "Bike"), ("ride", "Bike"), ("swim", "Swim"),
-          ("ski", "Ski"), ("yoga", "Mobility"), ("pilates", "Mobility"))
+          ("resort", "Slalom"), ("ski", "Ski"), ("yoga", "Mobility"), ("pilates", "Mobility"))
 
 
 def garmin_item(a):
@@ -96,6 +96,12 @@ def garmin_item(a):
     kind = ((a.get("activityType") or {}).get("typeKey") or "other").lower()
     start = when(a["startTimeGMT"])
     secs = a.get("duration") or 0
+    # The Forerunner 165 has no ski profiles, so copies of "Other" named Cross-country and Slalom stand in. Only those names count: "ski" would also match Skien
+    if kind == "other":
+        name = (a.get("activityName") or "").lower().replace(" ", "-")
+        kind = "cross_country_skiing" if "cross-country" in name else "resort_skiing" if "slalom" in name else kind
+    if "resort" in kind:  # the lift did the climbing, and much of the distance
+        a = {**a, "distance": 0, "elevationGain": None}
     return {"id": a["activityId"], "date": a["startTimeLocal"][:10], "at": a["startTimeLocal"][11:16],
             "type": "run" if "running" in kind else "lift" if kind == "strength_training" else "other",
             "name": a.get("activityName") or kind.replace("_", " ").capitalize(),
