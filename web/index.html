@@ -42,12 +42,12 @@ main { position: relative; margin-left: 100px; padding: 24px 24px 32px 12px; max
 .btn.quiet { background: var(--fill); border: 1px solid var(--line); color: #fff; } @media (hover: hover) { .btn.quiet:hover { background: rgba(255, 255, 255, .26); } }
 .btn:disabled { background: var(--fill); color: var(--good); cursor: default; } .btn.quiet:disabled { color: var(--ink-3); opacity: .5; }
 h1 { font-size: clamp(28px, 3vw, 42px); line-height: 1.12; font-weight: 500; letter-spacing: -.025em; text-wrap: balance; }
-h1 span { color: rgba(255, 255, 255, .78); }
+h1 span { color: rgba(255, 255, 255, .78); } h1 + .grid { margin-top: 18px; }
 .eyebrow { font-size: 14px; color: var(--ink-2); margin-bottom: 4px; min-height: 21px; padding-right: 430px; }
 .sub { color: var(--ink-2); margin: 6px 0 18px; font-size: 14px; } .sub i { font-style: normal; opacity: .55; margin: 0 8px; }
 h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .045em; text-transform: uppercase; }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
-.card { padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; } .card > .push { margin-top: auto; }
+.card { padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; } .card > .push { margin-top: auto; } .card > .actions.push { padding-top: 16px; }
 .r2 { grid-row: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c9 { grid-column: span 9; } .c12 { grid-column: span 12; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; min-height: 25px; margin-bottom: 12px; }
 .note { color: var(--ink-3); font-size: 13px; }
@@ -67,7 +67,7 @@ h1, .sub, .eyebrow { text-shadow: 0 1px 14px rgba(8, 16, 34, .65), 0 0 3px rgba(
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); }
 .legend b { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; }
-.chart text { fill: var(--ink-3); font-size: 12px; }
+.chart text { fill: var(--ink-3); font-size: 12px; } .chart .under { fill: #fff; font-size: 13px; font-weight: 600; }
 .tip { position: absolute; pointer-events: none; padding: 7px 10px; border-radius: 9px; background: #f3f6fc; color: #14203b; font-size: 13px; line-height: 1.35; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
 .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px 14px; margin-bottom: 10px; font-size: 13px; color: var(--ink-2); } .readout b { display: block; font-size: 17px; line-height: 1.35; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; } .readout i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .map { position: relative; height: 440px; overflow: hidden; border-radius: 14px; background: #15171e; cursor: grab; user-select: none; -webkit-user-select: none; isolation: isolate; } .map.drag { cursor: grabbing; }
@@ -410,8 +410,8 @@ const routeMap = (route, pts, series, big) => el => {
   const use = l => { layer = l; const a = $('.from', el); a.textContent = `© ${MAPPED[l][0]}`; a.href = MAPPED[l][1]; paint(); }, probe = new Image(), n = 2 ** 12 / 256;
   probe.onload = () => use('norway'); probe.onerror = () => use('world'); probe.src = `/api/map/norway/12/${Math.floor(way[0][1] * n)}/${Math.floor(way[0][2] * n)}`; // blank outside Norway, and the server says so
 };
-const bars = (rows, labels, text, H = 190) => el => { // rows: [[value, colour], ...] stacked from the bottom
-  const W = el.clientWidth, B = 24, T = 26, max = Math.max(...rows.map(r => r.reduce((a, s) => a + s[0], 0))) || 1, step = W / rows.length, bw = Math.min(46, step * .72);
+const bars = (rows, labels, text, H = 190, { goal = 0, under } = {}) => el => { // rows: [[value, colour], ...] stacked from the bottom; `goal` is a dashed line, `under` a second label below each bar
+  const W = el.clientWidth, B = under ? 44 : 24, T = 26, max = Math.max(goal, ...rows.map(r => r.reduce((a, s) => a + s[0], 0))) || 1, step = W / rows.length, bw = Math.min(46, step * .72);
   const slots = [], every = Math.ceil(rows.length / (W / (Math.max(...labels.map(l => l.length)) * 7 + 12)));
   const body = rows.map((r, i) => {
     let y = H - B; const x = i * step + (step - bw) / 2, seen = r.filter(s => s[0]);
@@ -420,9 +420,10 @@ const bars = (rows, labels, text, H = 190) => el => { // rows: [[value, colour],
       return `<path fill="${s[1]}" d="M${x} ${base}V${top + rad}q0 ${-rad} ${rad} ${-rad}H${x + bw - rad}q${rad} 0 ${rad} ${rad}V${base}z"/>`;
     }).join('');
     slots.push({ x: x + bw / 2, y, html: text(r, i) });
-    return `<g class="grow" style="animation-delay:${Math.round(i * 300 / rows.length)}ms">${out}</g>` + ((rows.length - 1 - i) % every ? '' : `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${labels[i]}</text>`);
+    return `<g class="grow" style="animation-delay:${Math.round(i * 300 / rows.length)}ms">${out}</g>` + ((rows.length - 1 - i) % every ? '' : `<text x="${x + bw / 2}" y="${H - B + 20}" text-anchor="middle">${labels[i]}</text>`) + (under ? `<text class="soft under" x="${x + bw / 2}" y="${H - 5}" text-anchor="middle">${under[i] ?? '–'}</text>` : '');
   }).join('');
-  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><rect x="${-step / 2}" width="${step}" y="${T - 10}" height="${H - B - T + 10}" fill="var(--fill)" rx="6"/></g><line x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>${body}</svg>`;
+  const aim = H - B - goal / max * (H - T - B);
+  el.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}"><g class="cursor" style="opacity:0"><rect x="${-step / 2}" width="${step}" y="${T - 10}" height="${H - B - T + 10}" fill="var(--fill)" rx="6"/></g><line x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/>${body}${goal ? `<line class="soft" x2="${W}" y1="${aim}" y2="${aim}" stroke="#fff" stroke-opacity=".75" stroke-dasharray="3 4"/>` : ''}</svg>`;
   hover(el, W, slots);
 };
 
@@ -471,6 +472,7 @@ function motion(was) { // `was` is parts() from before the redraw, or nothing on
 
 /* ---------- pages ---------- */
 const empty = text => `<p style="color:var(--ink-2)">${text}</p>`;
+const STAGES = [['Deep', 'deep', '#5f7bff'], ['REM', 'rem', 'var(--violet)'], ['Light', 'light', 'var(--cyan)']]; // told apart by colour-blind readers too, in this order
 const has = a => a.some(v => v != null && v !== 0);
 const goalText = (g, v) => v == null ? '–' : g.kind === 'lift' ? `${Math.round(v)} kg` : mmss(v);
 const state = g => g.reached ? '<span class="state ok">✓ Reached</span>' : g.ok == null ? '<span class="state">Not enough data yet</span>' : g.ok ? '<span class="state ok">✓ On pace</span>' : '<span class="state behind">! Behind pace</span>';
@@ -493,7 +495,7 @@ const setup = () => `<section class="card glass setup"><h2>Connect your own data
 
 const pill = t => t ? `<span class="pill">${t}</span>` : '';
 const card = (size, title, tag, body, key) => `<section class="card glass ${size}" ${key ? `data-key="${key}"` : ''}><div class="head"><h2>${title}</h2>${tag?.startsWith?.('<') ? tag : pill(tag)}</div>${body}</section>`;
-const title = (eyebrow, a, b, subs = []) => `<p class="eyebrow">${eyebrow}</p><h1>${a} <span>${b || ''}</span></h1><p class="sub">${subs.filter(Boolean).join('<i>/</i>')}</p>`;
+const title = (eyebrow, a, b, subs = []) => `<p class="eyebrow">${eyebrow}</p><h1>${a} <span>${b || ''}</span></h1>${subs.some(Boolean) ? `<p class="sub">${subs.filter(Boolean).join('<i>/</i>')}</p>` : ''}`;
 const ring = (parts, mid, small) => `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">${parts.map(([share, color], i) => { const r = 54 - i * 10, c = 2 * Math.PI * r; return `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${parts.length > 1 ? 7 : 8}"/><circle class="arc" cx="60" cy="60" r="${r}" fill="none" stroke="${color}" stroke-width="${parts.length > 1 ? 7 : 8}" stroke-linecap="round" stroke-dasharray="${Math.max(0, Math.min(1, share)) * c} ${c}" ${share > 0 ? '' : 'opacity="0"'}/>`; }).join('')}</svg><div><span class="big" style="font-size:${parts.length > 1 ? 24 : 40}px">${mid}</span><small>${small}</small></div></div>`;
 const donut = rows => { const all = sum(rows.map(r => r[1])) || 1, c = 2 * Math.PI * 46; let at = 0; return `<div class="ring" style="width:130px"><svg viewBox="0 0 120 120" aria-hidden="true">${rows.map(([n, v]) => { const len = v / all * c, out = `<circle class="arc" cx="60" cy="60" r="46" fill="none" stroke="${tint(n)}" stroke-width="15" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-at}"/>`; at += len; return out; }).join('')}</svg></div>`; };
 const meter = rows => `<div class="meter">${rows.map(([n, share, text, color]) => `<span>${n}</span><div class="bar"><i style="width:${Math.min(1, share || 0) * 100}%${color ? `;background:${color}` : ''}"></i></div><span class="num">${text}</span>`).join('')}</div>`;
@@ -881,7 +883,7 @@ const PAGES = {
     const mon = monday(S.today), days = [...Array(7)].map((_, i) => plus(mon, i)), hours = days.map(d => sum(doneOn(d).map(s => s.secs / 3600))), last = S.all[0], shape = S.shape.slice(-28), end = shape.at(-1), form = Math.round(end.fitness - end.fatigue);
     const goal = S.goals.filter(g => g.by && g.by >= S.today).sort((a, b) => a.by < b.by ? -1 : 1)[0], left = goal && Math.round((date(goal.by) - date(S.today)) / DAY), todo = plannedOn(S.today);
     const usual = k => r.ranges[k] && `Usually ${r.ranges[k].join(' to ')}`;
-    return title(full(S.today), ...words, [r.score != null && !R && `Readiness ${r.score} of 100`, r.sleep && !R && `Slept ${hm(r.sleep)}`, R ? `Recovery numbers are from ${dated(R.until)}, the last day Garmin has` : !r.level && 'The score needs last night plus about a week of history']) + `<div class="grid">
+    return title(full(S.today), ...words, [R ? `Recovery numbers are from ${dated(R.until)}, the last day Garmin has` : !r.level && 'The score needs last night plus about a week of history']) + `<div class="grid">
       ${card('c3 r2', 'Readiness', R ? short(R.until) : { good: 'Good', ok: 'So-so', low: 'Low' }[r.level], ring([[(r.score || 0) / 100, 'var(--ink)']], r.score ?? '–', 'of 100') + `<p class="note" style="text-align:center;margin-bottom:12px">${drained(r) || "Magni's own estimate. 75 is a normal day."}</p>
         <div class="boxes push">${[['HRV', r.hrv && `${r.hrv} ms`, usual('hrv')], ['Resting heart rate', r.rhr && `${r.rhr} bpm`, usual('rhr')], ['Sleep', r.sleep && hm(r.sleep), 'Aim for 8h'], ['Form', (form > 0 ? '+' : '') + form, 'Fitness minus fatigue']].map(([a, b, c]) => `<div title="${c || ''}"><span>${a}</span><b class="num">${b || '–'}</b></div>`).join('')}</div>`)}
       ${body('c6 r2')}
@@ -902,7 +904,7 @@ const PAGES = {
       ${card('c3', 'HRV', inBand, `<div class="big num">${hrvNow ?? '–'}<small>ms</small></div><p class="note" style="margin-top:6px">${band ? `Your normal is ${band.join(' to ')}, shaded night by night` : 'Needs a week of nights to know your normal'}</p><div class="push">${small('hrv', 'HRV', 'ms', { band: bands }, i => bands[i] && `, normal ${bands[i].join(' to ')}`)}</div>`)}
       ${card('c3', 'Daily stress', has(stress) && `Average ${Math.round(avg(stress))}`, has(stress) ? `<div class="push">${chart('Average stress per day', dots(stress, labels, 150), ['Day', 'Stress'], n.map((x, i) => [labels[i], x.stress ?? '–']))}</div><div class="legend" style="gap:10px;margin-top:8px;font-size:12.5px"><span><b style="background:var(--run)"></b>Rest</span><span><b style="background:var(--cyan)"></b>Low</span><span><b style="background:var(--other)"></b>Medium</span></div>` : empty('Nothing from Garmin yet.'))}
       ${card('c3', 'Body Battery', full28, `<div class="big num">${latest(col('battery')) ?? '–'}</div><p class="note" style="margin-top:6px">Latest daily high${latest(col('low')) ? `, low ${latest(col('low'))}` : ''}</p><div class="push">${has(col('battery')) ? chart('Body Battery, daily high and low', trend(col('battery'), labels, (v, i) => `High ${v}, low ${n[i].low ?? '–'}`, { H: 100, more: col('low') }), ['Day', 'High', 'Low'], n.map((x, i) => [labels[i], x.battery ?? '–', x.low ?? '–'])) : ''}</div>`)}
-      ${card('c3', 'Sleep, 7 nights', has(week.map(x => x.score)) && `Average ${Math.round(avg(week.map(x => x.score)))}`, `${meter(week.map(x => [weekday(x.date), (x.score || 0) / 100, x.sleep ? `<b>${x.score ?? '–'}</b><span class="time">${hm(x.sleep)}</span>` : '–']))}<p class="note push" style="padding-top:10px">Garmin's score, out of 100${avg(week.map(x => x.sleep)) ? `. You slept ${hm(avg(week.map(x => x.sleep)))} a night` : ''}.</p>`)}
+      ${card('c3', 'Sleep, 7 nights', has(week.map(x => x.score)) && `Average score ${Math.round(avg(week.map(x => x.score)))}`, has(week.map(x => x.sleep)) ? `<div class="big num">${hm(avg(week.map(x => x.sleep)))}</div><p class="note" style="margin-top:6px">Average night, with scores below</p><div class="push" style="padding-top:8px">${chart('Sleep per night by stage, 7 nights, against a goal of 8 hours', bars(week.map(x => x.deep || x.rem || x.light ? STAGES.map(([, k, c]) => [x[k] || 0, c]) : [[x.sleep || 0, 'var(--ink)']]), week.map(x => weekday(x.date)), (v, i) => week[i].sleep ? `<b>${hm(week[i].sleep)}</b>, ${day(week[i].date)}${v.length > 1 ? `<br>${STAGES.map(([a, k]) => `${a} ${hm(week[i][k] || 0)}`).join('<br>')}` : ''}` : `<b>Not recorded</b><br>${day(week[i].date)}`, 190, { goal: 8, under: week.map(x => x.sleep ? x.score : null) }), ['Night', 'Score', 'Slept', ...STAGES.map(x => x[0])], week.map(x => [day(x.date), x.score ?? '–', ...['sleep', ...STAGES.map(a => a[1])].map(k => x[k] ? hm(x[k]) : '–')]))}</div><div class="legend" style="gap:4px 12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px">${STAGES.map(([a, , c]) => `<span><b style="background:${c}"></b>${a}</span>`).join('')}<span><b style="height:0;border-top:2px dashed #fff;border-radius:0;vertical-align:middle;width:14px"></b>8h goal</span></div>` : empty('No sleep from Garmin yet.'))}
       ${card('c3', 'Resting heart rate', r.ranges.rhr && `Usually ${r.ranges.rhr.join(' to ')}`, `<div class="big num">${latest(col('rhr')) ?? '–'}<small>bpm</small></div><div class="push">${small('rhr', 'Resting heart rate', 'bpm', { color: 'var(--other)' })}</div>`)}
       ${card('c3', 'Race estimates', 'Estimate', races ? facts(races.times.map(([a, b]) => [a, mmss(b)])) + `<p class="note push" style="padding-top:8px">From your best run in the 12 weeks to ${dated(races.until)}.</p>` : empty('Needs a run of at least 3 km.'))}
       ${card('c3', 'Your records', 'Actual', S.records.some(x => x[1]) ? `<div>${S.records.map(([a, t, d, id]) => t ? `<button class="row" style="grid-template-columns:1fr auto;padding:5px 8px;margin:0 -8px;width:calc(100% + 16px)" data-session="${esc(id)}"><span>${a}<small>${dated(d)}</small></span><b class="num">${mmss(t)}</b></button>` : `<div class="row" style="grid-template-columns:1fr auto;padding:5px 8px;margin:0 -8px;width:calc(100% + 16px)"><span>${a}</span><span class="note">Not run yet</span></div>`).join('')}</div>` : empty('Needs a run with GPS from Garmin.'))}
