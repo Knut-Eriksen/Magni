@@ -9,4 +9,5 @@ data/
 .venv/
 **/__pycache__/
 **/.DS_Store
-test_magni.py
+tests/
+docs/

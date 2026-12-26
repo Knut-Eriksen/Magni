@@ -318,7 +318,7 @@ def handler(app):
                 except (Problem, HttpFail, OSError):
                     self.reply(404, b'{"error":"No map here"}')
             elif path in FILES:
-                self.reply(200, (HERE / FILES[path][0]).read_bytes(), FILES[path][1])
+                self.reply(200, (HERE / "web" / FILES[path][0]).read_bytes(), FILES[path][1])
             else:
                 self.reply(404, b'{"error":"Not found"}')
 

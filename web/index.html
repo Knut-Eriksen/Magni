@@ -341,7 +341,7 @@ const lanes = (pts, series) => el => { // one lane per measure, so each keeps it
   };
   el.style.touchAction = 'pan-y'; el.onpointerdown = el.onpointermove = e => point(Math.max(0, (e.clientX - el.getBoundingClientRect().left - L) / (W - L - 6) * pts.at(-1)[0])); el.onpointerleave = () => point(null);
 };
-/* The route on a real map. Magni's own server hands out the map squares, see map_square in magni.py. */
+/* The route on a real map. Magni's own server hands out the map squares, see map_square in backend/magni.py. */
 const world = (lat, lon) => [(lon + 180) / 360 * 256, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) * 128]; // pixels on a map of the whole world at zoom 0
 const HEAT = [[84, 120, 255], [70, 214, 200], [255, 214, 92], [255, 98, 72]], heat = f => { const k = Math.min(2, Math.floor(f * 3)), g = f * 3 - k; return `rgb(${HEAT[k].map((c, i) => Math.round(c + (HEAT[k + 1][i] - c) * g))})`; };
 const MAPPED = { norway: ['Kartverket', 'https://www.kartverket.no'], world: ['OpenStreetMap', 'https://www.openstreetmap.org/copyright'] };

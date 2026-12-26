@@ -3,7 +3,7 @@ import json, os, sqlite3, threading
 from contextlib import contextmanager
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent  # the project folder
 DATA = Path(os.environ.get("MAGNI_DATA") or HERE / "data")
 WATCH_LOGIN = DATA / "garmin-login" / "garmin_tokens.json"  # unlike GARMIN_KEY this can change the account. The password is never saved
 SETTINGS = (DATA if os.environ.get("MAGNI_DATA") else HERE) / "settings.env"  # in Docker everything private is in one folder

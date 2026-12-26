@@ -16,7 +16,7 @@ Workouts imported from Hevy earlier are kept and still count everywhere. Magni n
 
 ## Exercises
 
-About a hundred common gym exercises are ready to pick, with their muscles filled in. Search by name or muscle, or make your own. The list is `LIBRARY` in `muscles.py`.
+About a hundred common gym exercises are ready to pick, with their muscles filled in. Search by name or muscle, or make your own. The list is `LIBRARY` in `backend/muscles.py`.
 
 ## Workouts for later
 
@@ -24,11 +24,11 @@ On the Log page, start empty, add your exercises and press "Save for later". It 
 
 ## Muscle fatigue
 
-The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `training.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
+The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `backend/training.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
 
 ## Readiness
 
-Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `training.py`.
+Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `backend/training.py`.
 
 ## Moving planned sessions
 
@@ -39,8 +39,8 @@ On the Plan page, drag a session to another day. On a phone, hold it for a momen
 The Garmin key can only read, so sending runs needs its own login. Do it once, on the machine that runs Magni:
 
 ```sh
-docker compose run --rm magni python magni.py --garmin-login   # on the Pi, in ~/Magni
-.venv/bin/python magni.py --garmin-login                       # on the Mac
+docker compose run --rm magni python backend/magni.py --garmin-login   # on the Pi, in ~/Magni
+.venv/bin/python backend/magni.py --garmin-login                       # on the Mac
 ```
 
 Then press "Send runs to watch" on the Plan page. It puts the runs planned for the next 28 days in your Garmin calendar and queues them for the watch you used last. They arrive at its next sync. Press it again after changing the plan: Magni replaces its own old runs and touches nothing else.
@@ -100,6 +100,6 @@ If a workout stays on "Waiting to send" although you're online, your Cloudflare 
 
 ## Files
 
-`magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `mockup.html` is the original design.
+In `backend/`, `magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. In `web/`, `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `docs/mockup.html` is the original design.
 
-Check everything with `.venv/bin/python test_magni.py`. It uses fake services and never touches your accounts.
+Check everything with `.venv/bin/python tests/test_magni.py`. It uses fake services and never touches your accounts.

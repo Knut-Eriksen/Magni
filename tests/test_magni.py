@@ -1,9 +1,10 @@
-"""Run with: python3 test_magni.py   (uses fake Garmin and Claude servers; never touches your accounts)"""
-import json, os, tempfile, threading, urllib.error, urllib.request
+"""Run with: .venv/bin/python tests/test_magni.py   (uses fake Garmin and Claude servers; never touches your accounts)"""
+import json, os, sys, tempfile, threading, urllib.error, urllib.request
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 import demo, magni, mimir, training
 import garmin as garmin_, muscles as muscles_, store as store_  # the plain names are used for other things below
 

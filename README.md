@@ -52,6 +52,14 @@ Paste your keys into `settings.env` (made on the first start), save, and reload 
 
 Your keys and history stay on your machine and out of git. Mimir sends Claude your question and a training summary, only when you ask. **Magni has no login, so never open port 4747 to the internet.** More in [Your data and privacy](docs/GUIDE.md#your-data-and-privacy).
 
+## Layout
+
+- `backend/`: the server, Garmin, the training maths and Mimir (Python)
+- `web/`: the page, its offline support and the background photos
+- `tests/`: the tests, with fake Garmin and Claude servers
+- `docs/`: the guide, screenshots and the original design
+- `data/`: your history. It's gitignored, so back it up yourself.
+
 ## Deploy to the Pi
 
 Work on `development`. Pushing to `production` deploys through [pi-deploy](https://github.com/Knut-Eriksen/pi-deploy):
@@ -66,6 +74,6 @@ The first time, follow the [setup steps](docs/GUIDE.md#deploy-to-the-pi).
 
 [The guide](docs/GUIDE.md) covers logging, how the estimates work, sending runs to your watch, privacy, Cloudflare and the code.
 
-Run the tests with `.venv/bin/python test_magni.py`. They never touch your accounts.
+Run the tests with `.venv/bin/python tests/test_magni.py`. They never touch your accounts.
 
 Photo: [Winter in Tatry Mountains](https://commons.wikimedia.org/wiki/File:Winter_in_Tatry_Mountains_-_Poland.jpg) by Radek Kucharski, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0).
