@@ -2,8 +2,23 @@
 
 A training dashboard for one person. It shows your Garmin data, logs your lifting, and has a coach called Mimir that uses Claude.
 
-![The home page](docs/images/home.jpg)
-![A run on the map](docs/images/analyzer.jpg)
+![Home: readiness, muscle fatigue, this week and the next goal](docs/images/home.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/analyzer.jpg" alt="A run on the map, coloured by heart rate"></td>
+    <td width="50%"><img src="docs/images/plan.jpg" alt="The month's planned and finished sessions"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Workout analyzer</b>: route, heart rate and pace</sub></td>
+    <td align="center"><sub><b>Plan</b>: drag sessions between days</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/phone-home.jpg" width="260" alt="Home on a phone">
+  <img src="docs/images/phone-log.jpg" width="260" alt="Logging a bench press set on a phone">
+</p>
 
 The screenshots show made-up demo data.
 
