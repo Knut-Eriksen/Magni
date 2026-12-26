@@ -38,9 +38,11 @@ The calendar on the Plan page is the only plan. "Plan my week" writes every sess
 
 On the Pi, Mimir plans the coming Monday to Sunday by itself every Sunday after 18:00. It keeps what's already planned and never changes sessions you added. It skips the week if you haven't trained for two weeks. To turn it off, remove `MAGNI_PLAN_AHEAD` from `compose.yaml`. Tired on the day? Ask Mimir to make today's session easier, and it changes that day's entry. Gym days further ahead, and ones you add yourself, get their exercises when you ask.
 
-On the Plan page, drag a session to another day. On a phone, hold it for a moment first. You can also tap the day and press Move. If a moved run is already on your watch, press "Send runs to watch" again. A gym session takes its exercises along.
+The Plan page shows one week at a time. The arrows change week, and so does tapping a day in the small month. Tap a session to see what's in it, and press + to add one. A ✓ means you did it.
 
-![The month's planned and finished sessions](images/plan.jpg)
+Drag a session to another day, also in the small month. On a phone, hold it for a moment first. You can also tap the session and press Move. If a moved run is already on your watch, press "Send runs to watch" again. A gym session takes its exercises along.
+
+![The week's planned and finished sessions](images/plan.jpg)
 
 ## Runs on your watch
 

@@ -7,7 +7,7 @@ A training dashboard for one person. It shows your Garmin data, logs your liftin
 <table>
   <tr>
     <td width="50%"><img src="docs/images/analyzer.jpg" alt="A run on the map, coloured by heart rate"></td>
-    <td width="50%"><img src="docs/images/plan.jpg" alt="The month's planned and finished sessions"></td>
+    <td width="50%"><img src="docs/images/plan.jpg" alt="The week's planned and finished sessions"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Workout analyzer</b>: route, heart rate and pace</sub></td>

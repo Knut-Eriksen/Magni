@@ -99,26 +99,32 @@ table { border-collapse: collapse; margin-top: 8px; width: 100%; } td, th { text
 .row { width: 100%; display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; } @media (hover: hover) { button.row:hover { background: var(--fill); } } .row + .row { box-shadow: 0 -1px var(--line); }
 .row .ic { width: 38px; height: 38px; border-radius: 11px; background: var(--fill); display: grid; place-items: center; } .rows b.right { white-space: nowrap; } .form input::placeholder { color: var(--ink-3); } .row small { display: block; color: var(--ink-3); font-size: 12.5px; }
 .meter { display: grid; grid-template-columns: minmax(64px, auto) 1fr auto; gap: 7px 12px; align-items: center; font-size: 14px; } .meter .bar { min-width: 30px; } .meter > :nth-child(3n) { text-align: right; } .meter .time { display: inline-block; min-width: 62px; color: var(--ink-2); }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .cal:not(.week) { flex: 1; grid-template-rows: auto; grid-auto-rows: 1fr; } .cal > small { font-size: 12px; color: var(--ink-2); padding-left: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .day { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; min-height: 78px; padding: 7px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); font-size: 12.5px; min-width: 0; }
-@media (hover: hover) { button.day:hover { background: var(--fill); } } .day.out { opacity: .6; } .day.now { border: 2px solid #8fa3ff; } .day[aria-pressed=true] { background: rgba(255, 255, 255, .24); } .day header { display: flex; justify-content: space-between; gap: 4px; align-items: center; white-space: nowrap; }
-.day header .dot { width: 6px; height: 6px; margin-right: 4px; vertical-align: 1px; } .day p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .week .day { min-height: 190px; } .week .day p { white-space: normal; }
+.day.now { border: 2px solid #8fa3ff; } .day header { display: flex; justify-content: space-between; gap: 4px; align-items: center; white-space: nowrap; }
+.day p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .week .day { min-height: 190px; } .week .day p { white-space: normal; }
 .chip { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .2); margin-right: 4px; }
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: 16px repeat(7, 1fr); gap: 3px; } .heat i { aspect-ratio: 1; border-radius: 3px; background: rgba(255, 255, 255, .1); min-width: 0; } .heat small { font-size: 12px; grid-row: 1; white-space: nowrap; width: 0; }
 .ask { display: flex; gap: 8px; margin-top: 12px; } .ask input { flex: 1; min-width: 0; font-size: 15px; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--fill); } .ask input::placeholder { color: var(--ink-3); }
 .x { padding: 0 7px; border-radius: 8px; color: var(--ink-2); } @media (hover: hover) { .x:hover { background: var(--fill); } }
 .block { position: relative; height: 34px; border-radius: 10px; background: var(--fill); margin: 26px 0 26px; } .block i { position: absolute; inset: 0 auto 0 0; border-radius: 10px; background: rgba(255, 255, 255, .85); } .block span { position: absolute; font-size: 12.5px; white-space: nowrap; }
 select.pick { font: inherit; font-size: 14px; color: #fff; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(12, 24, 48, .6); max-width: 100%; } select.pick option { color: var(--dark); background: #fff; }
-.onday { height: 170px; overflow: auto; margin: 0 -8px; padding: 0 8px; } /* one size for every day, so the calendar doesn't jump */
+.agenda > div { display: grid; grid-template-columns: 74px minmax(0, 1fr) 40px; gap: 12px; align-items: start; padding: 10px 8px; border-top: 1px solid var(--line); scroll-margin: 12px; } .agenda > .now { border-radius: 14px; border-color: transparent; background: rgba(77, 107, 254, .3); } .agenda > .now + div { border-color: transparent; }
+.agenda time { padding-top: 7px; font-weight: 600; line-height: 1.3; } .agenda time small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-2); } .agenda .none { padding: 10px 0; color: var(--ink-3); opacity: .75; } .agenda .plus { width: 40px; height: 40px; font-size: 22px; line-height: 1; }
+.sess { border-radius: 12px; border-left: 4px solid var(--tint); background: var(--fill); } .sess + .sess, .agenda .actions, .agenda form { margin-top: 7px; } .sess.did { background: rgba(143, 240, 180, .16); }
+.sess > button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 13px; text-align: left; font-size: 16px; font-weight: 600; line-height: 1.35; border-radius: 10px; } @media (hover: hover) { .sess > button:hover { background: var(--fill); } }
+.sess > button > :first-child { min-width: 0; overflow-wrap: anywhere; } .sess > button > .num { white-space: nowrap; } .sess small { display: block; font-size: 13.5px; font-weight: 400; color: var(--ink-2); } .sess .more { padding: 2px 13px 12px; font-size: 14.5px; } .sess .more .actions { margin-top: 10px; }
+.mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px 0; text-align: center; } .mini > small { font-size: 12px; color: var(--ink-2); } .mini button { height: 42px; padding: 0; font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; } .mini .out { opacity: .55; } .mini .shown { background: var(--fill); } .mini .shown:nth-child(7n + 1) { border-radius: 10px 0 0 10px; } .mini .shown:nth-child(7n) { border-radius: 0 10px 10px 0; } .mini .now b { display: inline-block; min-width: 24px; border-radius: 7px; background: var(--blue); } @media (hover: hover) { .mini button:hover { background: rgba(255, 255, 255, .26); } }
+.mini b { font-weight: 500; } .mini span { display: flex; justify-content: center; gap: 3px; height: 7px; margin-top: 2px; } .mini i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--tint); } .mini i.did { background: var(--tint); }
 .scroll { overflow: auto; margin: 0 -8px; flex: 1 1 0; min-height: 420px; }
 @media (max-width: 1180px) { .c3, .c4 { grid-column: span 6; } .c5, .c6, .c7, .c8, .c9 { grid-column: span 12; } .r2 { grid-row: auto; } }
 @media (max-width: 980px) { .top { position: static; max-width: none; justify-content: flex-start; margin-bottom: 14px; } .eyebrow { padding: 0; } }
 @media (max-width: 640px) {
   .shade { background: linear-gradient(rgba(12, 24, 48, .58), rgba(12, 24, 48, .3) 60%); }
   .nav { top: auto; right: 10px; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; flex-direction: row; gap: 2px; padding: 6px; overflow-x: auto; scrollbar-width: none; background: rgba(14, 22, 38, .6); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); } .nav a { flex: 0 0 46px; height: 44px; } .nav a span, .logo, .nav .dot { display: none; }
-  main { margin: 0; padding: 18px 14px 110px; } .card { padding: 15px; } .c3, .c4 { grid-column: span 12; } .cal { gap: 3px; } .day { min-height: 58px; padding: 5px; } .cal .day p { font-size: 0; } .cal .day .chip { font-size: 9px; padding: 1px 3px; margin: 0; } .day header .long { display: none; } .day header .dot { margin: 0; }
+  main { margin: 0; padding: 18px 14px 110px; } .card { padding: 15px; } .c3, .c4 { grid-column: span 12; } .agenda > div { grid-template-columns: 46px minmax(0, 1fr) 36px; gap: 4px; padding: 8px 4px; } .agenda > div:not(:has(.plus)) > div { grid-column: span 2; } .agenda .plus { width: 36px; } .agenda form { margin-right: -40px; } .mini button { height: 46px; }
   .map { height: 360px; } .map .key { font-size: 12px; padding: 6px 10px; } .map .key i { width: 60px; }
-  .week { grid-template-columns: 1fr; } .week .day { min-height: 0; } .week .day p { font-size: 13px; } .week .day .chip { font-size: 10.5px; margin-right: 4px; } .week > small { display: none; } .heatwrap { overflow-x: auto; } .heat { min-width: 720px; }
+  .week { grid-template-columns: 1fr; } .week .day { min-height: 0; } .week .day p { font-size: 13px; } .heatwrap { overflow-x: auto; } .heat { min-width: 720px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .btn.small { padding: 6px 13px; font-size: 13.5px; }
@@ -182,7 +188,7 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
   .ask input, select.pick { font-size: 16px; } /* anything smaller makes iPhones zoom in */
 }
 @media (max-width: 640px) { /* no lists that scroll inside the page: they catch the finger */
-  .list { max-height: none; min-height: 0; overflow: visible; } .grid > :has(> .list) { order: 1; } .onday { height: auto; min-height: 64px; overflow: visible; } .heatwrap { overscroll-behavior-x: contain; }
+  .list { max-height: none; min-height: 0; overflow: visible; } .grid > :has(> .list) { order: 1; } .heatwrap { overscroll-behavior-x: contain; }
 }
 .chart { touch-action: pan-y; }
 /* ---------- motion: .mv waits to move, .in means it's on screen ---------- */
@@ -198,9 +204,9 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
 @keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } } @keyframes arc { from { stroke-dasharray: 0 400; } } @keyframes fade { from { opacity: 0; } }
 @keyframes grow { from { transform: scaleY(0); } } @keyframes fill { from { transform: scaleX(0); } } @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } } @keyframes bloom { from { opacity: 0; transform: scale(.9); } }
 /* ---------- dragging a planned session ---------- */
-[data-plan] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .cal .day { -webkit-touch-callout: none; }
+[data-plan] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ghost { position: fixed; left: 0; top: 0; z-index: 20; max-width: 220px; padding: 8px 13px; border-radius: 12px; background: #fff; color: var(--dark); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 12px 30px rgba(4, 10, 24, .45); pointer-events: none; }
-.dragging, .dragging * { cursor: grabbing !important; } .dragging .day { transition: background .15s, transform .15s var(--out); } .day.drop { background: rgba(77, 107, 254, .6) !important; transform: scale(1.05); } .lifted { opacity: .35; }
+.dragging, .dragging * { cursor: grabbing !important; } .drops .drop { background: rgba(77, 107, 254, .6) !important; } .lifted { opacity: .35; }
 .over.shift { padding: 0 9px; min-height: 28px; border-radius: 8px; background: var(--fill); font-size: 13px; }
 </style>
 </head>
@@ -271,7 +277,7 @@ const mins = m => m < 60 ? `${Math.round(m)} min` : hm(m / 60);
 const TINT = { Run: 'var(--run)', Strength: 'var(--lift)', Hike: 'var(--other)', Walk: 'var(--cyan)', Bike: 'var(--violet)' }, tint = s => TINT[s] || 'rgba(255,255,255,.45)';
 const ICONS = Object.fromEntries([...document.querySelectorAll('.nav a')].map(a => [a.hash.slice(1), $('svg', a).outerHTML])), icon = s => ICONS[s.type === 'lift' ? 'strength' : s.type === 'run' || s.sport === 'Walk' || s.sport === 'Hike' ? 'workouts' : 'health'];
 
-let S, lift, filter = 'all', pickedId, adding = false, kind = 'lift', syncing = false, waiting = '', note = '', month, planDay, year, muscle;
+let S, lift, filter = 'all', pickedId, adding = false, kind = 'lift', syncing = false, waiting = '', note = '', month, planDay, openPlan, addDay, year, muscle;
 const tracks = {};
 
 /* ---------- charts ---------- */
@@ -509,7 +515,13 @@ const stepText = r => [r.warm && `${r.warm} min walk`, r.times > 1 ? `${r.times}
 const watchBox = () => { const { runs, changed, unsure } = S.watch; if (S.demo || !(runs || changed)) return '';
   if (!S.has.watch) return '<p class="note" style="margin-top:10px">Want these runs on your watch? Log in to Garmin once: the README shows how.</p>';
   return `<div class="actions"><button class="btn small" data-watch ${syncing === 'watch' || !changed ? 'disabled' : ''}>${syncing === 'watch' ? 'Sending…' : !changed ? '✓ Runs sent to watch' : runs ? 'Send runs to watch' : 'Remove old runs from Garmin'}</button></div>${unsure.length ? `<p class="note" style="margin-top:8px">! Garmin never confirmed the run on ${unsure.map(dated).join(', ')}. Check your workouts in Garmin Connect before sending again, or you may get two.</p>` : !changed ? '<p class="note" style="margin-top:8px">They arrive the next time your watch syncs.</p>' : ''}`; };
-const plannedLine = p => `<p data-plan="${esc(p.id)}" title="${esc(p.title)}, ${p.minutes} min"><span class="chip">${{ Strength: 'Lift', Mobility: 'Mob' }[p.sport] || p.sport}</span>${esc(p.title)}</p>`;
+// ponytail: a workout counts as the planned one if it's the same sport and at least half as long. Link them by id if that guesses wrong
+const dayItems = d => { const left = plannedOn(d), did = doneOn(d).map(s => { const i = left.findIndex(p => p.sport === s.sport && s.secs / 60 >= p.minutes / 2); return { s, p: i < 0 ? null : left.splice(i, 1)[0] }; }); return [...did, ...left.map(p => ({ p }))]; };
+const sportName = s => s === 'Strength' ? 'Lift' : s;
+const doneCard = (s, p) => `<div class="sess did" style="--tint:${tint(s.sport)}"><button data-session="${esc(s.id)}"><span>✓ ${esc(s.name)}<small>${[sportName(s.sport), (s.vol || s.km > 0) && sizeOf(s), s.hr && `${Math.round(s.hr)} bpm`, p && `planned ${mins(p.minutes)}`].filter(Boolean).map(x => x.replace(/ /g, '&nbsp;')).join(' · ')}</small></span><span class="num">${mins(s.secs / 60)}</span></button></div>`;
+const planItem = p => { const open = p.id === openPlan, ex = p.session?.exercises || [], gist = ex.length ? `${esc(ex[0].exercise)}, ${work(ex[0])}${ex.length > 1 ? `, and ${ex.length - 1} more` : ''}` : p.steps ? stepText(p.steps) : '';
+  return `<div class="sess" data-plan="${esc(p.id)}" style="--tint:${tint(p.sport)}"><button data-open="${esc(p.id)}" aria-expanded="${open}"><span>${esc(p.title)}<small>${[p.date < S.today && '<span class="behind">Not logged</span>', sportName(p.sport), !open && gist].filter(Boolean).join(' · ')}</small></span><span class="num">${mins(p.minutes)}</span></button>${open ? `<div class="more">${ex.length ? ex.map(e => `<div>${esc(e.exercise)}, ${work(e)}</div>`).join('') : gist}<div class="actions"><span class="over shift">Move<select data-shift="${esc(p.id)}" aria-label="Move ${esc(p.title)} to another day"><option value="">Move to</option>${[...Array(28)].map((_, i) => plus(S.today, i)).filter(d => d !== p.date).map(d => `<option value="${d}">${day(d)}</option>`).join('')}</select></span><button class="btn quiet small" data-unplan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">Remove</button></div></div>` : ''}</div>`; };
+const addForm = d => `<form class="form" id="planForm" style="grid-template-columns:1fr 1fr;gap:8px"><label style="grid-column:span 2">Add a session<input id="pt" name="title" required maxlength="80" placeholder="Easy run"></label><label>Type<select id="ps" name="sport">${['Run', 'Strength', 'Bike', 'Swim', 'Hike', 'Walk', 'Ski', 'Slalom', 'Mobility', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label><label>Minutes<input id="pm" name="minutes" type="number" min="5" max="900" value="45" required></label><div class="actions" style="grid-column:span 2;margin:0"><button class="btn small">Add to ${short(d)}</button><button class="btn quiet small" type="button" data-plus="${d}">Cancel</button></div></form>`;
 
 /* ---------- the body: how tired each muscle is, or how much it was trained ---------- */
 // Half a body, x to the right of the middle. Everything is mirrored.
@@ -960,17 +972,18 @@ const PAGES = {
   },
 
   plan() {
-    month ||= S.today.slice(0, 7); planDay ||= S.today;
-    const first = monday(`${month}-01`), cells = [...Array(42)].map((_, i) => plus(first, i)).filter((d, i) => i < 35 || d.slice(0, 7) === month || plus(first, 35).slice(0, 7) === month), mon = monday(S.today), week = [...Array(7)].map((_, i) => plus(mon, i));
-    const done = sum(week.flatMap(d => doneOn(d).map(s => s.secs / 60))), want = sum(week.flatMap(d => plannedOn(d).map(p => p.minutes))), next = S.planned.filter(p => p.date > S.today).sort((a, b) => a.date < b.date ? -1 : 1), step = n => iso(new Date(+month.slice(0, 4), +month.slice(5) - 1 + n, 1, 12)).slice(0, 7);
-    const words = plannedOn(S.today).length ? ['Today:', plannedOn(S.today).map(p => esc(p.title)).join(' and ') + '.'] : next.length ? ['Next up:', `${esc(next[0].title)}, ${weekday(next[0].date)}.`] : ['Nothing planned yet.', 'Ask Mimir, or pick a day.'];
-    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [want && `${mins(done)} of ${mins(want)} done this week`, 'Green dots are workouts you did', S.planned.length && (matchMedia('(pointer: coarse)').matches ? 'Hold a session, then drag it to another day' : 'Drag a session to another day')]) + `<div class="grid">
-      <section class="card glass c9 r2"><div class="head"><h2>${date(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><span><button class="x" data-month="${step(-1)}" aria-label="Month before">←</button> ${pill('Planned and done')} <button class="x" data-month="${step(1)}" aria-label="Month after">→</button></span></div>
-        <div class="cal">${week.map(d => `<small>${weekday(d)}</small>`).join('')}${cells.map(d => { const did = doneOn(d), plans = plannedOn(d); return `<button class="day ${d.slice(0, 7) === month ? '' : 'out'} ${d === S.today ? 'now' : ''}" data-day="${d}" aria-pressed="${d === planDay}" aria-label="${full(d)}"><header><b>${+d.slice(8)}</b>${did.length ? `<span><i class="dot"></i><span class="long">${mins(sum(did.map(s => s.secs / 60)))}</span></span>` : plans.length && d < S.today ? '<span class="long" style="color:var(--ink-3)">Not logged</span>' : ''}</header>${plans.length ? plans.slice(0, 3).map(plannedLine).join('') : did.slice(0, 2).map(s => `<p title="${esc(s.name)}"><span class="chip">${s.sport === 'Strength' ? 'Lift' : s.sport}</span>${esc(s.name)}</p>`).join('')}</button>`; }).join('')}</div></section>
-      ${card('c3', 'This week', want ? `${Math.round(Math.min(1, done / want) * 100)}%` : '', `<div class="big num">${hm(done / 60).replace('h ', ':').replace('m', '')}<small>${want ? `of ${hm(want / 60).replace('h ', ':').replace('m', '')} planned` : 'hours done'}</small></div>${want ? `<div class="bar" style="margin:12px 0"><i style="width:${Math.min(1, done / want) * 100}%"></i></div>` : ''}${next.length ? facts(next.slice(0, 4).map(p => [esc(p.title), `${p.minutes} min`, day(p.date)])) : ''}<div class="actions push"><button class="btn small" data-ask="Plan my training for the next 7 days.">Plan my week</button></div>${watchBox()}`)}
-      ${card('c3', day(planDay), planDay === S.today ? 'Today' : '', `<div class="onday" tabindex="0" role="group" aria-label="On this day">${doneOn(planDay).length + plannedOn(planDay).length ? '' : empty('Nothing on this day.')}${doneOn(planDay).map(sessionRow).join('')}${plannedOn(planDay).length ? `<div class="boxes" style="margin-top:6px">${plannedOn(planDay).map(p => `<div data-plan="${esc(p.id)}" style="flex-wrap:wrap"><span style="flex:1;min-width:0"><span class="chip">${p.sport}</span>${esc(p.title)}${p.steps ? `<small style="display:block;margin-top:4px">${stepText(p.steps)}</small>` : ''}</span><span class="num" style="white-space:nowrap">${p.minutes} min <span class="over shift">Move<select data-shift="${esc(p.id)}" aria-label="Move ${esc(p.title)} to another day"><option value="">Move to</option>${[...Array(28)].map((_, i) => plus(S.today, i)).filter(d => d !== planDay).map(d => `<option value="${d}">${day(d)}</option>`).join('')}</select></span> <button class="x" data-unplan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}">×</button></span>${p.session ? `<small style="flex-basis:100%">${p.session.exercises.map(e => `${esc(e.exercise)}, ${work(e)}`).join('<br>')}</small>` : ''}</div>`).join('')}</div>` : ''}</div>
-        ${planDay !== S.today || !plannedOn(S.today).some(p => p.sport === 'Strength') || doneOn(S.today).some(s => s.sport === 'Strength') ? '' : `<div class="actions">${S.plan ? '<button class="btn small" data-do="plan">Start workout</button>' : '<button class="btn small" data-ask="Plan a gym session for me today.">Write this session</button>'}</div>`}
-        <form class="form push" id="planForm" style="margin-top:12px;grid-template-columns:1fr 1fr;gap:8px"><label style="grid-column:span 2">Add a session<input id="pt" name="title" required maxlength="80" placeholder="Easy run"></label><label>Type<select id="ps" name="sport">${['Run', 'Strength', 'Bike', 'Swim', 'Hike', 'Walk', 'Ski', 'Slalom', 'Mobility', 'Other'].map(x => `<option>${x}</option>`).join('')}</select></label><label>Minutes<input id="pm" name="minutes" type="number" min="5" max="900" value="45" required></label><button class="btn quiet small" style="grid-column:span 2">Add to ${short(planDay)}</button></form>`)}</div>`;
+    planDay ||= S.today; month ||= planDay.slice(0, 7);
+    const days = d => [...Array(7)].map((_, i) => plus(monday(d), i)), week = days(planDay), current = week.includes(S.today), first = monday(`${month}-01`), cells = [...Array(42)].map((_, i) => plus(first, i)).filter((d, i) => i < 35 || plus(first, 35).slice(0, 7) === month);
+    const hours = w => [sum(w.flatMap(doneOn).map(s => s.secs / 60)), sum(w.flatMap(plannedOn).map(p => p.minutes))], [done, want] = hours(week), [doneNow, wantNow] = hours(days(S.today));
+    const next = S.planned.filter(p => p.date > S.today).sort((a, b) => a.date < b.date ? -1 : 1), later = next.filter(p => p.date > week[6]), step = n => iso(new Date(+month.slice(0, 4), +month.slice(5) - 1 + n, 1, 12)).slice(0, 7), clock = m => hm(m / 60).replace('h ', ':').replace('m', '');
+    const words = plannedOn(S.today).length ? ['Today:', plannedOn(S.today).map(p => esc(p.title)).join(' and ') + '.'] : next.length ? ['Next up:', `${esc(next[0].title)}, ${weekday(next[0].date)}.`] : ['Nothing planned yet.', 'Ask Mimir, or press + on a day.'];
+    const start = dayItems(S.today).some(x => !x.s && x.p.sport === 'Strength') && !doneOn(S.today).some(s => s.sport === 'Strength') ? `<div class="actions">${S.plan ? '<button class="btn small" data-do="plan">Start workout</button>' : '<button class="btn small" data-ask="Plan a gym session for me today.">Write this session</button>'}</div>` : '';
+    return title(`Plan · ${date(S.today).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`, ...words, [wantNow && `${mins(doneNow)} of ${mins(wantNow)} done this week`, S.planned.length && (matchMedia('(pointer: coarse)').matches ? 'Hold a session, then drag it to another day' : 'Drag a session to another day')]) + `<div class="grid">
+      <section class="card glass c9 r2"><div class="head"><h2>${short(week[0])} to ${short(week[6])}</h2><span>${current ? '' : '<button class="btn quiet small" data-week="0">This week</button> '}<button class="btn quiet small" data-week="-7" aria-label="Week before">←</button> <button class="btn quiet small" data-week="7" aria-label="Week after">→</button></span></div>
+        <div class="agenda drops">${week.map(d => { const items = dayItems(d); return `<div data-day="${d}" class="${d === S.today ? 'now' : ''}" role="group" aria-label="${full(d)}"><time datetime="${d}">${d === S.today ? 'Today' : weekday(d)}<small>${short(d)}</small></time><div>${items.map(x => x.s ? doneCard(x.s, x.p) : planItem(x.p)).join('') || (d === addDay ? '' : `<p class="none">${d < S.today ? 'Rest' : 'Nothing planned'}</p>`)}${d === S.today ? start : ''}${d === addDay ? addForm(d) : ''}</div>${d < S.today ? '' : `<button class="x plus" data-plus="${d}" aria-expanded="${d === addDay}" aria-label="Add a session on ${full(d)}">+</button>`}</div>`; }).join('')}</div></section>
+      <section class="card glass c3"><div class="head"><h2>${date(month + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><span><button class="x" data-month="${step(-1)}" aria-label="Month before">←</button><button class="x" data-month="${step(1)}" aria-label="Month after">→</button></span></div>
+        <div class="mini drops">${week.map(d => `<small>${weekday(d)[0]}</small>`).join('')}${cells.map(d => { const items = dayItems(d); return `<button data-day="${d}" class="${d.slice(0, 7) === month ? '' : 'out'} ${d === S.today ? 'now' : ''} ${week.includes(d) ? 'shown' : ''}" aria-label="${full(d)}, ${items.length ? items.map(x => x.s ? `${esc(x.s.name)} done` : `${esc(x.p.title)} planned`).join(', ') : 'nothing'}"><b>${+d.slice(8)}</b><span>${items.slice(0, 3).map(x => `<i class="${x.s ? 'did' : ''}" style="--tint:${tint((x.s || x.p).sport)}"></i>`).join('')}</span></button>`; }).join('')}</div><p class="note" style="margin-top:10px">● done &nbsp; ○ planned</p></section>
+      ${card('c3', current ? 'This week' : `Week of ${short(week[0])}`, want ? `${Math.round(Math.min(1, done / want) * 100)}%` : '', `<div class="big num">${clock(done)}<small>${want ? `of ${clock(want)} planned` : 'hours done'}</small></div>${want ? `<div class="bar" style="margin:12px 0"><i style="width:${Math.min(1, done / want) * 100}%"></i></div>` : ''}${later.length ? `<p class="note" style="margin-top:8px">After this week</p>${facts(later.slice(0, 3).map(p => [esc(p.title), mins(p.minutes), day(p.date)]))}` : ''}<div class="actions push"><button class="btn small" data-ask="Plan my training for the next 7 days.">Plan my week</button></div>${watchBox()}`)}</div>`;
   },
 
   goals() {
@@ -1079,7 +1092,7 @@ function render(focus) {
   $('#dot').classList.toggle('off', !!Object.keys(S.errors).length);
   showStatus();
   document.body.classList.toggle('lifting', name === 'log' && !!draft); tick(); wake(); draw(); motion(was); if (scroll && $('.list')) $('.list').scrollTop = scroll;
-  document.querySelectorAll('.cal, .onday').forEach(c => c.addEventListener('touchmove', e => { if (drag?.ghost) e.preventDefault(); }, { passive: false })); // only here, so the rest of the page scrolls freely
+  document.querySelectorAll('.drops').forEach(c => c.addEventListener('touchmove', e => { if (drag?.ghost) e.preventDefault(); }, { passive: false })); // only here, so the rest of the page scrolls freely
   if (focus) { scrollTo(0, 0); const p = $('#page'); p.focus({ preventScroll: true }); p.classList.remove('enter'); p.offsetWidth; p.classList.add('enter'); clearTimeout(entered); entered = setTimeout(() => p.classList.remove('enter'), 800); }
 }
 let entered, wide = innerWidth;
@@ -1094,7 +1107,7 @@ addEventListener('hashchange', () => { note = carry; carry = look = ''; render(t
 let drag;
 async function reschedule(id, to) {
   const find = () => S.planned.find(p => p.id === id), was = find()?.date; if (!was || was === to) return;
-  find().date = planDay = to; render(); note = await send('/api/planned', { move: id, date: to }) || '';
+  find().date = planDay = to; month = to.slice(0, 7); render(); note = await send('/api/planned', { move: id, date: to }) || '';
   if (note && find()) find().date = was; render();
 }
 const pickUp = () => {
@@ -1103,7 +1116,7 @@ const pickUp = () => {
 };
 const follows = () => {
   drag.ghost.style.transform = `translate(${drag.x}px, ${drag.y}px) translate(-50%, ${drag.touch ? -150 : -50}%)`;
-  const cell = document.elementFromPoint(drag.x, drag.y)?.closest('.cal [data-day]'); if (cell === drag.cell) return; drag.cell?.classList.remove('drop'); drag.cell = cell; cell?.classList.add('drop');
+  const cell = document.elementFromPoint(drag.x, drag.y)?.closest('.drops [data-day]'); if (cell === drag.cell) return; drag.cell?.classList.remove('drop'); drag.cell = cell; cell?.classList.add('drop');
 };
 const letGo = drop => {
   if (!drag) return; const { ghost, cell, id, el, wait } = drag; clearTimeout(wait); drag = null; if (!ghost) return;
@@ -1114,7 +1127,7 @@ const letGo = drop => {
   if (drop && cell) reschedule(id, cell.dataset.day); else render();
 };
 document.addEventListener('pointerdown', e => {
-  if (e.button || !e.isPrimary || !S || e.target.closest('.x, .over')) return; const day = e.target.closest('.cal [data-day]'), el = e.target.closest('[data-plan]') || day && $('[data-plan]', day); if (!el) return;
+  if (e.button || !e.isPrimary || !S || e.target.closest('.x, .over')) return; const el = e.target.closest('[data-plan]'); if (!el) return;
   drag = { id: el.dataset.plan, el, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch: e.pointerType !== 'mouse' }; if (drag.touch) drag.wait = setTimeout(pickUp, 280);
 });
 document.addEventListener('pointermove', e => {
@@ -1175,7 +1188,7 @@ document.addEventListener('submit', async e => {
   const f = e.target.id, clear = id => { if (!note && $(id)) $(id).value = ''; };
   if (!['goalForm', 'planForm', 'noteForm'].includes(f)) return;
   e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-  if (f === 'planForm') { note = await send('/api/planned', { ...d, date: planDay }) || ''; clear('#pt'); return render(); }
+  if (f === 'planForm') { const on = addDay; note = await send('/api/planned', { ...d, date: on }) || ''; if (!note) addDay = ''; render(); return $(note ? '#pt' : `[data-plus="${on}"]`)?.focus({ preventScroll: true }); }
   if (f === 'noteForm') { note = await send('/api/note', { text: $('#noteText').value }) || ''; clear('#noteText'); return render(); }
   if (d.minutes) d.to = d.minutes * 60;
   note = await send('/api/goal', d) || ''; if (!note) adding = false; render(true);
@@ -1190,8 +1203,11 @@ document.addEventListener('click', async e => {
   else if (d.session) { pickedId = S.all.find(s => String(s.id) === d.session).id; if (location.hash !== '#session') { location.hash = 'session'; return; } }
   else if (d.step) { pickedId = S.all[S.all.findIndex(s => s.id === (S.all.find(x => x.id === pickedId) || S.all[0]).id) + +d.step].id; sel = `[data-step="${d.step}"]`; }
   else if (d.month) { sel = `[aria-label="${b.getAttribute('aria-label')}"]`; month = d.month; }
-  else if (d.day) { planDay = d.day; sel = `[data-day="${d.day}"]`; }
-  else if (d.unplan) { if (!await sure('Remove this session from the plan?', '', 'Remove')) return; note = await send('/api/planned', { remove: d.unplan }) || ''; sel = '#pt'; }
+  else if (d.day) { planDay = d.day; month = d.day.slice(0, 7); render(); $(`.mini [data-day="${d.day}"]`).focus({ preventScroll: true }); return $(`.agenda [data-day="${d.day}"]`).scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }
+  else if (d.week) { planDay = +d.week ? plus(planDay, +d.week) : S.today; month = planDay.slice(0, 7); addDay = ''; sel = `[data-week="${+d.week || 7}"]`; }
+  else if (d.open) { openPlan = openPlan === d.open ? '' : d.open; sel = `[data-open="${d.open}"]`; }
+  else if (d.plus) { addDay = addDay === d.plus ? '' : d.plus; sel = addDay ? '#pt' : `[data-plus="${d.plus}"]`; }
+  else if (d.unplan) { if (!await sure('Remove this session from the plan?', '', 'Remove')) return; const on = S.planned.find(p => p.id === d.unplan)?.date; note = await send('/api/planned', { remove: d.unplan }) || ''; sel = `[data-plus="${on}"]`; }
   else if (d.forget) { if (!await sure('Forget this note?', '', 'Forget')) return; note = await send('/api/note', { remove: d.forget }) || ''; sel = '#noteText'; }
   else if (d.year) { year = d.year; sel = `[data-year="${year}"]`; }
   else if ('coach' in d) return toggle(true);
