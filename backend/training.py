@@ -61,6 +61,21 @@ def usual(values):
     return m, max(1.0, math.sqrt(sum((v - m) ** 2 for v in values) / len(values)))
 
 
+HRV_NIGHTS, HRV_WIDTH = 29, 1.15  # fitted to five nights of Garmin's own "Typical Range", which GARMIN_KEY can't fetch. Within 1 ms on those
+
+
+def hrv_ranges(days):
+    """The normal HRV range for each measured night, from the measured nights before it, so it moves a little from night to night."""
+    seen, out = [], {}
+    for d in sorted(days, key=lambda d: d["id"]):
+        if d.get("hrv"):
+            r = usual(seen[-HRV_NIGHTS:])
+            if r:
+                out[d["id"]] = [round(r[0] - HRV_WIDTH * r[1]), round(r[0] + HRV_WIDTH * r[1])]
+            seen.append(d["hrv"])
+    return out
+
+
 COST, DRAIN_HALF = 4, 12  # readiness: this much load costs one point, and half of the cost is gone after this many hours
 
 
@@ -291,6 +306,7 @@ def build(store, today, look_back=True):
     tired = fatigue(everything, split, now) if look_back else None
     # Goals, forecasts and recovery stay about today: old training says little about them.
     days = {d["id"]: d for d in store.since("day", today - timedelta(28))}
+    normal = hrv_ranges(store.since("day", "0"))
     night = look_back and not any(d > str(today - timedelta(14)) for d in days) and store.newest("day")
     keys = ("sleep", "deep", "rem", "light", "awake", "score", "hrv", "rhr", "battery", "low", "stress", "steps", "step_goal")
     lifted, trained = look_back and not best and store.newest("hevy", "magni"), look_back and not sessions and store.newest("garmin", "hevy", "magni")
@@ -301,7 +317,7 @@ def build(store, today, look_back=True):
     if lifted:
         maxes, last = old["strength"]["maxes"], {**old["strength"]["last"], **last}
     return {"older": old, "today": str(today), "weeks": [str(w) for w in weeks], "readiness": readiness(days, today, everything if look_back else (), now),
-            "nights": [{"date": str(d), **{k: days.get(str(d), {}).get(k) for k in keys}} for d in (today - timedelta(i) for i in range(27, -1, -1))],
+            "nights": [{"date": str(d), **{k: days.get(str(d), {}).get(k) for k in keys}, "hrv_range": normal.get(str(d))} for d in (today - timedelta(i) for i in range(27, -1, -1))],
             "lifts": {k: best[k] for k, _ in counts.most_common(4)}, "maxes": maxes, "last": last,
             "volume": volume, "hours": hours, "muscles": [(m, n) for m, n in muscles.most_common() if n], "goals": goals,
             "sessions": [{k: s.get(k) for k in ("id", "date", "at", "type", "name", "secs", "km", "hr", "vol", "sets", "source")} | {"week": index(s)}

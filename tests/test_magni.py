@@ -280,6 +280,13 @@ def main():
     town = [{**p["workouts"]["sessions"][0], "name": "Oslo - Run", "source": n} for n in ("Garmin", "Hevy and Garmin")]
     assert [x["name"] for x in mimir.brief_sessions(town)] == [None, "Oslo - Run"], "Garmin names hold places and must not reach Claude"
 
+    # HRV range: one per measured night, from the nights before it, and nights without HRV don't use up the window
+    hrv = [{"id": str(TODAY - timedelta(40 - i)), "hrv": None if i % 4 == 3 else 90 if i == 40 else 60 + i % 3 * 5} for i in range(41)]
+    normal = training.hrv_ranges(hrv[::-1])
+    assert len(normal) == 31 - 7 and hrv[3]["id"] not in normal and hrv[8]["id"] not in normal and hrv[9]["id"] in normal, "needs seven nights first"
+    assert normal[str(TODAY)] == [61, 70] and training.hrv_ranges(hrv[:40]).items() <= normal.items(), "tonight and later nights don't change it"
+    assert any(x["hrv_range"] for x in s["nights"]) and all(x["hrv"] or not x["hrv_range"] for x in s["nights"])
+
     # readiness: the night sets it, training drains it, rest brings it back
     nights = {str(TODAY - timedelta(i)): {"sleep": 8, "hrv": 60 + i % 3, "rhr": 50 + i % 2} for i in range(15)}
     hard = {"load": 160, "end": 1e6, "sport": "Hike", "date": str(TODAY), "name": "Oslo - Hike"}; after = lambda h, *s: training.readiness(nights, TODAY, s, 1e6 + h * 3600)
