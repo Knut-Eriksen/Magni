@@ -2,7 +2,7 @@
 import json, os, re, secrets, sys, threading, time, webbrowser, zipfile
 import urllib.parse
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from garmin import Garmin, HttpFail, as_sent, explain, garmin_workout, http, read_fit, sync_garmin, track, watch, watch_login, watch_problem
@@ -66,7 +66,8 @@ class App:
         finally:
             self.asking.release()
 
-    def ask(self, question):
+    def ask(self, question, only=None):
+        """`only` is the first and last day a plan may touch. It's for plans they didn't ask for, so those never change what they added either."""
         if not isinstance(question, str) or not 0 < len(question.strip()) <= 2000:
             raise Problem("Write a question of up to 2,000 characters.")
         with self.mimir() as key:
@@ -74,21 +75,60 @@ class App:
             known = set(exercises(self.store))
             titles = sorted(t for t in state["last"] if t in known) or sorted(known)
             reply, session, week = ask_claude(key, state, titles, self.chat[-12:], question)
+            if only:
+                own = {(p["date"], p["sport"]) for p in state["planned"] if p.get("by") != "Mimir"}
+                session, week = None, [p for p in week or [] if only[0] <= p["date"] <= only[1] and (p["date"], p["sport"]) not in own]
+                if not week:
+                    raise Problem("Mimir didn't come up with a plan. Try asking again.")
             if week:
                 if len(week) > 60 or not all(state["today"] <= p["date"] <= str(self.today() + timedelta(28)) for p in week):
                     raise Problem("Mimir's plan had days that didn't make sense, so I threw it away. Try asking again.")
-                week = [{**check_planned(p, self.today()), "by": "Mimir"} for p in week]
+                week = [{**check_planned(p, self.today()), "by": "Mimir", **({"session": check_session({k: p.get(k) or "" for k in ("title", "minutes", "why", "exercises")}, titles, state)}
+                         if p["sport"] == "Strength" and p.get("exercises") else {})} for p in week]
             if session:
                 session = check_session(session, titles, state)
-                self.store.set("plan", {"id": secrets.token_hex(4), "date": state["today"], "session": session})
-            if week:
-                with self.store.tx() as db:
-                    db.execute("DELETE FROM planned WHERE date>=? AND json_extract(json,'$.by')='Mimir'", (state["today"],))
-                    for p in week:  # the same sport on the same day is a new version, even of one they added
+            with self.store.tx() as db:
+                if week:
+                    written = {(p["date"], p["title"].lower()): p["session"] for p in self.store.since("planned", state["today"]) if p.get("session")}
+                    db.execute("DELETE FROM planned WHERE date BETWEEN ? AND ? AND json_extract(json,'$.by')='Mimir'", only or (state["today"], "9999"))
+                    for p in week if not only else ():  # the same sport on the same day is a new version, even of one they added
                         db.execute("DELETE FROM planned WHERE date=? AND json_extract(json,'$.sport')=? AND json_extract(json,'$.by') IS NULL", (p["date"], p["sport"]))
-                    for p in week:
-                        self.store.put("planned", p)
+                    for p in week:  # a gym day that comes back without exercises keeps the ones it had
+                        s = p["sport"] == "Strength" and not p.get("session") and written.get((p["date"], p["title"].lower()))
+                        self.store.put("planned", {**p, "minutes": s["minutes"], "session": s} if s else p)
+                if session:
+                    self.write_session(session, state["today"])
             self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": reply, "planned": bool(session), "week": bool(week)}]
+
+    def plan_ahead(self, now):
+        """Plans next week on Sunday evening, without being asked. Called every half hour, and gives up after three tries."""
+        if now.weekday() != 6 or now.hour < 18 or self.demo or not settings().get("ANTHROPIC_API_KEY"):
+            return
+        first, last = str(now.date() + timedelta(1)), str(now.date() + timedelta(7))
+        before = self.store.get("planned_ahead", {})
+        tries = before.get("tries", 0) + 1 if before.get("week") == first else 1
+        if tries > 3:
+            return
+        self.store.set("planned_ahead", {"week": first, "tries": tries})  # first, so a crash can't make it ask forever
+        self.sync()
+        if self.errors and tries < 3:
+            return  # better with this week's training in it
+        if (self.store.newest("garmin", "hevy", "magni") or "") >= str(now.date() - timedelta(14)):  # not training: don't spend credit
+            question = f"It's Sunday evening. Plan my next week, from Monday {first} to Sunday {last}, with the exercises for every gym day. Keep what's already planned there and fill in the rest."
+            try:
+                self.ask(question, (first, last))
+            except Problem as e:
+                print("Planning the week failed", file=sys.stderr)
+                if tries == 3:
+                    self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": f"I couldn't plan your week. {e}"}]
+                return
+        self.store.set("planned_ahead", {"week": first, "tries": 3})
+
+    def write_session(self, session, day):
+        """Puts the exercises in that day's gym entry in the calendar, or adds one. Call it inside a transaction."""
+        gym = [p for p in self.store.since("planned", day) if p["date"] == day and p["sport"] == "Strength"]
+        entry = next((p for p in gym if p.get("session")), gym[0] if gym else {"id": secrets.token_hex(6), "date": day, "sport": "Strength", "by": "Mimir"})
+        self.store.put("planned", {**entry, "title": session["title"], "minutes": session["minutes"], "session": session})
 
     def drop(self, table, item):
         with self.store.tx() as db:
@@ -372,18 +412,30 @@ class Switch:
             return getattr(self.app, name)
 
 
+def every_half_hour(app):
+    while True:
+        try:
+            app.plan_ahead(datetime.now())
+        except Exception as e:
+            print(f"Planning the week failed: {type(e).__name__}", file=sys.stderr)
+        time.sleep(1800)
+
+
 def main():
     if "--garmin-login" in sys.argv:
         return watch_login()
     url = f"http://127.0.0.1:{PORT}"
+    app = Switch("--demo" in sys.argv)
     try:
-        server = Server((os.environ.get("MAGNI_LISTEN", "127.0.0.1"), PORT), handler(Switch("--demo" in sys.argv)))
+        server = Server((os.environ.get("MAGNI_LISTEN", "127.0.0.1"), PORT), handler(app))
     except OSError:
         print(f"Magni is already running at {url}")
         return "--no-open" in sys.argv or webbrowser.open(url)
     print(f"Magni is running at {url}\nKeep this window open. Press Control-C to stop.")
     if "--no-open" not in sys.argv:
         webbrowser.open(url)
+    if os.environ.get("MAGNI_PLAN_AHEAD"):  # only on the Pi, or the Mac would pay for a second plan
+        threading.Thread(target=every_half_hour, args=(app,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

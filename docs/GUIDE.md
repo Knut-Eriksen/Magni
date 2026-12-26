@@ -32,9 +32,13 @@ The body on Home and on the Log page shows how tired each muscle probably is rig
 
 Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `backend/training.py`. Readiness, race times and estimated maxes are Magni's own estimates.
 
-## Moving planned sessions
+## The plan
 
-On the Plan page, drag a session to another day. On a phone, hold it for a moment first. You can also tap the day and press Move. If a moved run is already on your watch, press "Send runs to watch" again.
+The calendar on the Plan page is the only plan. "Plan my week" writes every session for the next 7 days, with exercises and weights for the gym days. It keeps a steady routine of Lift A, a run and Lift B, with the same exercises each week and small steps in weight. Ask if you want something different.
+
+On the Pi, Mimir plans the coming Monday to Sunday by itself every Sunday after 18:00. It keeps what's already planned and never changes sessions you added. It skips the week if you haven't trained for two weeks. To turn it off, remove `MAGNI_PLAN_AHEAD` from `compose.yaml`. Tired on the day? Ask Mimir to make today's session easier, and it changes that day's entry. Gym days further ahead, and ones you add yourself, get their exercises when you ask.
+
+On the Plan page, drag a session to another day. On a phone, hold it for a moment first. You can also tap the day and press Move. If a moved run is already on your watch, press "Send runs to watch" again. A gym session takes its exercises along.
 
 ![The month's planned and finished sessions](images/plan.jpg)
 
@@ -59,7 +63,7 @@ This uses [garminconnect](https://github.com/cyberjunky/python-garminconnect), w
 - Opening a workout saves its route in `data/magni.db`, so your home may be in there. Routes are never sent anywhere, to Mimir either.
 - The map comes from Kartverket in Norway and OpenStreetMap elsewhere. Magni fetches the squares itself and keeps them in `data/map`, so your browser never contacts them. They can see which areas you look at, but not the route or who you are beyond your internet address.
 - Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
-- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise.
+- Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise. On the Pi, the same summary is also sent when Mimir plans your week on Sunday evening.
 - Nothing is sent to Garmin until you press "Send runs to watch".
 
 ## Deploy to the Pi

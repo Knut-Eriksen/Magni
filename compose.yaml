@@ -11,5 +11,6 @@ services:
     environment:
       MAGNI_NAMES: "${MAGNI_HOST:-},raspberrypi,${MAGNI_DOMAIN:-}"   # the addresses Magni answers to. Set MAGNI_DOMAIN only behind a login, such as Cloudflare Access
       TZ: Europe/Oslo
+      MAGNI_PLAN_AHEAD: "1"   # Mimir plans next week every Sunday evening. Remove this line to turn it off
     volumes:
       - ./data:/data

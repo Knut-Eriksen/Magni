@@ -127,5 +127,5 @@ def app(today=None):
             for d, sport, title, minutes in ((0, "Strength", "Lower body", 60), (1, "Run", "Easy run", 40), (2, "Strength", "Upper body", 60), (4, "Strength", "Pull day", 55), (5, "Run", "Long run", 65)):
                 on = monday + timedelta(7 * w + d)
                 a.store.put("planned", {"id": f"p{on}", "date": str(on), "sport": sport, "title": title, "minutes": minutes, "by": "Mimir"})
-    a.store.set("plan", {"id": "demo", "date": str(day), "session": session})
+        a.write_session(session, str(day))
     return a

@@ -186,11 +186,36 @@ def main():
         says({"reply": "Done.", "session": plan}); a.ask("Plan today")
         sent = json.dumps(calls("/v1/messages")[-1])
         assert "Bench Press (Barbell)" in sent and not any(x in sent for x in ("garmin-key", "claude-key", "demo-2026"))
-        assert a.chat[-1]["planned"] and store.get("plan")["session"]["exercises"][0]["last"]
+        assert a.chat[-1]["planned"] and training.build(store, TODAY)["plan"]["session"]["exercises"][0]["last"]
         says({"reply": "No.", "session": {**plan, "exercises": [{**plan["exercises"][0], "weight_kg": 5000}]}}); refused(a.ask, "x")
         says({"reply": "", "session": None}, "refusal"); assert "declined" in refused(a.ask, "x")
         says({"reply": "", "session": None}, "schema_enforcement_failed"); refused(a.ask, "x")
         assert len(a.chat) == 2, "failed answers leave no trace"
+
+        # one plan: a gym session lives in its calendar entry
+        gym = lambda: [(p["date"], p["title"], p["minutes"], "session" in p, p.get("by")) for p in store.since("planned", TODAY) if p["sport"] == "Strength"]
+        lift = lambda d, title: {"date": str(d), "sport": "Strength", "title": title, "minutes": 60}
+        today, later = str(TODAY), str(TODAY + timedelta(2))
+        assert gym() == [(today, "Upper", 45, True, "Mimir")], "a session shows up in the calendar"
+        says({"reply": "", "session": plan}); a.ask("Again"); assert len(gym()) == 1, "a new session replaces the old one"
+        says({"reply": "", "session": None, "week": [lift(TODAY, "upper"), lift(later, "Lower")]}); a.ask("Plan my week")
+        assert gym() == [(today, "upper", 45, True, "Mimir"), (later, "Lower", 60, False, "Mimir")], "a new week keeps today's exercises"
+        a.planned({"move": store.since("planned", TODAY)[0]["id"], "date": later})
+        assert training.build(store, TODAY)["plan"] is None and training.build(store, TODAY + timedelta(2))["plan"]["session"], "exercises move with the session"
+        says({"reply": "", "session": plan, "week": [lift(TODAY, "Legs")]}); a.ask("Both"); assert gym() == [(today, "Upper", 45, True, "Mimir")]
+        says({"reply": "", "session": None, "week": [lift(TODAY, "Legs")]}); a.ask("Legs instead"); assert gym() == [(today, "Legs", 60, False, "Mimir")], "other exercises don't stay under a new title"
+        full = {**lift(later, "Lower"), "why": "Fresh legs.", "exercises": plan["exercises"]}
+        says({"reply": "", "session": None, "week": [lift(TODAY, "Legs"), full]}); a.ask("Plan my week")
+        assert gym()[1] == (later, "Lower", 60, True, "Mimir") and training.build(store, TODAY + timedelta(2))["plan"]["session"]["why"] == "Fresh legs.", "a week comes with its exercises"
+        assert mimir.brief(training.build(store, TODAY))["planned_sessions"][1]["exercises"] == ["Bench Press (Barbell): 3 x 5 at 80 kg"]
+        says({"reply": "", "session": None, "week": [{**full, "exercises": [{**plan["exercises"][0], "weight_kg": 5000}]}]}); refused(a.ask, "x"); assert len(gym()) == 2, "one bad session and the old week stays"
+        says({"reply": "", "session": None, "week": [lift(TODAY, "Legs"), {**full, "exercises": [{**plan["exercises"][0], "sets": 4}]}]}); a.ask("One more set")
+        assert store.since("planned", later)[0]["session"]["exercises"][0]["sets"] == 4, "new exercises replace the old ones"
+        a.planned({"remove": store.since("planned", later)[0]["id"]})
+        a.planned({"remove": store.since("planned", TODAY)[0]["id"]}); a.planned(lift(TODAY, "Mine")); says({"reply": "", "session": plan}); a.ask("Fill mine in")
+        assert gym() == [(today, "Upper", 45, True, None)], "your own entry is filled in, and stays yours"
+        a.planned({"remove": store.since("planned", TODAY)[0]["id"]}); assert training.build(store, TODAY)["plan"] is None, "removing it removes the exercises"
+        a.chat = a.chat[:2]
 
         # plans and notes
         a.planned({"date": "2026-12-26", "sport": "Hike", "title": "With friends", "minutes": 120})
@@ -210,6 +235,25 @@ def main():
         told = mimir.brief(training.build(store, TODAY))
         assert told["asked_you_to_remember"] == ["Bad left knee"]
         assert "weight" not in str(told).replace("weight_kg", ""), "body weight stays here"
+
+        # Sunday evening: next week is planned without asking
+        sunday = date(2026, 12, 27); w = magni.App(store_.Store(":memory:"), today=lambda: sunday); at = lambda hour, day=27: datetime(2026, 12, day, hour)
+        w.sync = lambda: None; asked = lambda: len(calls("/v1/messages")); before = asked()
+        lift = lambda d, title="Lift A", **k: {"date": d, "sport": "Strength", "title": title, "minutes": 60, **k}
+        with w.store.tx(): w.store.put("garmin", {"id": "old", "date": "2026-12-01"})
+        w.plan_ahead(at(20)); assert asked() == before, "not training, no plan"
+        w = magni.App(store_.Store(":memory:"), today=lambda: sunday); w.sync = lambda: None
+        with w.store.tx():
+            for w_ in demo.app(sunday).demo.workouts(): w.store.put("magni", w_)
+            for p in (lift("2026-12-27", "Today", by="Mimir"), lift("2026-12-28", "Old", by="Mimir"), lift("2026-12-30", "Mine"), lift("2027-01-05", "Later", by="Mimir")): w.store.put("planned", {"id": p["title"], **p})
+        w.plan_ahead(at(17)); w.plan_ahead(at(20, 26)); assert asked() == before, "only on Sunday evening"
+        says({"reply": "", "session": None}, "refusal"); w.plan_ahead(at(18)); assert asked() == before + 1 and not w.chat
+        week = [lift(d, exercises=plan["exercises"], why="") for d in ("2026-12-27", "2026-12-29", "2026-12-30", "2027-01-05")]
+        says({"reply": "Ready.", "session": plan, "week": week}); w.plan_ahead(at(19)); w.plan_ahead(at(20)); assert asked() == before + 2, "tries again after a failure, then once is enough"
+        assert [(p["date"], p["title"], "session" in p) for p in w.store.since("planned", "0")] == [("2026-12-27", "Today", False), ("2026-12-29", "Lift A", True), ("2026-12-30", "Mine", False), ("2027-01-05", "Later", False)], "only next week changes, and never what you added"
+        w.store.set("planned_ahead", {}); w.chat = []; says({"reply": "", "session": None}, "refusal")
+        for _ in range(5): w.plan_ahead(at(21))
+        assert asked() == before + 5 and "couldn't plan" in w.chat[-1]["text"], "gives up after three tries and says so"
 
     # runs on the watch
     with tempfile.TemporaryDirectory() as d:

@@ -302,7 +302,7 @@ def build(store, today, look_back=True):
         pct = 1 if reached else 0 if now is None or start == g["to"] else max(0, min(1, (now - start) / (g["to"] - start)))
         goals.append({**g, "from": start, "now": now, "at": at, "ok": ok, "reached": reached, "pct": pct, "weeks": round(left)})
 
-    plan = store.get("plan")
+    plan = next((p for p in store.since("planned", today) if p["date"] == str(today) and p.get("session")), None)
     now = time.time() if today == date.today() else datetime.combine(today + timedelta(1), datetime.min.time()).timestamp()
     tired = fatigue(everything, split, now) if look_back else None
     # Goals, forecasts and recovery stay about today: old training says little about them.
@@ -323,7 +323,7 @@ def build(store, today, look_back=True):
             "volume": volume, "hours": hours, "muscles": [(m, n) for m, n in muscles.most_common() if n], "goals": goals,
             "sessions": [{k: s.get(k) for k in ("id", "date", "at", "type", "name", "secs", "km", "hr", "vol", "sets", "source")} | {"week": index(s)}
                          for s in reversed(sessions)],
-            "plan": plan if plan and plan["date"] == str(today) else None, "fatigue": tired, **(extras(store, today, everything) if look_back else {}),
+            "plan": plan, "fatigue": tired, **(extras(store, today, everything) if look_back else {}),
             # ponytail: the newest 100 lifting workouts in full. Fetch older ones when asked if that ever feels short.
             "log": [{k: s.get(k) for k in ("id", "date", "name", "note", "source", "start", "end", "exercises")} for s in reversed(everything) if s.get("exercises")][:100],
             "exercises": {n: {"type": t.get("type"), "muscle": t.get("muscle") or "other", "helps": [m for m, v in shares(n, t.get("muscle") or "other", t.get("helps")).items() if v < 1], "best": marks.get(n, {}), "date": latest.get(n, [None])[0], "last": latest.get(n, [None, []])[1],
