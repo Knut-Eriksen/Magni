@@ -359,6 +359,8 @@ def main():
     assert flat["quadriceps"] == 4 and steep["quadriceps"] == 7 and steep["glutes"] == 6.5 and points([{**hike, "up": 9999}])["quadriceps"] == 14, "100 m of climbing is half a set for quads and glutes"
     assert points([{**hike, "sport": "Bike", "up": 600}]) == points([{**hike, "sport": "Bike"}]), "on a bike, heart rate already covers it"
     assert tired([gym(0, exercises=[])])["blind"] == "2026-09-21" and not tired([gym(0, exercises=[])], 80)["blind"] and not tired([gym(3), run])["blind"]
+    big, small = {**gym(8), "id": "big", "end": day0 - 30 * hour}, {**gym(1), "id": "small"}
+    assert [(o["id"], o["points"]) for o in tired([big, small])["muscles"]["chest"]["from"]] == [("big", 4), ("small", 1)], "each workout's part of what's left, biggest first"
     assert "Push" not in str(mimir.brief(f)["muscle_fatigue_now"])
     for name, helpers in (("Seated Leg Curl (Machine)", set()), ("Bicep Curl (Barbell)", {"forearms"}), ("Romanian Deadlift", {"glutes", "lower_back", "traps", "forearms"}), ("Reverse Fly", {"upper_back"}), ("Chest Fly (Machine)", set())):
         assert set(muscles_.shares(name, muscles_.guess(name)["muscle"])) - {muscles_.guess(name)["muscle"]} == helpers, name

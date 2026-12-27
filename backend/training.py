@@ -146,7 +146,9 @@ def fatigue(sessions, split, now):
                 o = out.setdefault(m, {"points": 0, "from": []})
                 o["points"], o["last"] = o["points"] + v * fade, s["date"]
                 if v * fade >= .5:
-                    o["from"] = [{"id": s["id"], "date": s["date"], "name": s["name"], "secs": s["secs"], "up": s.get("up"), "sets": sets[m]}, *o["from"]][:4]
+                    o["from"] = [{"id": s["id"], "date": s["date"], "name": s["name"], "secs": s["secs"], "up": s.get("up"), "sets": sets[m], "points": round(v * fade, 2)}, *o["from"]]
+    for o in out.values():
+        o["from"] = sorted(o["from"], key=lambda f: -f["points"])[:4]  # what tired it most comes first
     out.pop("other", None)
     return {"at": now, "half": HALF, "levels": LEVELS, "blind": blind, "muscles": {m: {**o, "points": round(o["points"], 2)} for m, o in out.items()}}
 
