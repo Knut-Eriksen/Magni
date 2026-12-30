@@ -8,12 +8,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from garmin import Garmin, HttpFail, as_sent, explain, garmin_workout, http, read_fit, sync_garmin, track, watch, watch_login, watch_problem
 from mimir import ask_claude, check_session
 from muscles import check_workout, chosen, exercises
+from places import OUTINGS, place
 from store import DATA, HERE, Problem, Store, WATCH_LOGIN, settings
 from training import build, check_planned, new_goal
 
 PORT = 4747
 # Magni has no login: these are the only names it answers to. On the Pi, compose.yaml adds the Tailscale address.
 NAMES = {"127.0.0.1", "localhost", *filter(None, os.environ.get("MAGNI_NAMES", "").lower().split(","))}
+
+
+class NoRecording(Problem):
+    """There is none, so asking again won't help."""
 
 
 # ---------- the app ----------
@@ -51,6 +56,25 @@ class App:
             else:
                 self.errors = {}
                 self.store.set("synced", time.time())
+                if not self.demo:
+                    self.find_places()
+
+    def find_places(self, most=3):
+        """Looks up where the newest unnamed trips went. A few per sync, so nobody waits long, and older ones follow later."""
+        places = self.store.get("places", {})
+        trips = [g for g in reversed(self.store.since("garmin", "0")) if g["sport"] in OUTINGS and str(g["id"]) not in places]
+        for g in trips[:most]:
+            try:
+                track = self.track(str(g["id"]))
+                if "route" not in track:  # an old copy, because Garmin didn't answer
+                    return
+                name = place(track)
+            except NoRecording:
+                name = ""
+            except Exception as e:  # a nice-to-have: Garmin's name stays, and the next sync tries again
+                return print(f"Finding a place name failed: {type(e).__name__}", file=sys.stderr)
+            places[str(g["id"])] = name
+            self.store.set("places", places)
 
     @contextmanager
     def mimir(self):
@@ -249,11 +273,11 @@ class App:
         try:
             got = {**track(read_fit(garmin.file(f"/download-service/files/activity/{gid}"))), "id": gid, "date": known[0]}
         except HttpFail as e:
-            raise Problem("Garmin has no recording of this one." if e.status == 404 else explain("Garmin", e)) from None
+            raise NoRecording("Garmin has no recording of this one.") if e.status == 404 else Problem(explain("Garmin", e)) from None
         except OSError as e:
             raise Problem(explain("Garmin", e)) from None
         except (AssertionError, IndexError, KeyError, StopIteration, zipfile.BadZipFile):
-            raise Problem("Magni couldn't read this recording.") from None
+            raise NoRecording("Magni couldn't read this recording.") from None
         with self.store.tx():
             self.store.put("track", got)
         return got

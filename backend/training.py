@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
 from muscles import exercises, shares
+from places import named
 from store import Problem
 
 RACES = {5: "5K", 10: "10K", 21.0975: "Half marathon", 42.195: "Marathon"}
@@ -233,7 +234,8 @@ def build(store, today, look_back=True):
     weeks = [monday - timedelta(7 * i) for i in range(11, -1, -1)]
     index = lambda s: (date.fromisoformat(s["date"]) - weeks[0]).days // 7
     templates, moves = store.get("templates", {}), exercises(store)
-    everything = [s for s in merge(store.since("garmin", "0"), store.since("hevy", "0"), store.since("magni", "0")) if s["date"] <= str(today)]
+    places = store.get("places", {})
+    everything = [s for s in merge([named(g, places) for g in store.since("garmin", "0")], store.since("hevy", "0"), store.since("magni", "0")) if s["date"] <= str(today)]
     sessions = [s for s in everything if s["date"] >= str(weeks[0])]
 
     kind = lambda e: moves.get(e["title"]) or templates.get(e["tid"], {})

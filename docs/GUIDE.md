@@ -28,6 +28,10 @@ On the Log page, start empty, add your exercises and press "Save for later". It 
 
 The body on Home and on the Log page shows how tired each muscle probably is right now. Tap a muscle to see why, and when it should be fresh. The bar under each workout shows how much of the tiredness left now came from it, biggest first. Hard sets count fully for the main muscle and half for the ones that help. Choose both when you make an exercise, or open one from the Log page and change them there. Until you do, Magni judges by the name. Runs, hikes, rides, skiing and swimming count by time and heart rate, and on foot the metres you climb count extra. Half of it is gone after 30 hours. It's an estimate from your training, not a measurement: if it often disagrees with how you feel, change `HALF` and `LEVELS` in `backend/training.py`. A strength session that only Garmin recorded isn't counted, because Garmin doesn't say which muscles you used.
 
+## Workout names
+
+Magni names what your watch records. Runs get the distance and how hard they were, such as "3 km easy": hard means at least 30% of the time in heart-rate zones 4 and 5, easy means at least 60% in zones 1 and 2, and steady is the rest. Ski trips, hikes and walks get the place you went to, such as "Fiskarmo fjellski". That's the summit if the highest point was on one, or else a farm, cabin, lake or similar near where you turned around. A ridge or valley counts too when it's clearly closer. Without a good name within 500 metres, or outside Norway, Garmin's name stays. Each update looks up three trips, newest first, so older ones get their names little by little. The rules are in `backend/places.py`.
+
 ## Readiness
 
 Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a normal day. Training pulls it down as soon as it's synced or logged, and half of that drop is gone after 12 hours. To make training cost more or less, change `COST` in `backend/training.py`. Readiness, race times and estimated maxes are Magni's own estimates.
@@ -62,7 +66,8 @@ This uses [garminconnect](https://github.com/cyberjunky/python-garminconnect), w
 - Keys stay in `settings.env` and history in `data/magni.db`. Both are ignored by git. On the Pi, both are in `data/`.
 - `data/garmin-login` can change your Garmin account, so keep that folder and its backups private. Your password is never saved. Delete the folder to turn sending off.
 - Magni has no login. On the Mac it only answers the Mac itself, and on the Pi only the Pi itself and its Tailscale address. Never open port 4747 to the internet without a login in front (see [Cloudflare](#cloudflare-optional)). Garmin's workout names can include the town, and stay in Magni. Profile details are never stored.
-- Opening a workout saves its route in `data/magni.db`, so your home may be in there. Routes are never sent anywhere, to Mimir either.
+- Opening a workout, or finding a name for a trip, saves its route in `data/magni.db`, so your home may be in there. Whole routes are never sent anywhere, to Mimir either.
+- To name a ski trip, hike or walk, Magni sends Kartverket one or two points from it: where you turned around and the highest place. It never sends the date, or a point within 500 metres of where the trip started or ended. Mimir doesn't see the names.
 - The map comes from Kartverket in Norway and OpenStreetMap elsewhere. Magni fetches the squares itself and keeps them in `data/map`, so your browser never contacts them. They can see which areas you look at, but not the route or who you are beyond your internet address.
 - Over HTTPS your browser keeps a copy of the page and your newest data, so Magni opens without signal. Clear the site's data to remove it from a phone, but not while a workout is waiting to be sent.
 - Asking Mimir sends Claude your question, the recent chat, and a summary: recovery, training load, muscle fatigue, best times, goals, plan, notes, lifts and your last 12 sessions. Your weight and your workout notes are never sent, and nothing goes to Claude otherwise. On the Pi, the same summary is also sent when Mimir plans your week on Sunday evening.
@@ -110,6 +115,6 @@ If a workout stays on "Waiting to send" although you're online, your Cloudflare 
 
 ## Files
 
-In `backend/`, `magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. In `web/`, `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `docs/mockup.html` is the original design.
+In `backend/`, `magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `places.py` names workouts, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. In `web/`, `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `docs/mockup.html` is the original design.
 
 Check everything with `.venv/bin/python tests/test_magni.py`. It uses fake services and never touches your accounts.

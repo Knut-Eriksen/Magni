@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 import demo, magni, mimir, training
-import garmin as garmin_, muscles as muscles_, store as store_  # the plain names are used for other things below
+import garmin as garmin_, muscles as muscles_, places as places_, store as store_  # the plain names are used for other things below
 
 TODAY = date(2026, 12, 23)
 
@@ -113,7 +113,7 @@ def main():
     assert a.state()["latest"]["garmin"] and store_.Store(":memory:").newest("garmin", "day") is None
 
     # the wider pages
-    w = training.build(store, TODAY); long = next(x for x in w["all"] if x["name"] == "Long run")
+    w = training.build(store, TODAY); long = next(x for x in w["all"] if x["sport"] == "Run" and x["km"] > 10)
     t = a.track(str(long["gid"])); Fake.log.clear(); assert a.track(str(long["gid"])) == t and not Fake.log, "fetched once, then kept"
     assert abs(sum(k["km"] for k in t["splits"]) - long["km"]) < .1 and 200 < len(t["points"]) <= 241 and t["drift"] > 0
     assert abs(sum(k["pace"] * k["km"] for k in t["splits"]) - long["secs"]) < 15
@@ -124,6 +124,42 @@ def main():
     with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
     a.api = lambda: None; assert "route" not in a.track(str(long["gid"])), "and still open when Garmin can't be reached"
     a.api = lambda: garmin; a.track(str(long["gid"]))
+
+    # Magni's own names
+    run = lambda km, *zones, hr=150: places_.named({"id": 1, "sport": "Run", "km": km, "hr": hr, "zones": zones, "name": "Oslo - Base"}, {})["name"]
+    assert [run(3.2, 20, 70, 10, 0, 0), run(8.1, 5, 45, 50, 0, 0), run(5, 0, 1, 18, 74, 7), run(4, 0, 0, 0, 0, 0), run(.6, 1, 0, 0, 0, 0, hr=None)] == ["3 km easy", "8 km steady", "5 km hard", "4 km run", "0.6 km run"]
+    trip = lambda sport, **k: places_.named({"id": 7, "sport": sport, "km": 9, "name": "Tokke Other"}, k)["name"]
+    assert [trip("Ski", **{"7": "Fiskarmo"}), trip("Hike", **{"7": "Fiskarmo"}), trip("Ski", **{"7": ""}), trip("Hike"), trip("Bike", **{"7": "Fiskarmo"})] == ["Fiskarmo fjellski", "Fiskarmo hike", "Tokke Other", "Tokke Other", "Tokke Other"]
+    out = [[i, 60 + i / 1000, 8.0] for i in range(31)]; back = [[60 - i, lat, lon] for i, lat, lon in out[-2::-1]]  # 3.3 km north and home again
+    ways = lambda peak, route: {"route": route, "points": [[p[0], 0, 120, 1, 900 - abs(p[0] - peak)] for p in route]}
+    assert places_.turning_points(ways(30, out + back)) == [(60.03, 8.0)] * 2 and places_.turning_points(ways(15, out + back)) == [(60.03, 8.0), (60.015, 8.0)]
+    assert places_.turning_points(ways(0, out + back)) == [(60.03, 8.0), None] and places_.turning_points(ways(4, (out + back)[:5] + back[-4:])) == [None, None], "nothing near home is looked up"
+    assert places_.turning_points(ways(30, out)) == [(60.015, 8.0), None], "a one-way trip may end at home"
+    near = lambda m, kind, name, **k: {"meterFraPunkt": m, "navneobjekttype": kind, "stedstatus": "aktiv", "stedsnavn": [{"skrivemåte": name, "navnestatus": "hovednavn", "språk": "Norsk"}], **k}
+    maps, asked, real = {}, [], places_.http
+    def kartverket(method, url, headers):
+        q = dict(urllib.parse.parse_qsl(url.partition("?")[2])); asked.append(url); return json.dumps({"navn": maps.get(q["nord"], [])}).encode()
+    places_.http = kartverket
+    try:
+        maps["60.03"] = [near(140, "Dal", "Dalen"), near(300, "Seter/støl", "Fiskarmo"), near(2, "Adressenavn", "Vegen"), near(9, "Gard", "Gone", stedstatus="relikt")]
+        assert places_.place(ways(30, out + back)) == "Fiskarmo" and len(asked) == 1, "a farm says more than a valley or a road"
+        assert (maps["60.03"].append(near(20, "Rygg", "Ryggen")) or places_.place(ways(30, out + back))) == "Ryggen", "unless the other is much closer"
+        maps["60.03"].pop(); maps["60.015"] = [near(40, "Fjell", "Toppen")]; assert places_.place(ways(15, out + back)) == "Toppen", "a summit wins"
+        maps["60.015"] = [near(400, "Fjell", "Toppen")]; assert places_.place(ways(15, out + back)) == "Fiskarmo", "but only when you were on it"
+        maps.clear(); assert places_.place(ways(30, out + back)) == "" and places_.place({"route": [], "points": []}) == ""
+
+        # a few trips are looked up per sync, once each, and a failure is tried again
+        b = magni.App(store_.Store(":memory:"), today=lambda: TODAY); maps["60.03"] = [near(5, "Gard", "Garden")]
+        with b.store.tx():
+            for i in range(1, 6):
+                b.store.put("garmin", {"sport": "Hike", "id": i, "date": f"2026-12-0{i}"})
+                if i != 4: b.store.put("track", {"id": i, "date": f"2026-12-0{i}", **ways(30, out + back)})
+        def gone(gid, known): raise magni.NoRecording("none")
+        def down(gid, known): raise store_.Problem("later")
+        b.fetch_track = down; b.find_places(); assert b.store.get("places") == {"5": "Garden"}
+        b.fetch_track = gone; b.find_places(); assert b.store.get("places") == {"5": "Garden", "4": "", "3": "Garden", "2": "Garden"}
+        b.find_places(); asked.clear(); b.find_places(); assert len(b.store.get("places")) == 5 and not asked
+    finally: places_.http = real
 
     # map squares are fetched once, and blank ones say so
     asked, kept, png = [], magni.DATA, b"\x89PNG" + b"x" * 2000
