@@ -331,7 +331,7 @@ def build(store, today, look_back=True):
             "nights": [{"date": str(d), **{k: days.get(str(d), {}).get(k) for k in keys}, "hrv_range": normal.get(str(d))} for d in (today - timedelta(i) for i in range(27, -1, -1))],
             "lifts": {k: best[k] for k, _ in counts.most_common(4)}, "maxes": maxes, "last": last,
             "volume": volume, "hours": hours, "muscles": [(m, n) for m, n in muscles.most_common() if n], "goals": goals,
-            "sessions": [{k: s.get(k) for k in ("id", "date", "at", "type", "name", "secs", "km", "hr", "vol", "sets", "source")} | {"week": index(s)}
+            "sessions": [{k: s.get(k) for k in ("id", "date", "at", "type", "sport", "name", "secs", "km", "hr", "vol", "sets", "source")} | {"week": index(s)}
                          for s in reversed(sessions)],
             "plan": plan, "fatigue": tired, **(extras(store, today, everything) if look_back else {}),
             # ponytail: the newest 100 lifting workouts in full. Fetch older ones when asked if that ever feels short.

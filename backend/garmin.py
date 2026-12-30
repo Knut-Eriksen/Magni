@@ -216,20 +216,51 @@ def read_fit(raw):
     return rows
 
 
+def hills(pts, fast):
+    """Climbs and descents of at least 10 metres, measured before the recording is shortened. The 40 tallest, in the order they came."""
+    line = [(i, p[3]) for i, p in enumerate(pts) if p[3] is not None]
+    if not line:
+        return []
+    height, ends, way, top, low = lambda x: x[1], [], 0, line[0], line[0]
+    for x in line:  # ponytail: a 10 m dip splits a hill in two; scale the limit with the hill if that proves wrong
+        top, low = max(top, x, key=height), min(low, x, key=height)
+        if way >= 0 and top[1] - x[1] >= 10:
+            ends, way, low = [*ends, top], -1, x
+        elif way <= 0 and x[1] - low[1] >= 10:
+            ends, way, top = [*ends, low], 1, x
+    ends.append(low if way < 0 else top)
+    out = []
+    for (i, a), (j, b) in zip(ends, ends[1:]):
+        slack = max(2, abs(b - a) * .05)  # leave out the flat before and after
+        i = next(k for k in range(j, i - 1, -1) if pts[k][3] is not None and abs(pts[k][3] - a) <= slack)
+        j = next(k for k in range(i, j + 1) if pts[k][3] is not None and abs(pts[k][3] - b) <= slack)
+        secs, far, beats = pts[j][0] - pts[i][0], pts[j][1] - pts[i][1], [p[2] for p in pts[i:j + 1] if p[2]]
+        if secs > 0 and far >= 50:
+            out.append({"way": "up" if b > a else "down", "at_minute": round(pts[i][0] / 60, 1), "at_km": round(pts[i][1] / 1000, 2), "minutes": round(secs / 60, 1), "length_m": round(far),
+                        "height_m": round(abs(pts[j][3] - pts[i][3])), "average_kmh": round(far / secs * 3.6, 1), "top_kmh": round(max(fast[i:j + 1]) * 3.6, 1),
+                        "heart_rate": round(sum(beats) / len(beats)) if beats else None})
+    tall = sorted(out, key=lambda h: -h["height_m"])[:40]
+    return [h for h in out if h in tall]
+
+
 def track(rows):
-    """Boil a recording down to about 240 points, kilometre splits, heart-rate drift and a route of up to 1,200 places."""
+    """Boil a recording down to about 240 points, kilometre splits, heart-rate drift, hills, top speed and a route of up to 1,200 places."""
     t, seen, pts, route = 0, None, [], []
-    metres, high = 0, None
+    metres, high, fast, near = 0, None, [], []
     for clock, dist, hr, alt, place in rows:
         gap = 0 if seen is None else clock - seen
         t, seen = t + (gap if 0 < gap <= 30 else 0), clock  # ponytail: a silence over 30 s counts as a pause; read the file's timer events if that proves wrong
         metres, high = max(metres, dist or 0), alt if alt is not None else high
         pts.append((t, metres, hr, high))
+        near = [*near, (t, metres)] if 0 <= gap <= 30 else [(t, metres)]
+        while len(near) > 1 and t - near[1][0] >= 5:
+            near.pop(0)
+        fast.append((metres - near[0][1]) / (t - near[0][0]) if t - near[0][0] >= 5 else 0)  # over 5 seconds, because GPS jumps about
         if place:
             route.append([round(t), *place])
     route = route[:-1:math.ceil(len(route) / 1200)] + route[-1:] if len(route) >= 10 else []
     if len(pts) < 10 or not t:
-        return {"points": [], "splits": [], "drift": None, "route": []}
+        return {"points": [], "splits": [], "drift": None, "route": [], "hills": [], "top_kmh": None}
     mean = lambda v: sum(v) / len(v) if v else None
     beats = lambda part: mean([p[2] for p in part if p[2]])
     step, points, part = max(5, t / 240), [], [pts[0]]
@@ -252,7 +283,7 @@ def track(rows):
     half = next(i for i, p in enumerate(pts) if p[0] >= t / 2)
     a, b = pts[:half + 1], pts[half:]
     worth = [(x[-1][1] - x[0][1]) / max(1, x[-1][0] - x[0][0]) / beats(x) if beats(x) else 0 for x in (a, b)]
-    return {"points": points, "splits": splits, "route": route, "drift": round((worth[0] - worth[1]) / worth[0] * 100, 1) if all(worth) and t >= 1200 else None}
+    return {"points": points, "splits": splits, "route": route, "hills": hills(pts, fast), "top_kmh": round(max(fast) * 3.6, 1), "drift": round((worth[0] - worth[1]) / worth[0] * 100, 1) if all(worth) and t >= 1200 else None}
 
 
 # ---------- runs on the watch ----------

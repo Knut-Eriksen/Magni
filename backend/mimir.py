@@ -2,11 +2,13 @@
 import json, os
 
 from store import Problem
-from training import SPORT_NAMES, epley, mmss, tired_now
+from training import SPORT_NAMES, epley, mmss, set_text, tired_now
 
 MODEL = "claude-opus-5-6"
+ROUNDS = 6  # how many times Claude is called for one question, at most
 RULES = """You are Mimir, the training coach inside Magni, a private dashboard used by one person.
 Answer from the training data below. All numbers in it were calculated by the app: quote them, don't recalculate them, and say so plainly when the data doesn't cover the question.
+The training data is only a summary. "look_up_workouts" opens the workouts themselves: speed, pace, heart rate and height all the way through, every kilometre, every climb and descent with its average and top speed, and every set. Use it whenever a question is about what happened inside a workout, or about workouts older than the last 12, and never say you can't see something about a workout before you have looked. Don't use it when the summary is enough. "hills" and "top_kmh" are measured from the full recording, while each row in "through_the_workout" is an average since the row before, so short bursts don't show there. If they mention a hill, find the one that fits best and say which one you mean, by its km and height. On Slalom days the climbs are lift rides.
 Write so it can be read at a glance, in everyday words, and address the person as "you". Lay out "reply" like this, one part per line, with no other markdown:
 You're on track, but last night was short.
 - Sleep: 6h 34m, below your 8h goal
@@ -54,9 +56,43 @@ def shape(titles):
 
 
 
-def brief_sessions(sessions):  # Garmin puts the town in its workout names, so those stay here
-    return [{"date": s["date"], "type": s["type"], "name": s["name"] if s["source"] != "Garmin" else None, "minutes": round(s["secs"] / 60), "km": round(s["km"] or 0, 1),
-             "average_heart_rate": s["hr"], "exercise_sets_and_best": s["sets"]} for s in sessions[:12]]
+def brief_sessions(sessions, most=12):  # Garmin puts the town in its workout names, so those stay here
+    return [{"date": s["date"], "type": s["type"], "sport": s.get("sport"), "name": s["name"] if s["source"] != "Garmin" else None, "minutes": round(s["secs"] / 60), "km": round(s["km"] or 0, 1),
+             "average_heart_rate": s["hr"], "exercise_sets_and_best": s["sets"]} for s in sessions[:most]]
+
+
+LOOK_UP = {"name": "look_up_workouts", "strict": True,
+           "description": "Opens the workouts from one day to another, both included. Up to three workouts, or any single day, come with everything about them. More than that come as one line each, newest first, so use a wide range to find a workout and then its date to open it.",
+           "input_schema": obj({"from": {"type": "string", "description": "First day, like 2026-12-30"}, "to": {"type": "string", "description": "Last day. The same as the first for one day"}})}
+
+
+def look_up(state, track, first, last):
+    """The workouts themselves, when a question needs more than the summary. Never the route, ids, notes or Garmin's names."""
+    found = [s for s in state["all"] if first <= s["date"] <= last]
+    if not found:
+        return {"note": "No workouts on those days."}
+    if len(found) > 3 and first != last:
+        return {"workouts": brief_sessions(found, 200), "note": "One line each, the newest 200 at most. Ask for fewer days to see everything about them."}
+    return {"workouts": [whole_session(s, state, track) for s in found]}
+
+
+def whole_session(s, state, track):
+    log = next((w["exercises"] for w in state["log"] if w["id"] == s["id"]), [])
+    out = {**brief_sessions([s])[0], "started_at": s.get("at"), "highest_heart_rate": s.get("max"), "minutes_in_heart_rate_zones_1_to_5": [round(z / 60) for z in s.get("zones") or []],
+           "metres_climbed": s.get("up") and round(s["up"]), "calories": s.get("kcal"), "training_load": s.get("load"), "steps_per_minute": s.get("cadence"), "stride_cm": s.get("stride"),
+           "aerobic_training_effect": s.get("effect"), "new_records": s.get("prs"),
+           "exercises": [{"exercise": e["title"], "sets": [f"{set_text(x)}{' (warm-up)' if x[0] == 'warmup' else ''}" for x in e["sets"]]} for e in log]}
+    if s.get("gid"):
+        try:
+            t = track(str(s["gid"]))
+        except Problem as e:
+            out["recording"] = str(e)
+        else:
+            out |= {"top_kmh": t.get("top_kmh"), "hills": t.get("hills"), "heart_rate_drift_percent": t["drift"],
+                    "kilometres": [{"km": k["km"], "pace_per_km": mmss(k["pace"]), "heart_rate": k["hr"], "height_change_m": k["climb"]} for k in t["splits"]],
+                    "through_the_workout": {"columns": ["minute", "km", "heart_rate", "kmh", "height_m"],
+                                            "rows": [[round(p[0] / 60, 1), round(p[1] / 1000, 2), p[2], round(p[3] * 3.6, 1), p[4]] for p in t["points"]]}}
+    return {k: v for k, v in out.items() if v not in (None, [])}
 
 
 def exercise_line(e):
@@ -103,23 +139,29 @@ def check_session(s, titles, state):
     return s
 
 
-def ask_claude(key, state, titles, chat, question):
+def ask_claude(key, state, titles, chat, question, track):
     system = f"{RULES}\n\nExercises you may use:\n" + "\n".join(titles) + "\n\nTraining data:\n" + json.dumps(brief(state), ensure_ascii=False)
-    out = claude(key, system, [*({"role": m["who"], "content": m["text"]} for m in chat), {"role": "user", "content": question}], shape(titles), "medium")
+    out = claude(key, system, [*({"role": m["who"], "content": m["text"]} for m in chat), {"role": "user", "content": question}], shape(titles), "medium",
+                 lambda d: look_up(state, track, d["from"], d["to"]))
     return out["reply"], out["session"], out["week"], out["moves"]
 
 
-def claude(key, system, messages, schema, effort):
+def claude(key, system, messages, schema, effort, look):
     try:
         import anthropic
     except ImportError:
         raise Problem("The Claude package is missing. Start Magni with Magni.command, which installs it.") from None
     client = anthropic.Anthropic(api_key=key, base_url=os.environ.get("MAGNI_TEST_CLAUDE_URL"), timeout=180)
     try:
-        r = client.beta.messages.create(
-            model=MODEL, max_tokens=16000, system=system,
-            betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # another Claude model answers if a safety filter misfires
-            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}}, messages=messages)
+        for left in reversed(range(ROUNDS)):
+            r = client.beta.messages.create(
+                model=MODEL, max_tokens=16000, system=system, tools=[LOOK_UP], tool_choice={"type": "auto" if left else "none"},  # the last round has to be an answer
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # another Claude model answers if a safety filter misfires
+                output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}}, messages=messages)
+            if r.stop_reason != "tool_use" or not left:
+                break
+            messages = [*messages, {"role": "assistant", "content": r.content}, {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(look(b.input), ensure_ascii=False)} for b in r.content if b.type == "tool_use"]}]
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
         raise Problem("Claude didn't accept the key in settings.env.") from None
     except anthropic.RateLimitError:

@@ -98,7 +98,7 @@ class App:
             question, state = question.strip(), build(self.store, self.today())
             known = set(exercises(self.store))
             titles = sorted(t for t in state["last"] if t in known) or sorted(known)
-            reply, session, week, moves = ask_claude(key, state, titles, self.chat[-12:], question)
+            reply, session, week, moves = ask_claude(key, state, titles, self.chat[-12:], question, self.track)
             if only:
                 own = {(p["date"], p["sport"]) for p in state["planned"] if p.get("by") != "Mimir"}
                 moves, session, week = [], None, [p for p in week or [] if only[0] <= p["date"] <= only[1] and (p["date"], p["sport"]) not in own]
@@ -252,17 +252,17 @@ class App:
             self.store.set("notes", notes)
 
     def track(self, gid):
-        """Heart rate, pace, height and route of one workout. Fetched once, then kept."""
+        """Heart rate, pace, height, hills and route of one workout. Fetched once, then kept."""
         with self.store.lock:
             row = self.store.db.execute("SELECT json FROM track WHERE id=?", (gid,)).fetchone()
             known = self.store.db.execute("SELECT date FROM garmin WHERE id=?", (gid,)).fetchone()
         old = row and json.loads(row[0])
-        if old and "route" in old:
+        if old and {"route", "hills"} <= old.keys():
             return old
         try:
             return self.fetch_track(gid, known)
         except Problem:
-            if old:  # saved before Magni had maps; better without one than not at all
+            if old:  # saved before Magni had maps or hills; better without one than not at all
                 return old
             raise
 

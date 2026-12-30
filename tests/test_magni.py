@@ -44,7 +44,7 @@ class Fake(BaseHTTPRequestHandler):
         if self.path.endswith("/token"):
             if self.headers["Authorization"] != "ApiKey garmin-key": return self.send(401)
             Fake.tokens += 1; return self.send(200, f"token{Fake.tokens}")
-        if self.path.startswith("/v1/messages"): return self.send(200, Fake.claude)
+        if self.path.startswith("/v1/messages"): return self.send(200, Fake.claude.pop(0) if isinstance(Fake.claude, list) else Fake.claude)
         self.send(201, {})
 
 
@@ -124,6 +124,20 @@ def main():
     with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "route"})
     a.api = lambda: None; assert "route" not in a.track(str(long["gid"])), "and still open when Garmin can't be reached"
     a.api = lambda: garmin; a.track(str(long["gid"]))
+
+    # hills come from the full recording: flat, 60 m up at 2 m/s, flat, 40 m down at 10 m/s with 5 s at 15 m/s, flat
+    rows, far, high = [], 0, 100
+    for secs, speed, rise in ((300, 3, 0), (300, 2, .2), (300, 3, 0), (20, 10, -1), (5, 15, -1), (15, 10, -1), (300, 3, 0)):
+        for _ in range(secs):
+            far, high = far + speed, high + rise; rows.append((len(rows), far, 140, high + len(rows) % 2, None))
+    up, down = garmin_.track(rows)["hills"]
+    assert (up["way"], down["way"]) == ("up", "down") and 54 <= up["height_m"] <= 62 and 36 <= down["height_m"] <= 42, (up, down)
+    assert abs(up["average_kmh"] - 7.2) < .3 and 36 <= down["average_kmh"] <= 41 and down["top_kmh"] == 54 and abs(down["at_km"] - 2.4) < .1, (up, down)
+    jump = [(c + 60 * (c > 700), d + 500 * (c > 700), *x) for c, d, *x in rows]
+    assert garmin_.track(jump)["top_kmh"] == 54, "distance covered while the watch was silent is not speed"
+    assert garmin_.track([(i, i * 3, 140, None, None) for i in range(600)])["hills"] == [], "no height, no hills"
+    with store.tx(): store.put("track", {k: v for k, v in t.items() if k != "hills"})
+    assert a.track(str(long["gid"])) == t, "recordings saved before the hills are fetched again"
 
     # Magni's own names
     run = lambda km, *zones, hr=150: places_.named({"id": 1, "sport": "Run", "km": km, "hr": hr, "zones": zones, "name": "Oslo - Base"}, {})["name"]
@@ -227,6 +241,29 @@ def main():
         says({"reply": "", "session": None}, "refusal"); assert "declined" in refused(a.ask, "x")
         says({"reply": "", "session": None}, "schema_enforcement_failed"); refused(a.ask, "x")
         assert len(a.chat) == 2, "failed answers leave no trace"
+
+        # Mimir opens workouts itself when a question needs more than the summary
+        says({"reply": "About 12 km/h.", "session": None}); final = Fake.claude
+        def looks(first, last, n=1): return {**final, "stop_reason": "tool_use", "content": [{"type": "tool_use", "id": f"t{i}", "name": "look_up_workouts", "input": {"from": first, "to": last}} for i in range(n)]}
+        def told_after(*steps):
+            Fake.claude = [*steps, final]; a.ask("How fast?"); assert a.chat.pop()["text"] == "About 12 km/h."; a.chat.pop(); assert Fake.claude == []
+            return calls("/v1/messages")[-1]["messages"]
+        *_, asked_for, results = told_after(looks(long["date"], long["date"], 2))
+        assert [c["id"] for c in asked_for["content"]] == [c["tool_use_id"] for c in results["content"]] == ["t0", "t1"]
+        seen = json.loads(results["content"][0]["content"])["workouts"][0]
+        assert len(seen["through_the_workout"]["rows"]) == len(t["points"]) and seen["hills"] == t["hills"] and len(seen["kilometres"]) == len(t["splits"]) and seen["sport"] == "Run"
+        assert not any(x in json.dumps(seen) for x in ("route", str(t["route"][0][1]), str(long["gid"]), "Long run")), "no places, ids or Garmin names"
+        gymday = next(x for x in w["all"] if x["sets"])
+        opened = json.loads(told_after(looks(gymday["date"], gymday["date"]))[-1]["content"][0]["content"])["workouts"]
+        assert any("kg" in e["sets"][0] for x in opened for e in x.get("exercises", [])), "every set, not only the best"
+        wide = json.loads(told_after(looks("2020-01-01", "2030-01-01"))[-1]["content"][0]["content"])
+        assert len(wide["workouts"]) == min(200, len(w["all"])) and "fewer days" in wide["note"] and "hills" not in str(wide["workouts"])
+        assert "No workouts" in told_after(looks("2001-01-01", "2001-01-01"))[-1]["content"][0]["content"]
+        fetch, a.track = a.track, lambda gid: (_ for _ in ()).throw(store_.Problem("Garmin is down."))
+        assert "Garmin is down." in told_after(looks(long["date"], long["date"]))[-1]["content"][0]["content"], "the rest is still told"
+        a.track = fetch
+        Fake.claude = [looks("2001-01-01", "2001-01-01")] * 9; before = len(calls("/v1/messages")); refused(a.ask, "x")
+        assert len(calls("/v1/messages")) - before == mimir.ROUNDS and calls("/v1/messages")[-1]["tool_choice"] == {"type": "none"}, "it can't look forever"
 
         # one plan: a gym session lives in its calendar entry
         gym = lambda: [(p["date"], p["title"], p["minutes"], "session" in p, p.get("by")) for p in store.since("planned", TODAY) if p["sport"] == "Strength"]
