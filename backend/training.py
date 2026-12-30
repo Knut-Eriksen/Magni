@@ -346,7 +346,7 @@ def extras(store, today, everything):
     return {"all": [{k: s.get(k) for k in ("id", "gid", "date", "at", "type", "sport", "name", "secs", "km", "hr", "max", "zones", "load", "vol", "sets", "prs", "source", "kcal", "up",
                                            "cadence", "stride", "ground", "bounce", "effect")} for s in reversed(everything)],
             "shape": shape_curve(everything, today), "races": race_guess(everything), "records": records(everything), "years": year_review(everything),
-            "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"),
+            "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"), "battery": store.get("battery"),
             "weights": sorted(weights.items())[-60:], "zones": store.get("zones"),
             "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", []), "saved": store.get("saved", [])}
 

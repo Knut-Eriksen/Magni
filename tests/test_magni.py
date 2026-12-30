@@ -83,6 +83,7 @@ def main():
     bench = s["lifts"]["Bench Press (Barbell)"]
     assert 83 < bench[0] < 86 and 90 < bench[10] < 92, bench
     n = len(s["sessions"])
+    assert s["battery"][1] == 46 and training.datetime.fromtimestamp(s["battery"][0]).hour == 16, "Body Battery is the newest reading, not the day's high"
 
     # second sync: short window, no duplicates, expired token renewed, and imported history left alone
     garmin.token = "expired"; Fake.log.clear()

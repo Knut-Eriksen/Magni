@@ -665,7 +665,7 @@ async function refresh() { // back online: swap the saved copy for live data
 }
 const retry = async () => { if (!S || document.hidden) return; if (saved) await refresh(); flush(); };
 setInterval(retry, 30000); addEventListener('online', retry);
-document.addEventListener('visibilitychange', () => { retry(); wake(); });
+document.addEventListener('visibilitychange', async () => { wake(); await retry(); if (S && !draft && !document.hidden) freshen(); }); // a phone keeps the page open for days
 addEventListener('storage', e => { if (S && e.key === shelf('draft')) { draft = kept('draft'); render(); } }); // the same workout open in two tabs
 
 async function wake() { // only browsers on HTTPS can do this
@@ -921,7 +921,7 @@ const PAGES = {
       ${card('c3', 'Sleep', last?.score && `Score ${last.score}`, last ? ring([[last.sleep / 8, 'var(--ink)']], hm(last.sleep).replace('h ', 'h').replace('m', ''), day(last.date)) + `<div class="three push">${[['Deep', last.deep], ['REM', last.rem], ['Light', last.light]].map(([a, b]) => `<span>${a}<b class="num">${b ? hm(b) : '–'}</b></span>`).join('')}</div>` : empty('No sleep from Garmin yet.'))}
       ${card('c3', 'HRV', inBand, `<div class="big num">${hrvNow ?? '–'}<small>ms</small></div><p class="note" style="margin-top:6px">${band ? `Your normal is ${band.join(' to ')}, shaded night by night` : 'Needs a week of nights to know your normal'}</p><div class="push">${small('hrv', 'HRV', 'ms', { band: bands }, i => bands[i] && `, normal ${bands[i].join(' to ')}`)}</div>`)}
       ${card('c3', 'Daily stress', has(stress) && `Average ${Math.round(avg(stress))}`, has(stress) ? `<div class="push">${chart('Average stress per day', dots(stress, labels, 150), ['Day', 'Stress'], n.map((x, i) => [labels[i], x.stress ?? '–']))}</div><div class="legend" style="gap:10px;margin-top:8px;font-size:12.5px"><span><b style="background:var(--run)"></b>Rest</span><span><b style="background:var(--cyan)"></b>Low</span><span><b style="background:var(--other)"></b>Medium</span></div>` : empty('Nothing from Garmin yet.'))}
-      ${card('c3', 'Body Battery', full28, `<div class="big num">${latest(col('battery')) ?? '–'}</div><p class="note" style="margin-top:6px">Latest daily high${latest(col('low')) ? `, low ${latest(col('low'))}` : ''}</p><div class="push">${has(col('battery')) ? chart('Body Battery, daily high and low', trend(col('battery'), labels, (v, i) => `High ${v}, low ${n[i].low ?? '–'}`, { H: 100, more: col('low') }), ['Day', 'High', 'Low'], n.map((x, i) => [labels[i], x.battery ?? '–', x.low ?? '–'])) : ''}</div>`)}
+      ${card('c3', 'Body Battery', full28, `<div class="big num">${S.battery?.[1] ?? '–'}</div><p class="note" style="margin-top:6px">${S.battery ? `Measured ${near(iso(new Date(S.battery[0] * 1000)), 'on ')} at ${new Date(S.battery[0] * 1000).toTimeString().slice(0, 5)}. Sync your watch for a newer one` : 'Comes when your watch syncs'}</p><div class="push">${has(col('battery')) ? chart('Body Battery, daily high and low', trend(col('battery'), labels, (v, i) => `High ${v}, low ${n[i].low ?? '–'}`, { H: 100, more: col('low') }), ['Day', 'High', 'Low'], n.map((x, i) => [labels[i], x.battery ?? '–', x.low ?? '–'])) : ''}</div>`)}
       ${card('c3', 'Sleep, 7 nights', has(week.map(x => x.score)) && `Average score ${Math.round(avg(week.map(x => x.score)))}`, has(week.map(x => x.sleep)) ? `<div class="big num">${hm(avg(week.map(x => x.sleep)))}</div><p class="note" style="margin-top:6px">Average night, with scores below</p><div class="push" style="padding-top:8px">${chart('Sleep per night by stage, 7 nights, against a goal of 8 hours', bars(week.map(x => x.deep || x.rem || x.light ? STAGES.map(([, k, c]) => [x[k] || 0, c]) : [[x.sleep || 0, 'var(--ink)']]), week.map(x => weekday(x.date)), (v, i) => week[i].sleep ? `<b>${hm(week[i].sleep)}</b>, ${day(week[i].date)}${v.length > 1 ? `<br>${STAGES.map(([a, k]) => `${a} ${hm(week[i][k] || 0)}`).join('<br>')}` : ''}` : `<b>Not recorded</b><br>${day(week[i].date)}`, 190, { goal: 8, under: week.map(x => x.sleep ? x.score : null) }), ['Night', 'Score', 'Slept', ...STAGES.map(x => x[0])], week.map(x => [day(x.date), x.score ?? '–', ...['sleep', ...STAGES.map(a => a[1])].map(k => x[k] ? hm(x[k]) : '–')]))}</div><div class="legend" style="gap:4px 12px;flex-wrap:wrap;margin-top:8px;font-size:12.5px">${STAGES.map(([a, , c]) => `<span><b style="background:${c}"></b>${a}</span>`).join('')}<span><b style="height:0;border-top:2px dashed #fff;border-radius:0;vertical-align:middle;width:14px"></b>8h goal</span></div>` : empty('No sleep from Garmin yet.'))}
       ${card('c3', 'Resting heart rate', r.ranges.rhr && `Usually ${r.ranges.rhr.join(' to ')}`, `<div class="big num">${latest(col('rhr')) ?? '–'}<small>bpm</small></div><div class="push">${small('rhr', 'Resting heart rate', 'bpm', { color: 'var(--other)' })}</div>`)}
       ${card('c3', 'Race estimates', 'Estimate', races ? facts(races.times.map(([a, b]) => [a, mmss(b)])) + `<p class="note push" style="padding-top:8px">From your best run in the 12 weeks to ${dated(races.until)}.</p>` : empty('Needs a run of at least 3 km.'))}
@@ -1158,6 +1158,7 @@ async function copy(text) {
   t.value = text; document.body.append(t); t.select();
   const ok = document.execCommand('copy'); t.remove(); return ok;
 }
+const freshen = () => { if (!saved && Date.now() / 1000 - (S.synced || 0) > 600) sync(); };
 async function sync() {
   if (syncing || S.demo || !S.has.garmin) return;
   syncing = 'sync'; showStatus(); const e = await send('/api/sync', {}); syncing = false; note = e || ''; render();
@@ -1234,7 +1235,7 @@ document.addEventListener('click', async e => {
 fetch('/api/state').then(r => { saved = !!r.headers.get('X-Saved'); return r.json(); }).then(s => {
   S = s; draft = kept('draft'); if (draft && !location.hash) history.replaceState(null, '', '#log'); // straight back to a workout in progress
   render(true); flush(); if (!S.demo) navigator.serviceWorker?.register('/sw.js').catch(() => {});
-  if (!saved && Date.now() / 1000 - (S.synced || 0) > 600) sync();
+  freshen();
 })
   .catch(() => { $('#page').innerHTML = "<h1>Can't reach Magni.</h1><p class=\"sub\">Check that it's running, and that Tailscale is on if it's on the Pi. Then reload.</p>"; });
 </script>

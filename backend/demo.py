@@ -98,6 +98,9 @@ class Demo:
             return [{"generic": {"calendarDate": str(self.today - timedelta(7 * i + 2)), "vo2MaxPreciseValue": round(48.6 - .22 * i + i % 3 * .3, 1)}, "cycling": None} for i in range(22)][::-1]
         if "Zones" in path:
             return [{"sport": "DEFAULT", "zone1Floor": 98, "zone2Floor": 117, "zone3Floor": 137, "zone4Floor": 156, "zone5Floor": 176, "maxHeartRateUsed": 195}]
+        if "bodyBattery" in path:
+            at = lambda h: datetime(self.today.year, self.today.month, self.today.day, h).timestamp() * 1000
+            return [{"bodyBatteryValuesArray": [[at(7), 73], [at(16), 46], [at(17), None]]}]
         if "fitnessage" in path:
             return {"fitnessAge": 27.0}
         return {"data": [{"calendarDate": d, "stress": {"avgLevel": 22 + i * 7 % 26}, "movement": {"steps": {"value": 5200 + i * 1370 % 8000, "goal": 8000}},

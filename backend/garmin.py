@@ -154,6 +154,8 @@ def sync_garmin(store, api, today):
     vo2 = {v["calendarDate"]: v["vo2MaxPreciseValue"] for v in ((x.get("generic") or {}) for x in api.extra(f"/metrics-service/metrics/maxmet/daily/{today - timedelta(364)}/{today}") or []) if v.get("vo2MaxPreciseValue")}
     zones = next((z for z in api.extra("/biometric-service/heartRateZones/v2") or [] if z.get("sport") == "DEFAULT"), None)
     age = (api.extra(f"/fitnessage-service/fitnessage/v2/{today}") or {}).get("fitnessAge")
+    # The level right now, or rather when the watch last sent it. The daily summary above only has the day's high and low.
+    levels = [v for d in api.extra("/wellness-service/wellness/bodyBattery/reports/daily", startDate=today - timedelta(1), endDate=today) or [] for v in d.get("bodyBatteryValuesArray") or [] if v[1] is not None]
     items = [garmin_item(a) for a in activities]
     old = {d["id"]: d for d in store.since("day", first)}
     with store.tx() as db:  # all or nothing; replacing the window also drops activities deleted in Garmin
@@ -168,6 +170,9 @@ def sync_garmin(store, api, today):
             store.set("zones", [zones[f"zone{i}Floor"] for i in range(1, 6)] + [zones["maxHeartRateUsed"]])
         if age:
             store.set("fitness_age", round(age, 1))
+        if levels:
+            at, level = max(levels)
+            store.set("battery", [at / 1000, level])
         store.set("garmin_day", str(today))
         store.set("garmin_shape", SHAPE)
 
