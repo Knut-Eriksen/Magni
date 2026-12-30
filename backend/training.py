@@ -116,11 +116,16 @@ def load(s):
 HALF = 30  # hours until half of a muscle's fatigue is gone
 LEVELS = (1.5, 3.5, 7)  # from here on: slightly tired, tired, very tired. 1 is about one hard set
 TIRED = ("fresh", "slightly tired", "tired", "very tired")
-CARDIO = {"Run": {"quadriceps": 1, "calves": 1, "hamstrings": .7, "glutes": .6}, "Hike": {"quadriceps": .8, "calves": .7, "glutes": .7, "hamstrings": .4},
-          "Walk": {"quadriceps": .3, "calves": .4, "glutes": .3}, "Bike": {"quadriceps": .8, "glutes": .5, "hamstrings": .4, "calves": .3},
+# Hard sets per 20 points of load. Judged so that an easy 2.5-hour ski trip is gone in about two days: after a 50 km race, skiers' leg strength
+# was back within 24 hours and the soreness within 48. Running and slalom brake with the legs, so they cost more.
+CARDIO = {"Run": {"calves": .6, "quadriceps": .5, "hamstrings": .4, "glutes": .35, "lower_back": .15},
+          "Hike": {"quadriceps": .4, "glutes": .35, "calves": .35, "hamstrings": .2, "lower_back": .15},
+          "Walk": {"calves": .25, "quadriceps": .2, "glutes": .2, "hamstrings": .1},
+          "Bike": {"quadriceps": .35, "glutes": .25, "hamstrings": .15, "calves": .15, "lower_back": .1},
           # Mountain touring (fjellski): mostly legs. Skating and double poling would need more arms.
-          "Ski": {"quadriceps": .7, "glutes": .7, "hamstrings": .4, "calves": .3, "triceps": .3, "lats": .3, "shoulders": .3, "abdominals": .2}, "Slalom": {"quadriceps": 1, "glutes": .7, "hamstrings": .4, "abdominals": .3},
-          "Swim": {"lats": .8, "shoulders": .8, "triceps": .5, "upper_back": .5}}
+          "Ski": {"quadriceps": .35, "glutes": .35, "hamstrings": .25, "calves": .25, "lower_back": .2, "triceps": .2, "lats": .15, "shoulders": .15, "abdominals": .15},
+          "Slalom": {"quadriceps": .6, "glutes": .4, "hamstrings": .4, "lower_back": .25, "abdominals": .2, "calves": .2},
+          "Swim": {"lats": .4, "shoulders": .4, "triceps": .25, "upper_back": .25, "chest": .15, "abdominals": .15}}
 
 CLIMB = {"quadriceps": .5, "glutes": .5, "calves": .3, "hamstrings": .2}  # sets per 100 m up on foot. Stands in for the way down too, which Garmin's list doesn't give
 

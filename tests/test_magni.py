@@ -142,7 +142,7 @@ def main():
     sent = lambda kind, name: garmin_.garmin_item({"activityId": 1, "activityName": name, "activityType": {"typeKey": kind}, "startTimeLocal": "2026-12-20 10:00:00", "startTimeGMT": "2026-12-20 09:00:00", "duration": 3600, "distance": 20000, "elevationGain": 900})
     assert [sent(*x)["sport"] for x in (("other", "Tokke Cross-country"), ("other", "Tokke Cross Country"), ("other", "Skien Other"), ("running", "Cross-country"), ("other", "Tokke Slalom"), ("resort_skiing", "Tokke"))] == ["Ski", "Ski", "Other", "Run", "Slalom", "Slalom"]
     ski = {**sent("other", "Tokke Cross-country"), "load": 120}
-    assert {"triceps", "lats", "quadriceps"} <= training.fatigue([ski], None, ski["end"])["muscles"].keys(), "a ski trip from the watch's own copy of Other tires the muscles"
+    assert {"triceps", "lats", "quadriceps", "lower_back"} <= training.fatigue([ski], None, ski["end"])["muscles"].keys(), "a ski trip from the watch's own copy of Other tires the muscles"
     down = {**sent("other", "Tokke Slalom"), "load": 120}; hit = training.fatigue([down], None, down["end"])["muscles"]
     assert "quadriceps" in hit and "lats" not in hit and not down["km"] and not down["up"] and ski["km"] == 20 and ski["up"] == 900, "the lift's distance and climb don't count"
     fake_day = lambda d, **k: {"date": d, "secs": 3600, "sport": "Run", "type": "run", "vol": 0, "km": 5, **k}
@@ -354,9 +354,12 @@ def main():
     assert training.tired_now(tired([gym(8)])) == {"chest": {"level": "very tired", "hours_until_fresh": 72}, "triceps": {"level": "tired", "hours_until_fresh": 42}, "shoulders": {"level": "tired", "hours_until_fresh": 42}}
     assert training.tired_now(tired([gym(8)], 73)) == {} and tired([gym(8)], 73)["muscles"]["chest"]["last"] == "2026-09-21", "a normal session is gone after three days"
     run = {**gym(0), "type": "run", "sport": "Run", "load": 160, "exercises": []}
-    assert points([run])["calves"] == 8 and "chest" not in points([run]) and points([{**run, "load": 9000}])["calves"] == 20, "a forgotten watch has a ceiling"
+    assert points([run])["calves"] == 4.8 and "chest" not in points([run]) and points([{**run, "load": 9000}])["calves"] == 12, "a forgotten watch has a ceiling"
+    tour = tired([{**run, "type": "other", "sport": "Ski", "load": 270}]); left = training.tired_now(tour)
+    assert max(o["hours_until_fresh"] for o in left.values()) <= 50 and left["lower_back"]["level"] == "slightly tired", "an easy 2.5-hour ski trip is gone in about two days"
+    assert all(set(m) <= {n for n, _ in muscles_.MUSCLES} for m in (*training.CARDIO.values(), training.CLIMB)), "only muscles the body can show"
     hike = {**run, "type": "other", "sport": "Hike", "load": 100}; flat, steep = points([{**hike, "up": None}]), points([{**hike, "up": 600}])
-    assert flat["quadriceps"] == 4 and steep["quadriceps"] == 7 and steep["glutes"] == 6.5 and points([{**hike, "up": 9999}])["quadriceps"] == 14, "100 m of climbing is half a set for quads and glutes"
+    assert flat["quadriceps"] == 2 and steep["quadriceps"] == 5 and steep["glutes"] == 4.75 and points([{**hike, "up": 9999}])["quadriceps"] == 12, "100 m of climbing is half a set for quads and glutes"
     assert points([{**hike, "sport": "Bike", "up": 600}]) == points([{**hike, "sport": "Bike"}]), "on a bike, heart rate already covers it"
     assert tired([gym(0, exercises=[])])["blind"] == "2026-09-21" and not tired([gym(0, exercises=[])], 80)["blind"] and not tired([gym(3), run])["blind"]
     big, small = {**gym(8), "id": "big", "end": day0 - 30 * hour}, {**gym(1), "id": "small"}
