@@ -36,7 +36,7 @@ Your sleep, HRV and resting heart rate set the score in the morning, and 75 is a
 
 The calendar on the Plan page is the only plan. "Plan my week" writes every session for the next 7 days, with exercises and weights for the gym days. It keeps a steady routine of Lift A, a run and Lift B, with the same exercises each week and small steps in weight. Ask if you want something different.
 
-On the Pi, Mimir plans the coming Monday to Sunday by itself every Sunday after 18:00. It keeps what's already planned and never changes sessions you added. It skips the week if you haven't trained for two weeks. To turn it off, remove `MAGNI_PLAN_AHEAD` from `compose.yaml`. Tired on the day? Ask Mimir to make today's session easier, and it changes that day's entry. Gym days further ahead, and ones you add yourself, get their exercises when you ask.
+On the Pi, Mimir plans the coming Monday to Sunday by itself every Sunday after 18:00. It keeps what's already planned and never changes sessions you added. It skips the week if you haven't trained for two weeks. To turn it off, remove `MAGNI_PLAN_AHEAD` from `compose.yaml`. Tired on the day? Ask Mimir to make today's session easier, and it changes that day's entry. You can also ask it to move or remove a session, including ones you added. It only does that when you ask, never on Sunday evening. Gym days further ahead, and ones you add yourself, get their exercises when you ask.
 
 The Plan page shows one week at a time. The arrows change week, and so does tapping a day in the small month. Tap a session to see what's in it, and press + to add one. A ✓ means you did it.
 

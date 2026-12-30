@@ -74,10 +74,10 @@ class App:
             question, state = question.strip(), build(self.store, self.today())
             known = set(exercises(self.store))
             titles = sorted(t for t in state["last"] if t in known) or sorted(known)
-            reply, session, week = ask_claude(key, state, titles, self.chat[-12:], question)
+            reply, session, week, moves = ask_claude(key, state, titles, self.chat[-12:], question)
             if only:
                 own = {(p["date"], p["sport"]) for p in state["planned"] if p.get("by") != "Mimir"}
-                session, week = None, [p for p in week or [] if only[0] <= p["date"] <= only[1] and (p["date"], p["sport"]) not in own]
+                moves, session, week = [], None, [p for p in week or [] if only[0] <= p["date"] <= only[1] and (p["date"], p["sport"]) not in own]
                 if not week:
                     raise Problem("Mimir didn't come up with a plan. Try asking again.")
             if week:
@@ -88,6 +88,8 @@ class App:
             if session:
                 session = check_session(session, titles, state)
             with self.store.tx() as db:
+                for m in moves:  # first, so a new version in the week or session lands on the moved one
+                    self.move_session(m, state["today"])
                 if week:
                     written = {(p["date"], p["title"].lower()): p["session"] for p in self.store.since("planned", state["today"]) if p.get("session")}
                     db.execute("DELETE FROM planned WHERE date BETWEEN ? AND ? AND json_extract(json,'$.by')='Mimir'", only or (state["today"], "9999"))
@@ -98,7 +100,7 @@ class App:
                         self.store.put("planned", {**p, "minutes": s["minutes"], "session": s} if s else p)
                 if session:
                     self.write_session(session, state["today"])
-            self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": reply, "planned": bool(session), "week": bool(week)}]
+            self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": reply, "planned": bool(session), "week": bool(week or moves)}]
 
     def plan_ahead(self, now):
         """Plans next week on Sunday evening, without being asked. Called every half hour, and gives up after three tries."""
@@ -123,6 +125,18 @@ class App:
                     self.chat += [{"who": "user", "text": question}, {"who": "assistant", "text": f"I couldn't plan your week. {e}"}]
                 return
         self.store.set("planned_ahead", {"week": first, "tries": 3})
+
+    def move_session(self, m, today):
+        """Moves or removes one planned session because they asked Mimir to. Call it inside a transaction."""
+        item = next((p for p in self.store.since("planned", today) if (p["date"], p["title"].lower()) == (m["date"], m["title"].strip().lower())), None)
+        if not item:
+            raise Problem("Mimir couldn't find that session in your calendar, so nothing was changed. Try asking again.")
+        if m["to"] is None:
+            return self.store.db.execute("DELETE FROM planned WHERE id=?", (item["id"],))
+        to = check_planned({**item, "date": m["to"]}, self.today())["date"]
+        if to < today:
+            raise Problem("Mimir tried to move a session to a day that has passed, so nothing was changed. Try asking again.")
+        self.store.put("planned", {**item, "date": to})
 
     def write_session(self, session, day):
         """Puts the exercises in that day's gym entry in the calendar, or adds one. Call it inside a transaction."""

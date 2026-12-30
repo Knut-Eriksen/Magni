@@ -173,7 +173,7 @@ def main():
     # Mimir
     plan = {"title": "Upper", "minutes": 45, "why": "Because.", "exercises": [{"exercise": "Bench Press (Barbell)", "sets": 3, "reps": 5, "seconds": None, "weight_kg": 80, "rest_seconds": 120, "note": "Easy"}]}
     def says(out, stop="end_turn"):
-        if "reply" in out: out = {"week": None, **out}
+        if "reply" in out: out = {"week": None, "moves": [], **out}
         Fake.claude = {"id": "m", "type": "message", "role": "assistant", "model": mimir.MODEL, "stop_reason": stop, "stop_sequence": None,
                        "usage": {"input_tokens": 1, "output_tokens": 1}, "content": [{"type": "text", "text": json.dumps(out)}]}
     try:
@@ -215,6 +215,16 @@ def main():
         a.planned({"remove": store.since("planned", TODAY)[0]["id"]}); a.planned(lift(TODAY, "Mine")); says({"reply": "", "session": plan}); a.ask("Fill mine in")
         assert gym() == [(today, "Upper", 45, True, None)], "your own entry is filled in, and stays yours"
         a.planned({"remove": store.since("planned", TODAY)[0]["id"]}); assert training.build(store, TODAY)["plan"] is None, "removing it removes the exercises"
+
+        # moving and removing, yours too, when you ask
+        a.planned(lift(later, "Lift B")); says({"reply": "", "session": plan, "moves": [{"date": later, "title": "Lift B", "to": today}]}); a.ask("Move Lift B to today, without deadlifts")
+        assert gym() == [(today, "Upper", 45, True, None)] and a.chat[-1]["week"], "moved and changed, never doubled"
+        says({"reply": "", "session": None, "moves": [{"date": today, "title": "upper", "to": later}]}); a.ask("Back again")
+        assert gym() == [(later, "Upper", 45, True, None)], "a move keeps the exercises"
+        lost = {"date": later, "title": "Upper", "to": None}
+        for wrong in ({**lost, "title": "Nope"}, {**lost, "to": "2026-12-20"}, {**lost, "to": "soon"}):
+            says({"reply": "", "session": None, "moves": [lost, wrong] if wrong["title"] == "Nope" else [wrong]}); refused(a.ask, "x"); assert len(gym()) == 1, "all or nothing"
+        says({"reply": "", "session": None, "moves": [lost]}); a.ask("Remove it"); assert gym() == []
         a.chat = a.chat[:2]
 
         # plans and notes
@@ -249,7 +259,7 @@ def main():
         w.plan_ahead(at(17)); w.plan_ahead(at(20, 26)); assert asked() == before, "only on Sunday evening"
         says({"reply": "", "session": None}, "refusal"); w.plan_ahead(at(18)); assert asked() == before + 1 and not w.chat
         week = [lift(d, exercises=plan["exercises"], why="") for d in ("2026-12-27", "2026-12-29", "2026-12-30", "2027-01-05")]
-        says({"reply": "Ready.", "session": plan, "week": week}); w.plan_ahead(at(19)); w.plan_ahead(at(20)); assert asked() == before + 2, "tries again after a failure, then once is enough"
+        says({"reply": "Ready.", "session": plan, "week": week, "moves": [{"date": "2026-12-30", "title": "Mine", "to": None}]}); w.plan_ahead(at(19)); w.plan_ahead(at(20)); assert asked() == before + 2, "tries again after a failure, then once is enough"
         assert [(p["date"], p["title"], "session" in p) for p in w.store.since("planned", "0")] == [("2026-12-27", "Today", False), ("2026-12-29", "Lift A", True), ("2026-12-30", "Mine", False), ("2027-01-05", "Later", False)], "only next week changes, and never what you added"
         w.store.set("planned_ahead", {}); w.chat = []; says({"reply": "", "session": None}, "refusal")
         for _ in range(5): w.plan_ahead(at(21))

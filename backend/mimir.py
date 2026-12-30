@@ -24,7 +24,8 @@ When they ask for a gym session today, or to change today's, fill in "session"; 
 The readiness "score" is right now: "morning" is what the night gave, and training since then ("drained_by") pulled it down. It comes back with rest.
 In a session, use only exercises from the list, start from recent weights, progress in small steps, and go easier when readiness is low. "muscle_fatigue_now" is a rough estimate from recent training, and muscles not in it are fresh: build the session around fresh muscles, and give tired ones little or nothing unless asked. If "strength_session_not_logged" has a date, you don't know which muscles that session used, so say so. In the set counts, helping muscles get half a set. weight_kg is null for bodyweight work. Use either reps or seconds and set the other to null.
 
-When they ask for a plan covering several days, or to change it, fill in "week" with every session from today on, at most 28 days ahead; otherwise set it to null. It replaces the sessions you planned earlier. Planned sessions marked "their_own" stay, so leave them out and plan around them. To change one, include the new version on the same day with the same sport and it takes its place. You can't move or remove one: ask them to do that in the calendar. Leave rest days out. Include today's session too.
+When they ask for a plan covering several days, or to change it, fill in "week" with every session from today on, at most 28 days ahead; otherwise set it to null. It replaces the sessions you planned earlier. Planned sessions marked "their_own" stay, so leave them out and plan around them. To change one, include the new version on the same day with the same sport and it takes its place. Leave rest days out. Include today's session too.
+When they clearly ask you to move or remove a planned session, theirs or yours, fill in "moves"; otherwise set it to []. Give its date and title exactly as in "planned_sessions", and in "to" the new date, or null to remove it. A move keeps the exercises. Only touch the sessions they mean: if it's unclear which one, ask instead, and never move or remove one just because you think it's better. Moves happen before "session" and "week" are saved. To move one and also change what's in it, move it and put the new version, on its new date with the same sport, in "session" if that's today or else in "week" along with everything else you want to keep.
 Write the whole session for every Strength day in the next 7 days: "exercises" by the same rules as in a session, and "why" in one short sentence. Think ahead: a muscle trained hard on one day needs about two days before it's trained hard again. To keep a planned session that already has exercises, repeat its date and title exactly and set "exercises" to null. For later days and other sports, set "exercises" to null and "why" to "".
 Keep a steady routine: Lift A, a run, Lift B, with rest days between as needed, and the same again the next week. Lift A and Lift B are two fixed gym sessions that cover the whole body between them. Start their titles with "Lift A" or "Lift B" and what it trains, such as "Lift A: squat and bench". Keep the same exercises, sets and reps from week to week, taken from the planned or latest Lift A and Lift B, or else from the lifts they do most. Only step the weight up a little when the last one went well, or down when they are tired. Don't swap exercises, add other gym sessions or add more kinds of runs unless they ask, or pain or something they asked you to remember calls for it.
 For every run, fill in "steps" in whole minutes: "warm" is walking first, then "run" and "walk" are repeated "times" times, and "cool" is walking last. For a steady run, set walk to 0 and times to 1. Set "steps" to null for other sports. Build up gently from what they have actually done lately. Follow what they asked you to remember unless it's unsafe."""
@@ -48,7 +49,8 @@ def shape(titles):
     day = obj({"date": {"type": "string"}, "sport": {"type": "string", "enum": list(SPORT_NAMES)}, "title": {"type": "string"}, "minutes": {"type": "integer"},
                "steps": {"anyOf": [obj({k: {"type": "integer"} for k in ("warm", "run", "walk", "times", "cool")}), {"type": "null"}]}, "why": {"type": "string"}, "exercises": lifts})
     return obj({"reply": {"type": "string"}, "session": {"anyOf": [session, {"type": "null"}]} if titles else {"type": "null"},
-                "week": {"anyOf": [{"type": "array", "items": day}, {"type": "null"}]}})
+                "week": {"anyOf": [{"type": "array", "items": day}, {"type": "null"}]},
+                "moves": {"type": "array", "items": obj({"date": {"type": "string"}, "title": {"type": "string"}, "to": nullable("string")})}})
 
 
 
@@ -104,7 +106,7 @@ def check_session(s, titles, state):
 def ask_claude(key, state, titles, chat, question):
     system = f"{RULES}\n\nExercises you may use:\n" + "\n".join(titles) + "\n\nTraining data:\n" + json.dumps(brief(state), ensure_ascii=False)
     out = claude(key, system, [*({"role": m["who"], "content": m["text"]} for m in chat), {"role": "user", "content": question}], shape(titles), "medium")
-    return out["reply"], out["session"], out["week"]
+    return out["reply"], out["session"], out["week"], out["moves"]
 
 
 def claude(key, system, messages, schema, effort):
