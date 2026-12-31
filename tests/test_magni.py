@@ -530,6 +530,9 @@ def main():
     names = [n for which in ("DAY", "EVENING") for n in re.search(rf"const {which} = \[('.*?)\]", page)[1].strip("'").split("', '")]
     assert len(names) == len(set(names)) == 11 and {f"/photos/{n}{size}.webp" for n in names for size in ("", "-phone")} == {p for p in magni.FILES if p.startswith("/photos/")}
     with urllib.request.urlopen(base + f"/photos/{names[0]}.webp") as r: assert r.headers["Content-Type"] == "image/webp" and r.read(4) == b"RIFF"
+    clips = set(muscles_.CLIPS.values())
+    assert set(muscles_.CLIPS) <= set(lib) and {f"/moves/{c}{still}.webp" for c in clips for still in ("", "-still")} == {p for p in magni.FILES if p.startswith("/moves/")}, "every exercise's animation exists, and none is left over"
+    assert empty["exercises"]["Plank"]["clip"] == "plank" and empty["exercises"]["Wall Sit"]["clip"] is None and hit("/moves/plank.webp") == hit("/moves/plank-still.webp") == 200
     assert hit("/api/sync", {"a": 1}, Content_Type="text/plain") == 400 and hit("/api/goal", [1], **js) == 400
 
     # the settings file is private

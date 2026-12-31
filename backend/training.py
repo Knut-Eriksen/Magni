@@ -3,7 +3,7 @@ import math, secrets, time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
-from muscles import exercises, shares
+from muscles import CLIPS, exercises, shares
 from places import named
 from store import Problem
 
@@ -339,7 +339,7 @@ def build(store, today, look_back=True):
             "plan": plan, "fatigue": tired, **(extras(store, today, everything) if look_back else {}),
             # ponytail: the newest 100 lifting workouts in full. Fetch older ones when asked if that ever feels short.
             "log": [{k: s.get(k) for k in ("id", "date", "name", "note", "source", "start", "end", "exercises")} for s in reversed(everything) if s.get("exercises")][:100],
-            "exercises": {n: {"type": t.get("type"), "muscle": t.get("muscle") or "other", "helps": [m for m, v in shares(n, t.get("muscle") or "other", t.get("helps")).items() if v < 1], "best": marks.get(n, {}), "date": latest.get(n, [None])[0], "last": latest.get(n, [None, []])[1],
+            "exercises": {n: {"type": t.get("type"), "clip": CLIPS.get(n), "muscle": t.get("muscle") or "other", "helps": [m for m, v in shares(n, t.get("muscle") or "other", t.get("helps")).items() if v < 1], "best": marks.get(n, {}), "date": latest.get(n, [None])[0], "last": latest.get(n, [None, []])[1],
                               "timed": "duration" in (t.get("type") or "") or n in latest and any(x[3] and not x[2] for x in latest[n][1])} for n, t in moves.items()}}
 
 

@@ -81,6 +81,37 @@ LIBRARY = {name: {"title": name, "type": kind, "muscle": main, "helps": helps.sp
     ("calves", "weight_reps", "", "Standing Calf Raise (Machine)|Standing Calf Raise (Dumbbell)|Seated Calf Raise|Calf Press (Machine)"),
     ("calves", "bodyweight_reps", "", "Single Leg Standing Calf Raise")) for name in names.split("|")}
 
+# The animation in web/moves/ that shows each exercise. Some show a close version, like a chin-up without the machine. The ones left out have nothing close enough.
+CLIPS = {
+    "Bench Press (Barbell)": "barbell-bench-press", "Bench Press (Dumbbell)": "dumbbell-bench-press", "Incline Bench Press (Barbell)": "incline-barbell-bench-press",
+    "Incline Bench Press (Dumbbell)": "incline-dumbbell-press", "Chest Press (Machine)": "machine-chest-press", "Incline Chest Press (Machine)": "lever-incline-chest-press",
+    "Butterfly (Pec Deck)": "pec-deck-fly", "Chest Fly (Machine)": "pec-deck-fly", "Chest Fly (Dumbbell)": "dumbbell-fly", "Cable Fly Crossovers": "cable-crossover", "Push Up": "push-up",
+    "Chest Dip": "chest-dip", "Chest Dip (Assisted)": "chest-dip", "Lat Pulldown (Cable)": "wide-grip-lat-pulldown", "Lat Pulldown (Machine)": "wide-grip-lat-pulldown",
+    "Lat Pulldown - Close Grip (Cable)": "close-grip-lat-pulldown", "Straight Arm Lat Pulldown (Cable)": "straight-arm-pulldown", "Pull Up": "pull-up", "Chin Up": "chin-up",
+    "Pull Up (Assisted)": "band-assisted-pull-up", "Chin Up (Assisted)": "chin-up", "Bent Over Row (Barbell)": "bent-over-barbell-row", "T Bar Row": "t-bar-row",
+    "Bent Over Row (Dumbbell)": "bent-over-dumbbell-row", "Dumbbell Row": "one-arm-dumbbell-row", "Seated Cable Row - V Grip (Cable)": "seated-cable-row",
+    "Seated Row (Machine)": "lever-seated-row", "Chest Supported Incline Row (Dumbbell)": "incline-dumbbell-row", "Overhead Press (Barbell)": "standing-military-press",
+    "Overhead Press (Dumbbell)": "standing-dumbbell-shoulder-press", "Shoulder Press (Dumbbell)": "seated-dumbbell-shoulder-press",
+    "Seated Shoulder Press (Machine)": "lever-shoulder-press", "Arnold Press (Dumbbell)": "arnold-dumbbell-press", "Lateral Raise (Dumbbell)": "dumbbell-lateral-raise",
+    "Lateral Raise (Cable)": "cable-lateral-raise", "Front Raise (Dumbbell)": "dumbbell-front-raise", "Face Pull": "face-pull", "Rear Delt Reverse Fly (Dumbbell)": "seated-rear-delt-raise",
+    "Rear Delt Reverse Fly (Machine)": "reverse-machine-fly", "Shrug (Barbell)": "barbell-shrug", "Shrug (Dumbbell)": "dumbbell-shrug", "Bicep Curl (Barbell)": "barbell-curl",
+    "Bicep Curl (Dumbbell)": "dumbbell-biceps-curl", "Bicep Curl (Cable)": "cable-curl", "EZ Bar Biceps Curl": "ez-bar-curl", "Hammer Curl (Dumbbell)": "hammer-curl",
+    "Preacher Curl (Barbell)": "preacher-curl", "Preacher Curl (Machine)": "machine-preacher-curl", "Seated Incline Curl (Dumbbell)": "incline-dumbbell-curl",
+    "Triceps Pushdown": "triceps-pushdown", "Triceps Rope Pushdown": "rope-triceps-pushdown", "Overhead Triceps Extension (Cable)": "cable-rope-overhead-triceps-extension",
+    "Triceps Extension (Dumbbell)": "standing-dumbbell-triceps-extension", "Skullcrusher (Barbell)": "skull-crusher", "Bench Press - Close Grip (Barbell)": "close-grip-barbell-bench-press",
+    "Bench Dip": "bench-dip", "Triceps Dip": "triceps-dip", "Farmers Walk": "farmers-walk", "Cable Crunch": "kneeling-cable-crunch", "Hanging Leg Raise": "hanging-leg-raise",
+    "Hanging Knee Raise": "captains-chair-leg-raise", "Crunch": "crunch", "Sit Up": "sit-up", "Ab Wheel": "ab-wheel-rollout", "Dead Bug": "dead-bug",
+    "Russian Twist (Bodyweight)": "russian-twist", "Plank": "plank", "Side Plank": "side-plank", "Back Extension (Machine)": "back-extension",
+    "Back Extension (Weighted Hyperextension)": "back-extension", "Back Extension (Hyperextension)": "back-extension", "Hip Thrust (Barbell)": "barbell-hip-thrust",
+    "Kettlebell Swing": "one-arm-kettlebell-swing", "Hip Abduction (Machine)": "hip-abduction-machine", "Glute Bridge": "glute-bridge", "Single Leg Glute Bridge": "single-leg-glute-bridge",
+    "Squat (Barbell)": "barbell-back-squat", "Front Squat": "barbell-front-squat", "Goblet Squat": "goblet-squat", "Hack Squat (Machine)": "hack-squat", "Leg Press (Machine)": "leg-press",
+    "Bulgarian Split Squat": "dumbbell-bulgarian-split-squat", "Lunge (Barbell)": "barbell-lunge", "Lunge (Dumbbell)": "dumbbell-forward-lunge",
+    "Walking Lunge (Dumbbell)": "bodyweight-walking-lunge", "Dumbbell Step Up": "dumbbell-step-up", "Leg Extension (Machine)": "leg-extension", "Deadlift (Barbell)": "barbell-deadlift",
+    "Deadlift (Trap Bar)": "trap-bar-deadlift", "Romanian Deadlift (Barbell)": "barbell-romanian-deadlift", "Romanian Deadlift (Dumbbell)": "dumbbell-stiff-leg-deadlift",
+    "Single Leg Romanian Deadlift (Dumbbell)": "single-leg-dumbbell-deadlift", "Seated Leg Curl (Machine)": "seated-leg-curl", "Lying Leg Curl (Machine)": "lying-leg-curl",
+    "Standing Calf Raise (Machine)": "standing-calf-raise-machine", "Standing Calf Raise (Dumbbell)": "standing-dumbbell-calf-raise", "Seated Calf Raise": "seated-calf-raise",
+    "Calf Press (Machine)": "leg-press-calf-raise"}
+
 
 def guess(name):
     if name in LIBRARY:

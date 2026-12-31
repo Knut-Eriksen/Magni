@@ -47,6 +47,8 @@ Paste them into `settings.env`, which is made on the first start, and reload the
 
 Map: © Kartverket. The screenshots show an earlier background: [Winter in Tatry Mountains](https://commons.wikimedia.org/wiki/File:Winter_in_Tatry_Mountains_-_Poland.jpg) by Radek Kucharski, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0), cropped and darkened.
 
+Exercise animations: [free-exercise-3d](https://github.com/webmatehq/free-exercise-3d), public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), made smaller.
+
 Background photos, cropped, made smaller and some darkened. Each edited photo has the same licence as its original:
 
 - [Vihren and Kutelo](https://commons.wikimedia.org/wiki/File:Vihren_%26_Kutelo_Pirin_Mountains_Bulgaria_2025.jpg) by kallerna, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)

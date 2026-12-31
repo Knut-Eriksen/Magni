@@ -1,6 +1,7 @@
 // Lets Magni open without signal. Always asks the network first, and falls back to the last copy after 5 seconds.
+// Exercise pictures and animations are kept once you've seen them, for gyms without signal. A changed one needs a new file name.
 // Background photos never change, so those come from the copy first. Only the newest two are kept: one for the day, one for the evening.
-const KEEP = ['/', '/api/state'], open = () => caches.open('magni'), isPhoto = path => path.startsWith('/photos/');
+const KEEP = ['/', '/api/state'], open = () => caches.open('magni'), isPhoto = path => path.startsWith('/photos/'), isMove = path => path.startsWith('/moves/');
 const photos = async c => (await c.keys()).filter(r => isPhoto(new URL(r.url).pathname));
 
 addEventListener('install', e => { skipWaiting(); e.waitUntil(open().then(c => c.addAll(KEEP))); });
@@ -31,6 +32,7 @@ addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (isPhoto(url.pathname)) return e.respondWith(photo(e.request, url.pathname));
+  if (isMove(url.pathname)) return e.respondWith(open().then(c => c.match(url.pathname)).then(kept => kept || get(e.request, url.pathname)));
   if (!KEEP.includes(url.pathname)) return;
   const fresh = get(e.request, url.pathname);
   e.waitUntil(fresh.catch(() => {}));
