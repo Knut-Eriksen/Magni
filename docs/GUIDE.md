@@ -115,6 +115,6 @@ If a workout stays on "Waiting to send" although you're online, your Cloudflare 
 
 ## Files
 
-In `backend/`, `magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `places.py` names workouts, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. In `web/`, `index.html` is the page. `sw.js` lets it open without signal. `demo.py` makes the demo data. `docs/mockup.html` is the original design.
+In `backend/`, `magni.py` starts Magni and is the web server. `store.py` keeps settings and history, `garmin.py` talks to Garmin, `places.py` names workouts, `muscles.py` has the exercises, `training.py` does the maths, and `mimir.py` is the coach. In `web/`, `index.html` is the page. `sw.js` lets it open without signal, and `photos/` has the backgrounds: one a day, and another from 18:00 to 06:00. To add one, put `name.webp` and `name-phone.webp` there, add the name to the list in `index.html`, and restart Magni. `demo.py` makes the demo data. `docs/mockup.html` is the original design.
 
 Check everything with `.venv/bin/python tests/test_magni.py`. It uses fake services and never touches your accounts.

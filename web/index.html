@@ -226,7 +226,36 @@ html { -webkit-tap-highlight-color: transparent; } button, a, select { touch-act
     <path fill="#121f3d" d="M-20 830 200 730l210 80 230-110 240 110 220-90 380 110v100H-20z"/>
   </g>
 </svg>
-<picture><source media="(max-width: 640px)" srcset="mountains-phone.jpg"><img class="scene" src="mountains.jpg" alt="" onerror="document.querySelector('svg.scene').removeAttribute('hidden'); this.remove()"></picture>
+<img class="scene" alt="">
+<script>
+{ // One background a day and another from 18:00 to 06:00, the same on every device
+  const DAY = ['vihren', 'lauranoure', 'koscielec', 'matterhorn', 'monte-rosa', 'gornergrat', 'fishtail'];
+  const EVENING = ['matterhorn-night', 'verkhoyansk', 'marmolada', 'everest'];
+  const img = document.querySelector('img.scene'), drawn = document.querySelector('svg.scene'), phone = matchMedia('(max-width: 640px)');
+  const shuffled = (list, round) => { // the round number decides the order
+    const a = [...list]; let seed = round + 1;
+    for (let i = a.length - 1; i > 0; i--) {
+      seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0; seed = (seed ^ seed >>> 13) >>> 0;
+      const j = seed % (i + 1); [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const pick = (list, day) => { // shows every photo once before any comes back
+    const round = Math.floor(day / list.length), a = shuffled(list, round);
+    if (a[0] === shuffled(list, round - 1).at(-1)) [a[0], a[1]] = [a[1], a[0]]; // never the same photo two days in a row
+    return `/photos/${a[day % list.length]}${phone.matches ? '-phone' : ''}.webp`;
+  };
+  let shown;
+  const show = () => {
+    const now = new Date(), h = now.getHours(), day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - (h < 6)) / 864e5; // the night belongs to the evening before
+    const two = [pick(DAY, day), pick(EVENING, day)]; if (h >= 18 || h < 6) two.reverse();
+    if (shown !== two[0]) { shown = two[0]; img.src = shown; img.next = two[1]; }
+  };
+  img.onload = () => { drawn.setAttribute('hidden', ''); img.hidden = false; if (navigator.serviceWorker?.controller) fetch(img.next).catch(() => {}); }; // sw.js keeps the other one for later
+  img.onerror = () => { drawn.removeAttribute('hidden'); img.hidden = true; shown = null; }; // tried again within a minute
+  show(); setInterval(show, 60000); phone.addEventListener('change', show); document.addEventListener('visibilitychange', show);
+}
+</script>
 <div class="shade"></div>
 
 <nav class="nav glass" aria-label="Pages">

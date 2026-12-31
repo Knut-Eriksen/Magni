@@ -355,7 +355,8 @@ def map_square(layer, z, x, y):
     return raw
 
 
-FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/mountains.jpg": ("mountains.jpg", "image/jpeg"), "/mountains-phone.jpg": ("mountains-phone.jpg", "image/jpeg"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8")}
+FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+         **{f"/photos/{p.name}": (f"photos/{p.name}", "image/webp") for p in (HERE / "web" / "photos").glob("*.webp")}}
 
 
 def handler(app):

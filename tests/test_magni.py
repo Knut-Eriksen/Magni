@@ -1,5 +1,5 @@
 """Run with: .venv/bin/python tests/test_magni.py   (uses fake Garmin and Claude servers; never touches your accounts)"""
-import json, os, sys, tempfile, threading, urllib.error, urllib.request
+import json, os, re, sys, tempfile, threading, urllib.error, urllib.request
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -518,6 +518,10 @@ def main():
     big = {"id": "ab" * 12, "name": "Big", "start": 1.79e9, "end": 1.79e9 + 3600, "exercises": [{"title": "Plank", "note": "x" * 300, "sets": [["normal", None, None, 60]] * 40}] * 30}
     assert hit("/api/workout", big, **js) == 200 and hit("/api/workout", {**big, "exercises": []}, **js) == 400 and hit("/api/workout", big, Origin="https://evil.example", **js) == 403
     with urllib.request.urlopen(base + "/sw.js") as r: assert "javascript" in r.headers["Content-Type"] and "worker-src 'self'" in r.headers["Content-Security-Policy"]
+    page = (Path(magni.HERE) / "web" / "index.html").read_text()
+    names = [n for which in ("DAY", "EVENING") for n in re.search(rf"const {which} = \[('.*?)\]", page)[1].strip("'").split("', '")]
+    assert len(names) == len(set(names)) == 11 and {f"/photos/{n}{size}.webp" for n in names for size in ("", "-phone")} == {p for p in magni.FILES if p.startswith("/photos/")}
+    with urllib.request.urlopen(base + f"/photos/{names[0]}.webp") as r: assert r.headers["Content-Type"] == "image/webp" and r.read(4) == b"RIFF"
     assert hit("/api/sync", {"a": 1}, Content_Type="text/plain") == 400 and hit("/api/goal", [1], **js) == 400
 
     # the settings file is private

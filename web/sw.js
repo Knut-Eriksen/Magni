@@ -1,8 +1,10 @@
 // Lets Magni open without signal. Always asks the network first, and falls back to the last copy after 5 seconds.
-const KEEP = ['/', '/mountains.jpg', '/mountains-phone.jpg', '/api/state'], open = () => caches.open('magni');
+// Background photos never change, so those come from the copy first. Only the newest two are kept: one for the day, one for the evening.
+const KEEP = ['/', '/api/state'], open = () => caches.open('magni'), isPhoto = path => path.startsWith('/photos/');
+const photos = async c => (await c.keys()).filter(r => isPhoto(new URL(r.url).pathname));
 
 addEventListener('install', e => { skipWaiting(); e.waitUntil(open().then(c => c.addAll(KEEP))); });
-addEventListener('activate', e => e.waitUntil(clients.claim()));
+addEventListener('activate', e => e.waitUntil(Promise.all([clients.claim(), open().then(c => Promise.all(['/mountains.jpg', '/mountains-phone.jpg'].map(old => c.delete(old))))])));
 
 const get = async (request, path) => {
   const r = await fetch(request);
@@ -11,9 +13,25 @@ const get = async (request, path) => {
   return r;
 };
 
+const photo = async (request, path) => {
+  const c = await open(), kept = await c.match(path);
+  if (kept) return kept;
+  try {
+    const r = await get(request, path);
+    await Promise.all((await photos(c)).slice(0, -2).map(old => c.delete(old)));
+    return r;
+  } catch (err) { // no signal: any kept photo is better than none
+    const last = (await photos(c)).at(-1);
+    if (last) return c.match(last);
+    throw err;
+  }
+};
+
 addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || !KEEP.includes(url.pathname)) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (isPhoto(url.pathname)) return e.respondWith(photo(e.request, url.pathname));
+  if (!KEEP.includes(url.pathname)) return;
   const fresh = get(e.request, url.pathname);
   e.waitUntil(fresh.catch(() => {}));
   e.respondWith(Promise.race([fresh, new Promise((_, no) => setTimeout(no, 5000))]).catch(async () => {
