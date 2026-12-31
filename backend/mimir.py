@@ -1,11 +1,12 @@
 """Mimir, the coach: what Claude is told, what it may answer, and the call itself."""
-import json, os
+import json, math, os
 
 from store import Problem
 from training import SPORT_NAMES, epley, mmss, set_text, tired_now
 
 MODEL = "claude-sonnet-5-6"
 PLANNER = "claude-opus-5-6"  # for the Sunday plan: better at planning a week, but twice the price
+CACHE = {"type": "ephemeral"}  # sending the same text again within five minutes costs a twentieth, but the first time a quarter more
 ROUNDS = 6  # how many times Claude is called for one question, at most
 RULES = """You are Mimir, the training coach inside Magni, a private dashboard used by one person.
 Answer from the training data below. All numbers in it were calculated by the app: quote them, don't recalculate them, and say so plainly when the data doesn't cover the question.
@@ -77,6 +78,18 @@ def look_up(state, track, first, last):
     return {"workouts": [whole_session(s, state, track) for s in found]}
 
 
+def thin(points, most=80):
+    """At most 80 rows of a recording, because every row costs money. Hills and top speed come from the full one."""
+    size, rows, t, m = math.ceil(len(points) / most) or 1, [], 0, 0
+    for i in range(0, len(points), size):
+        part = points[i:i + size]
+        end, beats = part[-1], [p[2] for p in part if p[2]]
+        rows.append([round(end[0] / 60, 1), round(end[1] / 1000, 2), round(sum(beats) / len(beats)) if beats else None,
+                     round((end[1] - m) / max(1, end[0] - t) * 3.6, 1), end[4]])
+        t, m = end[0], end[1]
+    return rows
+
+
 def whole_session(s, state, track):
     log = next((w["exercises"] for w in state["log"] if w["id"] == s["id"]), [])
     out = {**brief_sessions([s])[0], "started_at": s.get("at"), "highest_heart_rate": s.get("max"), "minutes_in_heart_rate_zones_1_to_5": [round(z / 60) for z in s.get("zones") or []],
@@ -92,7 +105,7 @@ def whole_session(s, state, track):
             out |= {"top_kmh": t.get("top_kmh"), "hills": t.get("hills"), "heart_rate_drift_percent": t["drift"],
                     "kilometres": [{"km": k["km"], "pace_per_km": mmss(k["pace"]), "heart_rate": k["hr"], "height_change_m": k["climb"]} for k in t["splits"]],
                     "through_the_workout": {"columns": ["minute", "km", "heart_rate", "kmh", "height_m"],
-                                            "rows": [[round(p[0] / 60, 1), round(p[1] / 1000, 2), p[2], round(p[3] * 3.6, 1), p[4]] for p in t["points"]]}}
+                                            "rows": thin(t["points"])}}
     return {k: v for k, v in out.items() if v not in (None, [])}
 
 
@@ -156,7 +169,7 @@ def claude(key, system, messages, schema, effort, look, model):
     try:
         for left in reversed(range(ROUNDS)):
             r = client.beta.messages.create(
-                model=model, max_tokens=16000, system=system, tools=[LOOK_UP], tool_choice={"type": "auto" if left else "none"},  # the last round has to be an answer
+                model=model, max_tokens=16000, cache_control=CACHE, system=[{"type": "text", "text": system, "cache_control": CACHE}], tools=[LOOK_UP], tool_choice={"type": "auto" if left else "none"},  # the last round has to be an answer
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # another Claude model answers if a safety filter misfires
                 output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}}, messages=messages)
             if r.stop_reason != "tool_use" or not left:

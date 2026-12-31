@@ -251,8 +251,13 @@ def main():
         *_, asked_for, results = told_after(looks(long["date"], long["date"], 2))
         assert [c["id"] for c in asked_for["content"]] == [c["tool_use_id"] for c in results["content"]] == ["t0", "t1"]
         seen = json.loads(results["content"][0]["content"])["workouts"][0]
-        assert len(seen["through_the_workout"]["rows"]) == len(t["points"]) and seen["hills"] == t["hills"] and len(seen["kilometres"]) == len(t["splits"]) and seen["sport"] == "Run"
+        rows = seen["through_the_workout"]["rows"]
+        assert len(t["points"]) > 80 >= len(rows) > 40 and rows[-1][1] == round(t["points"][-1][1] / 1000, 2) and seen["hills"] == t["hills"] and len(seen["kilometres"]) == len(t["splits"]) and seen["sport"] == "Run"
         assert not any(x in json.dumps(seen) for x in ("route", str(t["route"][0][1]), str(long["gid"]), "Long run")), "no places, ids or Garmin names"
+        assert mimir.thin([[60, 100, 100, 1.67, 5], [120, 300, 120, 3.33, 6], [180, 600, None, 5, 7]], 2) == [[2.0, 0.3, 110, 9.0, 6], [3.0, 0.6, None, 18.0, 7]] and mimir.thin([]) == []
+        first, again = calls("/v1/messages")[-2:]
+        assert first["system"] == again["system"] and first["tools"] == again["tools"] and again["messages"][:len(first["messages"])] == first["messages"], "the second call repeats the first, or the cache is no use"
+        assert again["system"][0]["cache_control"] == again["cache_control"] == {"type": "ephemeral"}
         gymday = next(x for x in w["all"] if x["sets"])
         opened = json.loads(told_after(looks(gymday["date"], gymday["date"]))[-1]["content"][0]["content"])["workouts"]
         assert any("kg" in e["sets"][0] for x in opened for e in x.get("exercises", [])), "every set, not only the best"
