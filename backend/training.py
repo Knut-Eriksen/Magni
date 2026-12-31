@@ -319,7 +319,7 @@ def build(store, today, look_back=True):
     days = {d["id"]: d for d in store.since("day", today - timedelta(28))}
     normal = hrv_ranges(store.since("day", "0"))
     night = look_back and not any(d > str(today - timedelta(14)) for d in days) and store.newest("day")
-    keys = ("sleep", "deep", "rem", "light", "awake", "score", "hrv", "rhr", "battery", "low", "stress", "steps", "step_goal")
+    keys = ("sleep", "deep", "rem", "light", "awake", "score", "hrv", "rhr", "stress", "steps", "step_goal")
     lifted, trained = look_back and not best and store.newest("hevy", "magni"), look_back and not sessions and store.newest("garmin", "hevy", "magni")
     old = {"strength": older(store, lifted, ("lifts", "maxes", "last", "volume", "muscles")) if lifted else None,
            "workouts": older(store, trained, ("sessions", "hours")) if trained else None,
@@ -346,7 +346,7 @@ def extras(store, today, everything):
     return {"all": [{k: s.get(k) for k in ("id", "gid", "date", "at", "type", "sport", "name", "secs", "km", "hr", "max", "zones", "load", "vol", "sets", "prs", "source", "kcal", "up",
                                            "cadence", "stride", "ground", "bounce", "effect")} for s in reversed(everything)],
             "shape": shape_curve(everything, today), "races": race_guess(everything), "records": records(everything), "years": year_review(everything),
-            "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"), "battery": store.get("battery"),
+            "vo2": sorted(store.get("vo2", {}).items()), "fitness_age": store.get("fitness_age"),
             "weights": sorted(weights.items())[-60:], "zones": store.get("zones"),
             "planned": store.since("planned", today - timedelta(70)), "notes": store.get("notes", []), "saved": store.get("saved", [])}
 
