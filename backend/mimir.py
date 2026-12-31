@@ -4,7 +4,8 @@ import json, os
 from store import Problem
 from training import SPORT_NAMES, epley, mmss, set_text, tired_now
 
-MODEL = "claude-opus-5-6"
+MODEL = "claude-sonnet-5-6"
+PLANNER = "claude-opus-5-6"  # for the Sunday plan: better at planning a week, but twice the price
 ROUNDS = 6  # how many times Claude is called for one question, at most
 RULES = """You are Mimir, the training coach inside Magni, a private dashboard used by one person.
 Answer from the training data below. All numbers in it were calculated by the app: quote them, don't recalculate them, and say so plainly when the data doesn't cover the question.
@@ -139,14 +140,14 @@ def check_session(s, titles, state):
     return s
 
 
-def ask_claude(key, state, titles, chat, question, track):
+def ask_claude(key, state, titles, chat, question, track, model=MODEL):
     system = f"{RULES}\n\nExercises you may use:\n" + "\n".join(titles) + "\n\nTraining data:\n" + json.dumps(brief(state), ensure_ascii=False)
     out = claude(key, system, [*({"role": m["who"], "content": m["text"]} for m in chat), {"role": "user", "content": question}], shape(titles), "medium",
-                 lambda d: look_up(state, track, d["from"], d["to"]))
+                 lambda d: look_up(state, track, d["from"], d["to"]), model)
     return out["reply"], out["session"], out["week"], out["moves"]
 
 
-def claude(key, system, messages, schema, effort, look):
+def claude(key, system, messages, schema, effort, look, model):
     try:
         import anthropic
     except ImportError:
@@ -155,7 +156,7 @@ def claude(key, system, messages, schema, effort, look):
     try:
         for left in reversed(range(ROUNDS)):
             r = client.beta.messages.create(
-                model=MODEL, max_tokens=16000, system=system, tools=[LOOK_UP], tool_choice={"type": "auto" if left else "none"},  # the last round has to be an answer
+                model=model, max_tokens=16000, system=system, tools=[LOOK_UP], tool_choice={"type": "auto" if left else "none"},  # the last round has to be an answer
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # another Claude model answers if a safety filter misfires
                 output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}}, messages=messages)
             if r.stop_reason != "tool_use" or not left:

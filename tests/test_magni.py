@@ -264,6 +264,7 @@ def main():
         a.track = fetch
         Fake.claude = [looks("2001-01-01", "2001-01-01")] * 9; before = len(calls("/v1/messages")); refused(a.ask, "x")
         assert len(calls("/v1/messages")) - before == mimir.ROUNDS and calls("/v1/messages")[-1]["tool_choice"] == {"type": "none"}, "it can't look forever"
+        assert calls("/v1/messages")[-1]["model"] == mimir.MODEL, "questions use the cheaper model"
 
         # one plan: a gym session lives in its calendar entry
         gym = lambda: [(p["date"], p["title"], p["minutes"], "session" in p, p.get("by")) for p in store.since("planned", TODAY) if p["sport"] == "Strength"]
@@ -333,6 +334,7 @@ def main():
         says({"reply": "", "session": None}, "refusal"); w.plan_ahead(at(18)); assert asked() == before + 1 and not w.chat
         week = [lift(d, exercises=plan["exercises"], why="") for d in ("2026-12-27", "2026-12-29", "2026-12-30", "2027-01-05")]
         says({"reply": "Ready.", "session": plan, "week": week, "moves": [{"date": "2026-12-30", "title": "Mine", "to": None}]}); w.plan_ahead(at(19)); w.plan_ahead(at(20)); assert asked() == before + 2, "tries again after a failure, then once is enough"
+        assert calls("/v1/messages")[-1]["model"] == mimir.PLANNER, "the Sunday plan uses the better planner"
         assert [(p["date"], p["title"], "session" in p) for p in w.store.since("planned", "0")] == [("2026-12-27", "Today", False), ("2026-12-29", "Lift A", True), ("2026-12-30", "Mine", False), ("2027-01-05", "Later", False)], "only next week changes, and never what you added"
         w.store.set("planned_ahead", {}); w.chat = []; says({"reply": "", "session": None}, "refusal")
         for _ in range(5): w.plan_ahead(at(21))

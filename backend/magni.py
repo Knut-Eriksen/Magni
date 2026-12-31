@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from garmin import Garmin, HttpFail, as_sent, explain, garmin_workout, http, read_fit, sync_garmin, track, watch, watch_login, watch_problem
-from mimir import ask_claude, check_session
+from mimir import MODEL, PLANNER, ask_claude, check_session
 from muscles import check_workout, chosen, exercises
 from places import OUTINGS, place
 from store import DATA, HERE, Problem, Store, WATCH_LOGIN, settings
@@ -98,7 +98,7 @@ class App:
             question, state = question.strip(), build(self.store, self.today())
             known = set(exercises(self.store))
             titles = sorted(t for t in state["last"] if t in known) or sorted(known)
-            reply, session, week, moves = ask_claude(key, state, titles, self.chat[-12:], question, self.track)
+            reply, session, week, moves = ask_claude(key, state, titles, self.chat[-12:], question, self.track, PLANNER if only else MODEL)
             if only:
                 own = {(p["date"], p["sport"]) for p in state["planned"] if p.get("by") != "Mimir"}
                 moves, session, week = [], None, [p for p in week or [] if only[0] <= p["date"] <= only[1] and (p["date"], p["sport"]) not in own]
