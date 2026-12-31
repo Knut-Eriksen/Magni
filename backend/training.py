@@ -54,26 +54,29 @@ def forecast(series, weeks_left):
     return sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts) * weeks_left
 
 
-def usual(values):
+def usual(values, least=1.0):
     """Normal range: average plus or minus one standard deviation. Needs a week of earlier values."""
     if len(values) < 7:
         return None
     m = sum(values) / len(values)
-    return m, max(1.0, math.sqrt(sum((v - m) ** 2 for v in values) / len(values)))
+    return m, max(least, math.sqrt(sum((v - m) ** 2 for v in values) / len(values)))
 
 
-HRV_NIGHTS, HRV_WIDTH = 29, 1.15  # fitted to five nights of Garmin's own "Typical Range", which GARMIN_KEY can't fetch. Within 1 ms on those
+# Garmin's own "Typical Range" isn't something GARMIN_KEY can fetch, so this is fitted to nine nights of it, 20 to 31 December 2026: within 1 ms on all of them.
+# The weekly "baseline" Garmin does send is another, wider range. A log scale, because HRV spreads more upwards than downwards.
+HRV_DAYS, HRV_WIDTH = 84, 1.27
 
 
 def hrv_ranges(days):
-    """The normal HRV range for each measured night, from the measured nights before it, so it moves a little from night to night."""
+    """The normal HRV range for each measured night, from the 12 weeks before it, so it moves a little from night to night."""
     seen, out = [], {}
     for d in sorted(days, key=lambda d: d["id"]):
         if d.get("hrv"):
-            r = usual(seen[-HRV_NIGHTS:])
+            first = str(date.fromisoformat(d["id"]) - timedelta(HRV_DAYS))
+            r = usual([v for night, v in seen if night >= first], .015)
             if r:
-                out[d["id"]] = [round(r[0] - HRV_WIDTH * r[1]), round(r[0] + HRV_WIDTH * r[1])]
-            seen.append(d["hrv"])
+                out[d["id"]] = [round(math.exp(r[0] + side * HRV_WIDTH * r[1])) for side in (-1, 1)]
+            seen.append((d["id"], math.log(d["hrv"])))
     return out
 
 

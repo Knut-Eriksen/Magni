@@ -413,11 +413,13 @@ def main():
     town = [{**p["workouts"]["sessions"][0], "name": "Oslo - Run", "source": n} for n in ("Garmin", "Hevy and Garmin")]
     assert [x["name"] for x in mimir.brief_sessions(town)] == [None, "Oslo - Run"], "Garmin names hold places and must not reach Claude"
 
-    # HRV range: one per measured night, from the nights before it, and nights without HRV don't use up the window
+    # HRV range: one per measured night, from the 12 weeks before it
     hrv = [{"id": str(TODAY - timedelta(40 - i)), "hrv": None if i % 4 == 3 else 90 if i == 40 else 60 + i % 3 * 5} for i in range(41)]
     normal = training.hrv_ranges(hrv[::-1])
     assert len(normal) == 31 - 7 and hrv[3]["id"] not in normal and hrv[8]["id"] not in normal and hrv[9]["id"] in normal, "needs seven nights first"
-    assert normal[str(TODAY)] == [61, 70] and training.hrv_ranges(hrv[:40]).items() <= normal.items(), "tonight and later nights don't change it"
+    assert normal[str(TODAY)] == [60, 70] and training.hrv_ranges(hrv[:40]).items() <= normal.items(), "tonight and later nights don't change it"
+    old = [{"id": str(TODAY - timedelta(85 + i)), "hrv": 150} for i in range(9)]
+    assert training.hrv_ranges(old + hrv)[str(TODAY)] == normal[str(TODAY)], "nights more than 12 weeks back don't count"
     assert any(x["hrv_range"] for x in s["nights"]) and all(x["hrv"] or not x["hrv_range"] for x in s["nights"])
 
     # readiness: the night sets it, training drains it, rest brings it back
