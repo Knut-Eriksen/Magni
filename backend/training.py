@@ -119,6 +119,7 @@ def load(s):
 # ponytail: rough standard numbers, the same for everyone and every muscle. If the figure often disagrees with how you feel, change these.
 HALF = 30  # hours until half of a muscle's fatigue is gone
 LEVELS = (1.5, 3.5, 7)  # from here on: slightly tired, tired, very tired. 1 is about one hard set
+SORE = 5  # a muscle you say is sore counts as at least this: tired for about 15 hours, fresh after about two days
 TIRED = ("fresh", "slightly tired", "tired", "very tired")
 # Hard sets per 20 points of load. Judged so that an easy 2.5-hour ski trip is gone in about two days: after a 50 km race, skiers' leg strength
 # was back within 24 hours and the soreness within 48. Running and slalom brake with the legs, so they cost more.
@@ -134,8 +135,9 @@ CARDIO = {"Run": {"calves": .6, "quadriceps": .5, "hamstrings": .4, "glutes": .3
 CLIMB = {"quadriceps": .5, "glutes": .5, "calves": .3, "hamstrings": .2}  # sets per 100 m up on foot. Stands in for the way down too, which Garmin's list doesn't give
 
 
-def fatigue(sessions, split, now):
-    """An estimate of how tired each muscle is right now. Hard sets and time on your legs add to it, and it fades steadily."""
+def fatigue(sessions, split, now, sore=None):
+    """An estimate of how tired each muscle is right now. Hard sets and time on your legs add to it, and it fades steadily.
+    `sore` is when you last said a muscle was sore. It lifts a figure that's too low, and never lowers one."""
     out, blind = {}, None
     for s in sessions:
         hits, sets = Counter(), Counter()
@@ -157,6 +159,11 @@ def fatigue(sessions, split, now):
                 o["points"], o["last"] = o["points"] + v * fade, s["date"]
                 if v * fade >= .5:
                     o["from"] = [{"id": s["id"], "date": s["date"], "name": s["name"], "secs": s["secs"], "up": s.get("up"), "sets": sets[m], "points": round(v * fade, 2)}, *o["from"]]
+    for m, at in (sore or {}).items():
+        least = SORE * .5 ** (max(0, now - at) / 3600 / HALF)
+        if least >= LEVELS[0]:
+            o = out.setdefault(m, {"points": 0, "from": []})
+            o["points"], o["sore"] = max(o["points"], least), at
     for o in out.values():
         o["from"] = sorted(o["from"], key=lambda f: -f["points"])[:4]  # what tired it most comes first
     out.pop("other", None)
@@ -165,7 +172,7 @@ def fatigue(sessions, split, now):
 
 def tired_now(f):
     """The same in words, for Mimir. Fresh muscles are left out."""
-    return {m: {"level": TIRED[sum(o["points"] >= v for v in LEVELS)], "hours_until_fresh": round(HALF * math.log2(o["points"] / LEVELS[0]))}
+    return {m: {"level": TIRED[sum(o["points"] >= v for v in LEVELS)], "hours_until_fresh": round(HALF * math.log2(o["points"] / LEVELS[0])), **({"they_say_its_sore": True} if o.get("sore") else {})}
             for m, o in f["muscles"].items() if o["points"] >= LEVELS[0]}
 
 
@@ -317,7 +324,7 @@ def build(store, today, look_back=True):
 
     plan = next((p for p in store.since("planned", today) if p["date"] == str(today) and p.get("session")), None)
     now = time.time() if today == date.today() else datetime.combine(today + timedelta(1), datetime.min.time()).timestamp()
-    tired = fatigue(everything, split, now) if look_back else None
+    tired = fatigue(everything, split, now, store.get("sore")) if look_back else None
     # Goals, forecasts and recovery stay about today: old training says little about them.
     days = {d["id"]: d for d in store.since("day", today - timedelta(28))}
     normal = hrv_ranges(store.since("day", "0"))

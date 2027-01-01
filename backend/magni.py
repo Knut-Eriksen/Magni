@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from garmin import Garmin, HttpFail, as_sent, explain, garmin_workout, http, read_fit, sync_garmin, track, watch, watch_login, watch_problem
 from mimir import MODEL, PLANNER, ask_claude, check_session
-from muscles import check_workout, chosen, exercises
+from muscles import MUSCLES, check_workout, chosen, exercises
 from places import OUTINGS, place
 from store import DATA, HERE, Problem, Store, WATCH_LOGIN, settings
 from training import build, check_planned, new_goal
@@ -318,6 +318,15 @@ class App:
                 raise Problem("Magni couldn't change that exercise.") from None
             self.store.set("exercises", {**self.store.get("exercises", {}), d["title"]: move})
 
+    def sore(self, d):
+        """You know better than the estimate when a muscle is sore. Saying it again starts the clock again."""
+        if d.get("muscle") not in [m for m, _ in MUSCLES]:
+            raise Problem("Magni doesn't know that muscle.")
+        with self.store.lock:
+            sore = self.store.get("sore", {})
+            sore.pop(d["muscle"], None)
+            self.store.set("sore", sore if d.get("remove") else {**sore, d["muscle"]: time.time()})
+
     def goal(self, d):
         with self.store.lock:
             goals = self.store.get("goals", [])
@@ -407,7 +416,7 @@ def handler(app):
                 return
             jobs = {"/api/sync": lambda d: app.sync(), "/api/ask": lambda d: app.ask(d.get("question")),
                     "/api/goal": app.goal,
-                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/saved": app.saved}
+                    "/api/planned": app.planned, "/api/watch": lambda d: app.send_runs(), "/api/note": app.note, "/api/workout": app.workout, "/api/muscles": app.muscles, "/api/sore": app.sore, "/api/saved": app.saved}
             try:
                 size = int(self.headers.get("Content-Length") or 0)
                 if self.headers.get("Content-Type") != "application/json" or not 0 < size <= {"/api/workout": 1_000_000, "/api/saved": 1_000_000}.get(self.path, 20_000) or self.path not in jobs:

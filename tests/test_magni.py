@@ -445,6 +445,9 @@ def main():
     assert points([gym(8, "failure")])["chest"] == 10 and points([gym(0)]) == {} == points([gym(5, title="Mystery")]) and points([gym(8), gym(8)])["chest"] == 16
     assert training.tired_now(tired([gym(8)])) == {"chest": {"level": "very tired", "hours_until_fresh": 72}, "triceps": {"level": "tired", "hours_until_fresh": 42}, "shoulders": {"level": "tired", "hours_until_fresh": 42}}
     assert training.tired_now(tired([gym(8)], 73)) == {} and tired([gym(8)], 73)["muscles"]["chest"]["last"] == "2026-09-21", "a normal session is gone after three days"
+    sore = lambda n, hours: training.fatigue([gym(n)] if n else [], main, day0 + hours * hour, {"chest": day0})
+    assert training.tired_now(sore(1, 0))["chest"] == {"level": "tired", "hours_until_fresh": 52, "they_say_its_sore": True} and sore(0, 30)["muscles"]["chest"]["points"] == 2.5, "sore counts as tired, trained or not, and fades"
+    assert sore(8, 0)["muscles"]["chest"]["points"] == 8 and "chest" not in sore(0, 53)["muscles"], "it never lowers the estimate, and it ends"
     run = {**gym(0), "type": "run", "sport": "Run", "load": 160, "exercises": []}
     assert points([run])["calves"] == 4.8 and "chest" not in points([run]) and points([{**run, "load": 9000}])["calves"] == 12, "a forgotten watch has a ceiling"
     tour = tired([{**run, "type": "other", "sport": "Ski", "load": 270}]); left = training.tired_now(tour)
@@ -498,6 +501,8 @@ def main():
     m.muscles({"title": "Bench Press (Barbell)", "muscle": "triceps", "helps": []}); h = training.build(m.store, TODAY)
     assert h["exercises"]["Bench Press (Barbell)"]["helps"] == [] and count(h, "chest") < count(g, "chest") and not count(h, "shoulders") and h["maxes"] == g["maxes"], "logged workouts are counted again"
     for bad in ({"title": "Nope"}, {"muscle": "tail"}, {"helps": ["tail"]}, {"helps": "traps"}, {"helps": [[]]}, {"title": []}): refused(m.muscles, {"title": "Bag carry", "muscle": "chest", "helps": [], **bad})
+    for bad in ({}, {"muscle": "tail"}, {"muscle": ["chest"]}, {"muscle": "other"}): refused(m.sore, bad)
+    m.sore({"muscle": "calves"}); m.sore({"muscle": "chest"}); m.sore({"muscle": "chest", "remove": True}); assert set(m.store.get("sore")) == {"calves"}; m.sore({"muscle": "calves", "remove": True})
     m.workout({"remove": "ce" * 12}); m.muscles({"title": "Bench Press (Barbell)", "muscle": "chest"})
     told = json.dumps(mimir.brief(f)); assert "Edited twice" in told and "secret" not in told and "Felt good" not in told
     kept = len(m.store.since("magni", "0")); one = ["normal", 80, 5, None]
