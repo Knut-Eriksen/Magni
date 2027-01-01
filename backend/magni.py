@@ -365,6 +365,7 @@ def map_square(layer, z, x, y):
 
 
 FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
+         "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
          **{f"/photos/{p.name}": (f"photos/{p.name}", "image/webp") for p in (HERE / "web" / "photos").glob("*.webp")},
          **{f"/moves/{p.name}": (f"moves/{p.name}", "image/webp") for p in (HERE / "web" / "moves").glob("*.webp")}}
 

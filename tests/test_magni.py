@@ -530,6 +530,7 @@ def main():
     assert hit("/api/state", Host="100.64.0.9:4747") == 200 and hit("/api/sync", {"a": 1}, Host="100.64.0.9:4747", Origin="http://100.64.0.9:4747", **js) == 200
     big = {"id": "ab" * 12, "name": "Big", "start": 1.79e9, "end": 1.79e9 + 3600, "exercises": [{"title": "Plank", "note": "x" * 300, "sets": [["normal", None, None, 60]] * 40}] * 30}
     assert hit("/api/workout", big, **js) == 200 and hit("/api/workout", {**big, "exercises": []}, **js) == 400 and hit("/api/workout", big, Origin="https://evil.example", **js) == 403
+    with urllib.request.urlopen(base + "/apple-touch-icon.png?v=1") as r: assert r.headers["Content-Type"] == "image/png" and r.read(4) == b"\x89PNG"
     with urllib.request.urlopen(base + "/sw.js") as r: assert "javascript" in r.headers["Content-Type"] and "worker-src 'self'" in r.headers["Content-Security-Policy"]
     page = (Path(magni.HERE) / "web" / "index.html").read_text()
     names = [n for which in ("DAY", "EVENING") for n in re.search(rf"const {which} = \[('.*?)\]", page)[1].strip("'").split("', '")]

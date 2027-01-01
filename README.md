@@ -1,4 +1,4 @@
-# Magni
+# <img src="docs/logo.png" width="36" alt="" align="top"> Magni
 
 A training dashboard for one person. It shows your Garmin data, logs your lifting, and has a coach called Mimir that uses Claude.
 
